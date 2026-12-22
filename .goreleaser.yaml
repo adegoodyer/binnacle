@@ -1,0 +1,42 @@
+version: 2
+
+project_name: binnacle
+
+builds:
+  - main: ./cmd/binnacle
+    binary: binnacle
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      # a release reports its tag (v0.1.0), a snapshot its own version
+      - -s -w -X main.release={{ if .IsSnapshot }}{{ .Version }}{{ else }}{{ .Tag }}{{ end }} -X main.commit={{ .ShortCommit }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "binnacle_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+# the Linux packages also install bn, the short name, as a symlink - a tarball can't carry one reliably
+nfpms:
+  - package_name: binnacle
+    file_name_template: "binnacle_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    maintainer: Adrian Goodyer <7689250+adegoodyer@users.noreply.github.com>
+    homepage: https://github.com/adegoodyer/binnacle
+    description: A self-hosted start page for a homelab, and bn, its terminal search
+    license: MIT
+    formats: [deb, rpm, apk]
+    bindir: /usr/bin
+    contents:
+      - src: /usr/bin/binnacle
+        dst: /usr/bin/bn
+        type: symlink
+
+checksum:
+  name_template: checksums.txt

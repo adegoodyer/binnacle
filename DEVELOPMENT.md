@@ -19,11 +19,12 @@ web/
 Dockerfile           the container image
 scripts/             the docs check
 tools/               go.mod of its own that pins govulncheck
-.github/workflows/   CI (lint, tests, docs, gitleaks) and Vulnerabilities (govulncheck, daily)
+.goreleaser.yaml     the release: tarballs, Linux packages with the bn symlink, checksums
+.github/workflows/   CI, Vulnerabilities (daily), Release and Image (on a v* tag)
 ```
 
 ## Tasks
-Needs [mise](https://mise.jdx.dev), which installs Go, Task, golangci-lint and gitleaks at the versions in [mise.toml](mise.toml) (`mise install`), plus Python 3 for the docs check.
+Needs [mise](https://mise.jdx.dev), which installs Go, Task, golangci-lint, gitleaks and GoReleaser at the versions in [mise.toml](mise.toml) (`mise install`), plus Python 3 for the docs check.
 
 ```bash
 task check     # everything CI runs - before pushing
@@ -33,6 +34,7 @@ task docs      # links between the docs; every picture has a light and a dark fi
 task vuln      # govulncheck, pinned in tools/go.mod
 task secrets   # gitleaks over every commit
 task build     # bin/binnacle
+task release:snapshot   # the release files in dist/, without publishing
 task run       # serve this checkout on http://localhost:8080
 ```
 
@@ -45,7 +47,15 @@ task run       # serve this checkout on http://localhost:8080
 - test data and examples are made up. Never commit a real hostname, token or config
 
 ## Releasing
-Releases start with v0.1. A `v*` tag will build the container image and the binaries; this section gets the steps when that workflow is in place.
+Releases start with v0.1.
+
+1. rename `[Unreleased]` in the changelog to the version, such as `## [0.1.0] - 2027-01-31`, then start a new `[Unreleased]` above it
+2. merge, then tag `v0.1.0` and push the tag. Two workflows run:
+   - **Release** runs `task check`, then GoReleaser: tarballs for Linux and macOS (amd64, arm64), `.deb`, `.rpm` and `.apk` packages that also install `bn` as a symlink, and `checksums.txt`, with that changelog section as the notes. The checksums are attested, so the downloads can be checked
+   - **Image** builds `ghcr.io/adegoodyer/binnacle` for amd64 and arm64, tagged `0.1.0`, `0.1` and `latest`, signed with cosign and attested
+3. check a download: `gh attestation verify <file> -R adegoodyer/binnacle`; check the image: `gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.1.0 -R adegoodyer/binnacle`
+
+`task release:snapshot` builds the same files into `dist/` without publishing anything, and CI runs it on every push, so a broken release config shows before a tag does. A pull request or a push to `master` builds the image too, without pushing it.
 
 ## Dependencies
 - [renovate.json](renovate.json) covers Go modules, `tools/go.mod`, `mise.toml`, the Dockerfile's base images and the GitHub Actions

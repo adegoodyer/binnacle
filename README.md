@@ -55,7 +55,15 @@ go run ./cmd/binnacle serve
 cd -
 ```
 
-From v0.1 the image will be `ghcr.io/adegoodyer/binnacle`, for amd64 and arm64, with examples for Docker Compose and Kubernetes.
+From v0.1 each release has, on its [releases page](https://github.com/adegoodyer/binnacle/releases):
+
+| Download | For | `bn` |
+| -------- | --- | ---- |
+| `ghcr.io/adegoodyer/binnacle:<version>` | Docker, Compose, Kubernetes - amd64 and arm64, signed | - |
+| `.deb`, `.rpm`, `.apk` | Debian and Ubuntu, Fedora and RHEL, Alpine | installed as a symlink |
+| `.tar.gz` | Linux and macOS, amd64 and arm64 | add it yourself: `ln -s binnacle bn` next to the binary |
+
+Examples for Docker Compose and Kubernetes come with v0.1.
 
 ## Settings
 Settings are environment variables. binnacle refuses to start, and names the variable, when one is wrong.

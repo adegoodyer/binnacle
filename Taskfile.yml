@@ -50,6 +50,12 @@ tasks:
     cmds:
       - mise exec -- gitleaks git --redact --no-banner .
 
+  release:snapshot:
+    desc: Build the release archives and packages into dist/ without publishing
+    cmds:
+      - mise exec -- goreleaser check
+      - mise exec -- goreleaser release --snapshot --clean
+
   build:
     desc: Build bin/binnacle
     cmds:

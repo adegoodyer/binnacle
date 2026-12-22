@@ -8,3 +8,4 @@
 - the container image, built from the `Dockerfile` on distroless, running as a non-root user
 - the README, security policy, contributing and development guides, issue forms and Renovate settings
 - CI on every push and pull request (lint, tests, the docs check and gitleaks over every commit) and a daily govulncheck
+- releases from a `v*` tag: tarballs and Linux packages (the packages also install `bn`) with attested checksums, and a signed multi-arch image on `ghcr.io`

@@ -26,3 +26,4 @@ jobs:
       - run: task test
       - run: task docs
       - run: task secrets
+      - run: task release:snapshot
