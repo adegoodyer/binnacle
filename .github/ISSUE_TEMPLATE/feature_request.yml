@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest a feature or question part of the plan
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The task you're trying to do and why binnacle doesn't cover it today
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: How it would look in the config or on the page. Use made-up names for your own systems.

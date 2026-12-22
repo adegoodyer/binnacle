@@ -1,7 +1,81 @@
 # binnacle
 
-A self-hosted start page for a homelab: your apps by environment in one table, the rest of the platform as grouped lists, live status, and Ctrl+K search over links, notes and scratch pads - plus a CLI, `bn`, for the same search in the terminal.
+[![Status: work in progress](https://img.shields.io/badge/status-work_in_progress-orange)](#status)
+[![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/binnacle)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/binnacle.svg)](https://pkg.go.dev/github.com/adegoodyer/binnacle)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-**Work in progress.** The first release (v0.1) brings the dashboard. Until then this repository holds the server's skeleton: health, version and metrics endpoints, the security headers and the container image.
+binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server. **Ctrl+K** searches everything at once: the links, a folder of markdown notes and a few scratch pads. The same binary is also a CLI, `bn`, which searches the same links and notes in the terminal.
 
-Licence: MIT.
+- [Status](#status)
+- [What It Does](#what-it-does)
+- [How It Works](#how-it-works)
+- [Running It](#running-it)
+- [Settings](#settings)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Licence](#licence)
+
+## Status
+**Work in progress - nothing is released yet.** This repository holds the server's skeleton: the health, version and metrics endpoints, the security headers and the container image. The first release, v0.1, brings the dashboard. Each release after that adds one of the parts below, in this order:
+
+| Release | Adds                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| v0.1    | the dashboard: apps by environment, grouped lists, status checks, the Ctrl+K palette over links, `binnacle check` for the config and `binnacle import homer` |
+| v0.3    | notes: a folder of markdown (such as a git repository of cheat sheets), searchable from the palette, every command with a copy button                        |
+| v0.4    | scratch pads: a few named pads for throwaway text, saved on the server so every device sees them                                                             |
+| v0.5    | `bn`: the same search in the terminal                                                                                                                        |
+| v0.6    | `bn pad`: read and add to the pads from the terminal                                                                                                         |
+
+## What It Does
+| Feature             | What you get                                                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| apps by environment | one row per app and one column per environment, with each environment's admin and database links inside its cell, so an app with four environments is one row rather than a dozen tiles               |
+| grouped lists       | everything else (dashboards, storage, networking, plain bookmarks) as short lists under headings, with a sidebar to jump between them and filter by tag                                               |
+| status              | a dot for each environment and service you choose to check, from plain HTTP requests made by the server: no API tokens and no widgets                                                                 |
+| Ctrl+K              | one search over links, notes and pads; words match exactly in any order and a leading `'` makes a word fuzzy. Type a site's key, a space and Tab to search that site instead (`argo myapp`, then Tab) |
+| config in git       | the whole dashboard is one YAML file (plus any files it includes), checked by `binnacle check` and reloaded when it changes, with no restart                                                          |
+| one binary          | no database and no external services; the templates and assets are inside the binary                                                                                                                  |
+
+## How It Works
+binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. The pads, from v0.4, are markdown files in a data directory. Nothing else is stored: what you've opened recently and your theme stay in your browser.
+
+## Running It
+Until v0.1 there is no image or release to download, so run it from source with Go 1.27 or later:
+
+```bash
+git clone https://github.com/adegoodyer/binnacle
+cd binnacle
+
+# serve on http://localhost:8080
+go run ./cmd/binnacle serve
+
+cd -
+```
+
+From v0.1 the image will be `ghcr.io/adegoodyer/binnacle`, for amd64 and arm64, with examples for Docker Compose and Kubernetes.
+
+## Settings
+Settings are environment variables. binnacle refuses to start, and names the variable, when one is wrong.
+
+| Variable          | Default | Meaning                                            |
+| ----------------- | ------- | -------------------------------------------------- |
+| `BINNACLE_LISTEN` | `:8080` | the address to serve on, as `host:port` or `:port` |
+
+| Endpoint   | Answers                                                                        |
+| ---------- | ------------------------------------------------------------------------------ |
+| `/healthz` | `200` while the process is up                                                  |
+| `/readyz`  | `200` when ready for traffic, `503` while shutting down                        |
+| `/version` | the release and commit, as JSON                                                |
+| `/metrics` | Prometheus metrics: requests by route, durations, the build and the Go runtime |
+
+## Security
+binnacle has no login of its own, because a start page is for one person or one household. Put it behind something that signs you in, such as [Authentik](https://goauthentik.io/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) or a VPN, and don't publish it to the internet without one. Every response carries a strict Content Security Policy (no outside scripts, styles or images) and the usual security headers. The logs record the route and the status, never what you searched for or your address.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and [DEVELOPMENT.md](DEVELOPMENT.md) for how to build and test it.
+
+## Licence
+[MIT](LICENSE).

@@ -1,0 +1,9 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+- `binnacle serve`: the server's skeleton - `/healthz`, `/readyz`, `/version` and `/metrics`, a strict Content Security Policy and security headers on every response, logs that record the route and status but nothing you typed, and a clean shutdown on `SIGTERM`
+- `binnacle version`: the release and commit
+- the container image, built from the `Dockerfile` on distroless, running as a non-root user
+- the README, security policy, contributing and development guides, issue forms and Renovate settings

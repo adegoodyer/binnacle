@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in binnacle or its docs is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong?
+      description: What you did and what happened. Use made-up names (example.internal) for your own hosts, and remove any tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config
+      description: The smallest part of your config that shows it, with made-up names
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `binnacle version`, and how you run it (binary, Docker, Kubernetes)

@@ -1,6 +1,5 @@
 # build output
-/binnacle
-/bn
+/bin/
 /dist/
 
 # editors and OS
