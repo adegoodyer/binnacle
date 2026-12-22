@@ -1,0 +1,176 @@
+package http
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/adegoodyer/binnacle/internal/version"
+	"github.com/adegoodyer/binnacle/web"
+)
+
+func newServer(t *testing.T) (*Server, *bytes.Buffer) {
+	t.Helper()
+	var logs bytes.Buffer
+	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: slog.New(slog.NewJSONHandler(&logs, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s, &logs
+}
+
+func get(t *testing.T, s *Server, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+	return w
+}
+
+// UAT 0.9 (the app's half): the App Factory endpoints.
+func TestEndpoints(t *testing.T) {
+	s, _ := newServer(t)
+	for _, tc := range []struct {
+		path, body string
+		status     int
+	}{
+		{"/healthz", "ok", 200},
+		{"/readyz", "ok", 200},
+		{"/", "binnacle is running", 200},
+		{"/static/app.css", "--page", 200},
+		{"/robots.txt", "Disallow: /", 200},
+		{"/nope", "", 404},
+	} {
+		w := get(t, s, tc.path)
+		if w.Code != tc.status || !strings.Contains(w.Body.String(), tc.body) {
+			t.Errorf("%s: %d %q", tc.path, w.Code, w.Body.String())
+		}
+	}
+}
+
+func TestVersion(t *testing.T) {
+	s, _ := newServer(t)
+	w := get(t, s, "/version")
+	var v version.Info
+	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || v.Release != "v0.0.0-test" || v.Commit != "1a2b3c4d" {
+		t.Fatalf("version: %q, %v", w.Body.String(), err)
+	}
+	if w.Header().Get("Cache-Control") != "no-store" {
+		t.Error("version must not be cached")
+	}
+}
+
+func TestReadyzDuringShutdown(t *testing.T) {
+	s, _ := newServer(t)
+	s.ShutDown()
+	if w := get(t, s, "/readyz"); w.Code != http.StatusServiceUnavailable {
+		t.Errorf("readyz while shutting down: %d", w.Code)
+	}
+	// liveness stays up - the pod is finishing its requests, not broken
+	if w := get(t, s, "/healthz"); w.Code != http.StatusOK {
+		t.Errorf("healthz while shutting down: %d", w.Code)
+	}
+}
+
+func TestMetrics(t *testing.T) {
+	s, _ := newServer(t)
+	get(t, s, "/healthz")
+	body := get(t, s, "/metrics").Body.String()
+	for _, want := range []string{
+		`binnacle_build_info{commit="1a2b3c4d",version="v0.0.0-test"} 1`,
+		`binnacle_http_requests_total{code="200",method="GET",route="GET /healthz"} 1`,
+		`go_goroutines`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("metrics lack %s", want)
+		}
+	}
+}
+
+// UAT X.2: the security headers are on every response, a 404 included.
+func TestSecurityHeaders(t *testing.T) {
+	s, _ := newServer(t)
+	for _, path := range []string{"/", "/healthz", "/nope"} {
+		h := get(t, s, path).Header()
+		for k, want := range map[string]string{
+			"X-Frame-Options":        "DENY",
+			"X-Content-Type-Options": "nosniff",
+			"Referrer-Policy":        "strict-origin-when-cross-origin",
+			"X-Robots-Tag":           "noindex",
+		} {
+			if h.Get(k) != want {
+				t.Errorf("%s: %s = %q, want %q", path, k, h.Get(k), want)
+			}
+		}
+		if !strings.HasPrefix(h.Get("Content-Security-Policy"), "default-src 'self'") {
+			t.Errorf("%s: CSP %q", path, h.Get("Content-Security-Policy"))
+		}
+	}
+}
+
+// UAT X.1: every inline script in every template is allowed by its hash in the CSP header.
+func TestEveryInlineScriptIsInTheCSP(t *testing.T) {
+	s, _ := newServer(t)
+	csp := get(t, s, "/").Header().Get("Content-Security-Policy")
+	n := 0
+	err := fs.WalkDir(web.FS, "templates", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, _ := fs.ReadFile(web.FS, path)
+		for _, script := range inlineScripts(string(b)) {
+			n++
+			if !strings.Contains(csp, cspHash(script)) {
+				t.Errorf("%s: an inline script is missing from the CSP", path)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n == 0 {
+		t.Fatal("no inline scripts found - the theme script should be one")
+	}
+}
+
+func TestTemplateActionInInlineScriptIsRefused(t *testing.T) {
+	fsys := fstest.MapFS{"templates/bad.html": {Data: []byte(`<script>var x = "{{.X}}";</script>`)}}
+	if _, err := scriptHashes(fsys, "templates"); err == nil {
+		t.Fatal("want an error for a template action inside an inline script")
+	}
+}
+
+// UAT X.3: the log holds the route, never the path's query or the client's address.
+func TestLogsHoldNothingPersonal(t *testing.T) {
+	s, logs := newServer(t)
+	r := httptest.NewRequest(http.MethodGet, "/?q=my-secret-search", nil)
+	r.RemoteAddr = "192.0.2.7:51234"
+	s.Handler().ServeHTTP(httptest.NewRecorder(), r)
+	out := logs.String()
+	if !strings.Contains(out, `"route":"GET /{$}"`) {
+		t.Errorf("log lacks the route: %s", out)
+	}
+	for _, leak := range []string{"my-secret-search", "192.0.2.7", "q="} {
+		if strings.Contains(out, leak) {
+			t.Errorf("log holds %q: %s", leak, out)
+		}
+	}
+}
+
+// A request the client abandons is counted as 499 and logged as information, not an error.
+func TestAbandonedRequest(t *testing.T) {
+	s, logs := newServer(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s.Handler().ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx))
+	if !strings.Contains(logs.String(), `"status":499`) || strings.Contains(logs.String(), `"level":"ERROR"`) {
+		t.Errorf("want a 499 at info: %s", logs.String())
+	}
+}

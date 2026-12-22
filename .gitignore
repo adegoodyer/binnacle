@@ -1,0 +1,9 @@
+# build output
+/binnacle
+/bn
+/dist/
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/

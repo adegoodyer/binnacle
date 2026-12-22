@@ -1,0 +1,16 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} - binnacle</title>
+<script>(function(){try{var t=localStorage.getItem("binnacle.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="/">binnacle</a></header>
+<main>{{template "content" .}}</main>
+<footer class="page"><span>binnacle · {{.Version.Release}} · {{.Version.Commit}}</span></footer>
+</body>
+</html>
+{{end}}

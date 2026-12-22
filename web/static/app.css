@@ -1,0 +1,16 @@
+/* binnacle - a placeholder until the build step (Tailwind) arrives in v0.1. Neutral surfaces, one accent, the
+   footer at the bottom of the window on a short page. */
+:root { --page: #f6f7f8; --surface: #ffffff; --line: #e4e7ea; --hl: #111a1f; --body: #3b474e; --dim: #66737b; --acc: #0a7868; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page: #0f1215; --surface: #15191d; --line: #232a30; --hl: #e3e7ea; --body: #b5bec6; --dim: #87929c; --acc: #8aa8f0; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --page: #0f1215; --surface: #15191d; --line: #232a30; --hl: #e3e7ea; --body: #b5bec6; --dim: #87929c; --acc: #8aa8f0; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--body); font: 15px/1.5 system-ui, sans-serif; }
+a { color: var(--acc); }
+.top { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 28px; }
+.brand { font-weight: 600; color: var(--hl); text-decoration: none; }
+main { flex: 1; padding: 28px; }
+h1 { color: var(--hl); font-size: 22px; margin: 0 0 8px; }
+footer.page { border-top: 1px solid var(--line); padding: 14px 28px; font: 12px ui-monospace, monospace; color: var(--dim); }

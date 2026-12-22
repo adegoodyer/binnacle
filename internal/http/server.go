@@ -1,0 +1,227 @@
+// Package http is binnacle's web server: pages, static assets, health, version and metrics, behind the security
+// headers, metrics and logging middleware.
+package http
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"html/template"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"sync/atomic"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/adegoodyer/binnacle/internal/version"
+	"github.com/adegoodyer/binnacle/web"
+)
+
+// Options are what the server needs from its caller.
+type Options struct {
+	Version version.Info
+	Log     *slog.Logger
+}
+
+// Server is the app's handler plus the shutdown state /readyz reports.
+type Server struct {
+	opts         Options
+	pages        *template.Template
+	csp          string
+	handler      http.Handler
+	shuttingDown atomic.Bool
+
+	requests *prometheus.CounterVec
+	duration *prometheus.HistogramVec
+}
+
+// New parses the embedded templates, computes the CSP from their inline scripts and builds the routes. It fails
+// rather than serve a page the CSP would break.
+func New(o Options) (*Server, error) {
+	if o.Log == nil {
+		return nil, errors.New("http: no logger")
+	}
+	pages, err := template.ParseFS(web.FS, "templates/*.html")
+	if err != nil {
+		return nil, err
+	}
+	hashes, err := scriptHashes(web.FS, "templates")
+	if err != nil {
+		return nil, err
+	}
+	static, err := fs.Sub(web.FS, "static")
+	if err != nil {
+		return nil, err
+	}
+
+	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes)}
+	reg := s.metrics()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.index)
+	mux.Handle("GET /static/", noCache(http.StripPrefix("/static/", http.FileServerFS(static))))
+	mux.HandleFunc("GET /robots.txt", robots)
+	mux.HandleFunc("GET /healthz", s.healthz)
+	mux.HandleFunc("GET /readyz", s.readyz)
+	mux.HandleFunc("GET /version", s.version)
+	mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
+
+	s.handler = s.observe(s.headers(mux))
+	return s, nil
+}
+
+// Handler is the root handler, middleware included.
+func (s *Server) Handler() http.Handler { return s.handler }
+
+// ShutDown makes /readyz answer 503, so the endpoints drop this pod before http.Server.Shutdown starts.
+func (s *Server) ShutDown() { s.shuttingDown.Store(true) }
+
+func (s *Server) metrics() *prometheus.Registry {
+	reg := prometheus.NewRegistry()
+	s.requests = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "binnacle_http_requests_total", Help: "Requests by route, method and status code.",
+	}, []string{"route", "method", "code"})
+	s.duration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name: "binnacle_http_request_duration_seconds", Help: "Request duration by route.", Buckets: prometheus.DefBuckets,
+	}, []string{"route"})
+	build := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "binnacle_build_info", Help: "The running build - always 1.",
+	}, []string{"version", "commit"})
+	build.WithLabelValues(s.opts.Version.Release, s.opts.Version.Commit).Set(1)
+	reg.MustRegister(s.requests, s.duration, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	return reg
+}
+
+type page struct {
+	Title   string
+	Version version.Info
+}
+
+func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
+	s.render(w, page{Title: "Dashboard", Version: s.opts.Version})
+}
+
+// render executes into a buffer first, so a template error is a clean 500 rather than half a page.
+func (s *Server) render(w http.ResponseWriter, p page) {
+	var b bytes.Buffer
+	if err := s.pages.ExecuteTemplate(&b, "layout", p); err != nil {
+		s.opts.Log.Error("render", "error", err.Error())
+		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write(b.Bytes())
+}
+
+// healthz: the process is up. No dependencies - a liveness probe must not fail because something else did.
+func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
+	plain(w)
+	_, _ = w.Write([]byte("ok\n"))
+}
+
+// readyz: ready for traffic and not shutting down.
+func (s *Server) readyz(w http.ResponseWriter, _ *http.Request) {
+	plain(w)
+	if s.shuttingDown.Load() {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("shutting down\n"))
+		return
+	}
+	_, _ = w.Write([]byte("ok\n"))
+}
+
+func (s *Server) version(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(s.opts.Version)
+}
+
+// robots: binnacle is a private start page - nothing in it is for search engines.
+func robots(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write([]byte("User-agent: *\nDisallow: /\n"))
+}
+
+func plain(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+}
+
+// noCache: the assets aren't fingerprinted until the build step arrives, so browsers revalidate them.
+func noCache(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		h.ServeHTTP(w, r)
+	})
+}
+
+// headers sets the security headers on every response, errors and 404s included, so they hold on any path to the
+// app - not only behind a proxy that adds its own.
+func (s *Server) headers(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", s.csp)
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("X-Robots-Tag", "noindex")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// observe counts and logs each request by its route pattern. The log never holds the path's query, the client's
+// address or anything typed - only the route, method, status and duration.
+func (s *Server) observe(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &recorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+
+		route := r.Pattern
+		if route == "" {
+			route = "unmatched"
+		}
+		status := rec.status
+		level := slog.LevelInfo
+		switch {
+		case r.Context().Err() != nil:
+			// the client went away (a closed tab): counted as 499, logged as information - not an outage
+			status = 499
+		case status >= 500:
+			level = slog.LevelError
+		}
+		d := time.Since(start)
+		s.requests.WithLabelValues(route, r.Method, strconv.Itoa(status)).Inc()
+		s.duration.WithLabelValues(route).Observe(d.Seconds())
+		s.opts.Log.Log(r.Context(), level, "request", "route", route, "method", r.Method, "status", status, "ms", d.Milliseconds())
+	})
+}
+
+type recorder struct {
+	http.ResponseWriter
+	status      int
+	wroteHeader bool
+}
+
+func (r *recorder) WriteHeader(code int) {
+	if !r.wroteHeader {
+		r.status, r.wroteHeader = code, true
+	}
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *recorder) Write(b []byte) (int, error) {
+	r.wroteHeader = true
+	return r.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the underlying writer (flushing, deadlines).
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
