@@ -7,3 +7,4 @@
 - `binnacle version`: the release and commit
 - the container image, built from the `Dockerfile` on distroless, running as a non-root user
 - the README, security policy, contributing and development guides, issue forms and Renovate settings
+- CI on every push and pull request (lint, tests, the docs check and gitleaks over every commit) and a daily govulncheck

@@ -17,15 +17,21 @@ web/
   templates/         the pages (html/template), embedded in the binary
   static/            CSS and other assets, embedded too
 Dockerfile           the container image
+scripts/             the docs check
+tools/               go.mod of its own that pins govulncheck
+.github/workflows/   CI (lint, tests, docs, gitleaks) and Vulnerabilities (govulncheck, daily)
 ```
 
 ## Tasks
-Needs [mise](https://mise.jdx.dev), which installs Go, Task and golangci-lint at the versions in [mise.toml](mise.toml) (`mise install`).
+Needs [mise](https://mise.jdx.dev), which installs Go, Task, golangci-lint and gitleaks at the versions in [mise.toml](mise.toml) (`mise install`), plus Python 3 for the docs check.
 
 ```bash
 task check     # everything CI runs - before pushing
 task test      # the tests, with the race detector
 task lint      # formatting, go vet, golangci-lint and a tidy go.mod
+task docs      # links between the docs; every picture has a light and a dark file
+task vuln      # govulncheck, pinned in tools/go.mod
+task secrets   # gitleaks over every commit
 task build     # bin/binnacle
 task run       # serve this checkout on http://localhost:8080
 ```
@@ -42,5 +48,6 @@ task run       # serve this checkout on http://localhost:8080
 Releases start with v0.1. A `v*` tag will build the container image and the binaries; this section gets the steps when that workflow is in place.
 
 ## Dependencies
-- [renovate.json](renovate.json) covers Go modules, `mise.toml`, the Dockerfile's base images and, once they exist, the GitHub Actions
+- [renovate.json](renovate.json) covers Go modules, `tools/go.mod`, `mise.toml`, the Dockerfile's base images and the GitHub Actions
 - updates merge once CI passes, 3 days after the upstream release. Majors are merged by hand
+- GitHub Actions are pinned to a commit, not a tag

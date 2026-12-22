@@ -18,6 +18,9 @@ tasks:
     cmds:
       - task: lint
       - task: test
+      - task: docs
+      - task: vuln
+      - task: secrets
 
   test:
     desc: Run the tests with the race detector
@@ -31,6 +34,21 @@ tasks:
       - go vet ./...
       - mise exec -- golangci-lint run
       - go mod tidy -diff
+
+  docs:
+    desc: Check the links between the docs and that every picture has a light and a dark file
+    cmds:
+      - python3 scripts/check-docs.py
+
+  vuln:
+    desc: Look for known vulnerabilities the code can reach
+    cmds:
+      - go tool -modfile=tools/go.mod govulncheck ./...
+
+  secrets:
+    desc: Look for tokens and keys in every commit
+    cmds:
+      - mise exec -- gitleaks git --redact --no-banner .
 
   build:
     desc: Build bin/binnacle
