@@ -189,7 +189,7 @@
    link and control is at least 44px tall to tap (a link inside running text excepted) */
 @media (max-width: 700px) {
   .icon-btn, .brand { min-width: 2.75rem; min-height: 2.75rem; }
-  .seg button, [data-action="reset"] { min-height: 2.75rem; }
+  .seg button, [data-action="reset"], [data-action="clear-usage"] { min-height: 2.75rem; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .side { position: static; }
   .side .status-nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; margin-bottom: 0.875rem; }

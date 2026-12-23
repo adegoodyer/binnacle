@@ -53,8 +53,10 @@ type Server struct {
 	handler      http.Handler
 	shuttingDown atomic.Bool
 
-	requests *prometheus.CounterVec
-	duration *prometheus.HistogramVec
+	requests       *prometheus.CounterVec
+	duration       *prometheus.HistogramVec
+	searchDuration prometheus.Histogram
+	searchIdx      searchIndex
 }
 
 // New parses the embedded templates, computes the CSP from their inline scripts and builds the routes. It fails
@@ -91,6 +93,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /settings", s.settings)
 	mux.HandleFunc("GET /licences", s.licences)
 	mux.HandleFunc("GET /status", s.statusPart)
+	mux.HandleFunc("POST /search", s.search)
 	mux.HandleFunc("GET "+icons.LocalPath+"{file}", s.localIcon)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
@@ -118,11 +121,15 @@ func (s *Server) metrics() *prometheus.Registry {
 	s.duration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Name: "binnacle_http_request_duration_seconds", Help: "Request duration by route.", Buckets: prometheus.DefBuckets,
 	}, []string{"route"})
+	s.searchDuration = prometheus.NewHistogram(prometheus.HistogramOpts{
+		Name: "binnacle_search_duration_seconds", Help: "How long each search took on the server.",
+		Buckets: []float64{0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1},
+	})
 	build := prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "binnacle_build_info", Help: "The running build - always 1.",
 	}, []string{"version", "commit"})
 	build.WithLabelValues(s.opts.Version.Release, s.opts.Version.Commit).Set(1)
-	reg.MustRegister(s.requests, s.duration, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	reg.MustRegister(s.requests, s.duration, s.searchDuration, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	reg.MustRegister(s.opts.Config.Collectors()...)
 	if c, ok := s.opts.Status.(interface{ Collectors() []prometheus.Collector }); ok {
 		reg.MustRegister(c.Collectors()...)

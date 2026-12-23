@@ -291,7 +291,7 @@ func TestSettingsPage(t *testing.T) {
 	for _, want := range []string{
 		`data-setting="theme" data-value="dark"`, `data-setting="size" data-value="xl"`,
 		`data-setting="font" data-value="hyperlegible"`, `data-setting="links" data-value="same"`,
-		`data-action="reset"`, "v0.0.0-test", "1a2b3c4d",
+		`data-action="reset"`, `data-action="clear-usage"`, `id="usage-cleared" role="status"`, "v0.0.0-test", "1a2b3c4d",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("settings lacks %s", want)

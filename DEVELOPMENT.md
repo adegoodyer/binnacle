@@ -16,6 +16,7 @@ internal/
   dashboard/         the config: loads a file and its includes, checks them, works out every link
   http/              the server: routes, the security headers and CSP, metrics, logging
   icons/             finds each entry's icon: built in, from icons_dir, or a glyph
+  search/            the matcher and ranking, shared with bn: qr's query rules, the usage boost
   status/            the status checks: runs them, keeps each URL's latest answer
   live/              the dashboard being served: reloads the config when it changes, keeps the last good one
   version/           the release and commit stamped in at build time

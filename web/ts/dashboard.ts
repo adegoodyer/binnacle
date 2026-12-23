@@ -1,14 +1,16 @@
 // The dashboard's behaviour: the recently used row and moving between rows with the keyboard.
 //
-// Usage lives in this browser only (localStorage, "binnacle.usage"): each link opened, by its id, with how often and
-// when - the search ranking (roadmap step 1.8) reads it too. The recently used row is built from the links on the
+// Usage lives in this browser only (localStorage, "binnacle.usage"): each link opened, by its id, with how often,
+// when, and a count of opens that halves every week (score) - the search ranks by it, with the same formula as the
+// server's search.Usage.Open. The recently used row is built from the links on the
 // page, so a link that has gone from the config, or has changed, never shows stale.
 
 const USAGE = "binnacle.usage";
 const RECENT = 8;
 const KEEP = 200; // usage entries kept, the least recent dropped first
+const HALF_LIFE = 7 * 24 * 3600 * 1000; // search.HalfLife
 
-type Usage = Record<string, { count: number; last: number }>;
+type Usage = Record<string, { count: number; last: number; score?: number }>;
 
 function loadUsage(): Usage {
   try {
@@ -27,7 +29,9 @@ export function recordUse(a: HTMLAnchorElement): void {
   }
   const u = loadUsage();
   const prev = u[rid];
-  u[rid] = { count: (prev?.count ?? 0) + 1, last: Date.now() };
+  const now = Date.now();
+  const decayed = prev ? (prev.score ?? prev.count) * Math.pow(0.5, Math.max(0, now - prev.last) / HALF_LIFE) : 0;
+  u[rid] = { count: (prev?.count ?? 0) + 1, last: now, score: decayed + 1 };
   const ids = Object.keys(u);
   if (ids.length > KEEP) {
     ids.sort((x, y) => u[x].last - u[y].last);
@@ -40,6 +44,29 @@ export function recordUse(a: HTMLAnchorElement): void {
   } catch {
     // storage off or full: nothing is remembered, which is all that goes wrong
   }
+}
+
+// usageForSearch is what the palette sends with a query: the 200 most used entries' scores and last opens.
+export function usageForSearch(): Record<string, { score: number; last: number }> {
+  const u = loadUsage();
+  const out: Record<string, { score: number; last: number }> = {};
+  Object.keys(u)
+    .sort((x, y) => (u[y].score ?? u[y].count) - (u[x].score ?? u[x].count))
+    .slice(0, KEEP)
+    .forEach((rid) => {
+      out[rid] = { score: u[rid].score ?? u[rid].count, last: u[rid].last };
+    });
+  return out;
+}
+
+// clearUsage forgets what this device has opened: the recently used row empties and the search stops ranking by it.
+export function clearUsage(): void {
+  try {
+    localStorage.removeItem(USAGE);
+  } catch {
+    // storage off: there was nothing kept
+  }
+  renderRecent();
 }
 
 // renderRecent fills the recently used row with the last links opened that are still on the page.

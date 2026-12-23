@@ -1,4 +1,4 @@
-import { onKey, recordUse, renderRecent, startPolling } from "./dashboard";
+import { clearUsage, onKey, recordUse, renderRecent, startPolling } from "./dashboard";
 
 // binnacle's page script: the display settings, the theme toggle and the dashboard (./dashboard). The settings live in this browser only
 // (localStorage, "binnacle.settings") and only what differs from the default is stored, so a later default reaches
@@ -79,6 +79,14 @@ function onClick(e: MouseEvent): void {
     if (control.dataset.action === "reset") {
       save({});
       apply({});
+      return;
+    }
+    if (control.dataset.action === "clear-usage") {
+      clearUsage();
+      const done = document.getElementById("usage-cleared");
+      if (done) {
+        done.textContent = "Cleared - nothing opened on this device is remembered now.";
+      }
       return;
     }
     if (control.dataset.action === "theme-toggle") {

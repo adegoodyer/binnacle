@@ -41,6 +41,18 @@
   </div>
 </section>
 
+<h2 class="mt-8 text-[1rem] font-semibold">Data</h2>
+<section class="panel mt-3 max-w-2xl divide-y divide-line" aria-label="Data kept on this device">
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <div>
+      <h3 class="text-[0.94rem] font-medium" id="usage">Usage history</h3>
+      <p class="mt-0.5 text-[0.82rem] text-dim">What you open is remembered in this browser only, for the recently used row and to rank search results.</p>
+      <p class="mt-1 text-[0.82rem] text-hl" id="usage-cleared" role="status"></p>
+    </div>
+    <button type="button" class="cursor-pointer rounded-lg border border-line-firm px-3 py-1.5 font-ui text-[0.85rem] font-medium text-hl hover:bg-sunken" data-action="clear-usage" aria-describedby="usage">Clear usage history</button>
+  </div>
+</section>
+
 <h2 class="mt-8 text-[1rem] font-semibold">About</h2>
 <dl class="panel mt-3 grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-3.5 text-[0.88rem]">
   <dt class="text-dim">Release</dt><dd class="font-mono">{{.Version.Release}}</dd>
