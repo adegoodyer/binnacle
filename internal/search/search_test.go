@@ -42,8 +42,12 @@ func TestIndex(t *testing.T) {
 			t.Errorf("%s: %q, want %q", rid, got, label)
 		}
 	}
-	if d := byRID["ledger|staging|admin"]; d.URL != "https://ledger.staging.example.internal/admin" || d.Icon.Src == "" {
+	if d := byRID["ledger|staging|admin"]; d.URL != "https://ledger.staging.example.internal/admin" || d.Icon.Src == "" ||
+		d.Where != "key led · ledger.staging.example.internal/admin" || d.Check != "" {
 		t.Errorf("ledger's staging admin: %+v", d)
+	}
+	if d := byRID["ledger|staging"]; d.Check == "" || d.Strict != (d.Check != d.URL) {
+		t.Errorf("a cell has its status's URL: %+v", d)
 	}
 }
 
@@ -116,7 +120,7 @@ func TestUsageRanking(t *testing.T) {
 	if got := labels(Search(docs, "ledger", nil, now, 50)); got[0] != "ledger · dev" {
 		t.Errorf("without usage the page's order decides: %v", got[:3])
 	}
-	// an empty query lists what has been used, most first
+	// an empty query lists what has been used, most recent first
 	if got := labels(Search(docs, "", usage, now, 50)); len(got) != 2 || got[0] != "ledger · prod" {
 		t.Errorf("empty query: %v", got)
 	}

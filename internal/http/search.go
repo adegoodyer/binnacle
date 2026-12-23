@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -19,6 +20,7 @@ const (
 	maxSearchBody = 64 << 10 // a query and 200 usage entries fit in a few kilobytes
 	maxUsage      = 200      // usage entries the page sends; more are ignored
 	maxResults    = 50
+	maxRecent     = 8 // results for an empty query: the recently used list
 )
 
 // searchRequest is what the palette sends: the query and this device's usage, as kept in the browser.
@@ -35,11 +37,26 @@ type searchResult struct {
 	Kind  string     `json:"kind"`
 	Label []string   `json:"label"`
 	URL   string     `json:"url"`
+	Where string     `json:"where"`
 	Icon  icons.Icon `json:"icon"`
+	State string     `json:"state,omitempty"` // up, down or checking; empty when it has no status
+}
+
+// handoff is an entry whose own search the query can be handed to: the query's first word is its key, and Tab
+// in the palette turns the rest into a search of that site.
+type handoff struct {
+	RID      string     `json:"rid"`
+	Name     string     `json:"name"`
+	Icon     icons.Icon `json:"icon"`
+	Template string     `json:"template"` // the site's search URL, with {q} for the query
+	Rest     string     `json:"rest"`     // the query after the key
 }
 
 type searchResponse struct {
 	Results []searchResult `json:"results"`
+	Handoff *handoff       `json:"handoff,omitempty"`
+	Web     string         `json:"web,omitempty"`  // search.web, with {q}, when it is set and there is a query
+	Note    string         `json:"note,omitempty"` // why a kind of result can't be found yet
 	Error   string         `json:"error,omitempty"`
 }
 
@@ -87,15 +104,76 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 			usage[rid] = search.Usage{Score: u.Score, Last: time.UnixMilli(u.Last)}
 		}
 	}
-	docs := s.searchIdx.get(s.opts.Config.Current())
-	found := search.Search(docs, req.Q, usage, time.Now(), maxResults)
-	res := searchResponse{Results: make([]searchResult, len(found))}
-	for i, f := range found {
-		res.Results[i] = searchResult{RID: f.RID, Kind: f.Kind, Label: f.Label, URL: f.URL, Icon: f.Icon}
+	d := s.opts.Config.Current()
+	q, kind := prefix(req.Q)
+	res := searchResponse{Results: []searchResult{}}
+	if kind == "refs" || kind == "pads" {
+		res.Note = "binnacle can't search " + kind + " yet - they arrive in a later release"
+		writeJSON(w, res)
+		return
 	}
+	limit := maxResults
+	if strings.TrimSpace(q) == "" {
+		limit = maxRecent
+	}
+	docs := s.searchIdx.get(d)
+	for _, f := range search.Search(docs, q, usage, time.Now(), limit) {
+		r := searchResult{RID: f.RID, Kind: f.Kind, Label: f.Label, URL: f.URL, Where: f.Where, Icon: f.Icon}
+		if f.Check != "" {
+			r.State = StateChecking
+			if s.opts.Status != nil {
+				r.State, _, _ = s.opts.Status.Check(f.Check, f.Strict)
+			}
+		}
+		res.Results = append(res.Results, r)
+	}
+	res.Handoff = findHandoff(d, q)
+	// a prefix asks for one kind of result, so the web isn't offered with one
+	if d.WebSearch != "" && strings.TrimSpace(q) != "" && kind == "" {
+		res.Web = d.WebSearch
+	}
+	writeJSON(w, res)
+}
+
+// prefix takes a leading kind off the query: "@" for links, "#" for refs, a "!" on its own for pads ("!word" is
+// a word to exclude).
+func prefix(q string) (string, string) {
+	t := strings.TrimLeft(q, " ")
+	switch {
+	case strings.HasPrefix(t, "@"):
+		return t[1:], "links"
+	case strings.HasPrefix(t, "#"):
+		return t[1:], "refs"
+	case t == "!" || strings.HasPrefix(t, "! "):
+		return t[1:], "pads"
+	}
+	return q, ""
+}
+
+// findHandoff is the entry whose key is the query's first word, when it has a search: and there is more to the query.
+func findHandoff(d *dashboard.Dashboard, q string) *handoff {
+	words := strings.Fields(q)
+	if len(words) < 2 {
+		return nil
+	}
+	for _, e := range d.Entries() {
+		if e.Search == "" {
+			continue
+		}
+		for _, k := range e.Keys {
+			if strings.EqualFold(k, words[0]) {
+				rest := strings.TrimSpace(strings.TrimPrefix(strings.TrimLeft(q, " "), words[0]))
+				return &handoff{RID: e.ID, Name: e.Name, Icon: e.Image, Template: e.Search, Rest: rest}
+			}
+		}
+	}
+	return nil
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(res)
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func searchError(w http.ResponseWriter, code int, msg string) {

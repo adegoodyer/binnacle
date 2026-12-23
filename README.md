@@ -91,6 +91,19 @@ Each entry gets an icon, all of them served by binnacle itself so the page never
 - **`icon:`** on an entry picks one by name or file name when the entry's name doesn't match, and `icon: link` or `icon: doc` picks a plain glyph
 - **no match**: a link glyph, or a document glyph when the URL ends in `.md`, `.pdf` or `.txt`
 
+### Search
+Press Ctrl+K, or `/` anywhere outside a text field, to open the search palette. It finds the dashboard's links as you type, with the rules of fzf's exact mode:
+
+| You type | It finds |
+| -------- | -------- |
+| `led stag adm` | links with all three words anywhere, in any order: "ledger · staging · admin" |
+| `'ldgr` | a fuzzy match: the letters in order with anything between |
+| `ledger !prod` | ledger's links, leaving out any with "prod" |
+| `^gra`, `site$` | a word that starts or ends a field |
+| `@argo` | links only (refs and pads join later) |
+
+Results you open often, and recently, rank higher. That history stays in your browser, and Settings can clear it. An entry with `keys:` and `search:` can search its own site: type its key, a space and what to look for, then press Tab or choose the "Search … for" row. With `search.web` set, the web search is offered too, and Enter opens it when nothing on the dashboard matches.
+
 ### Status Checks
 binnacle checks entries itself and shows each as a dot: green for up, red with the word "down" beside it, and a hollow grey dot while it waits for the first answer. An entry is checked when its link's host matches one of `check.hosts` (globs such as `*.home.internal`), or when it has an explicit `check:` URL; `check: false` turns it off, and anything else has no dot.
 

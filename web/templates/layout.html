@@ -17,7 +17,9 @@
       <svg class="size-5 text-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/><path d="M14.8 9.2 13 13l-3.8 1.8L11 11z" fill="currentColor" stroke-linejoin="round"/></svg>
       {{.Site}}
     </a>
+    <button class="search-field" type="button" data-action="palette" aria-keyshortcuts="Control+K /"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search links</span><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></button>
     <nav class="ml-auto flex items-center gap-1">
+      <button class="icon-btn search-icon" type="button" data-action="palette" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[1.1rem]" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch between light and dark">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
       </button>
@@ -37,6 +39,18 @@
     <span>{{if .Footer}}{{.Footer}} · {{end}}<a class="text-dim" href="/licences">licences</a></span>
   </div>
 </footer>
+{{/* the search palette (web/ts/palette.ts): Ctrl+K or / opens it on any page */}}
+<dialog id="palette" class="palette" aria-label="Search">
+  <div class="p-input">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="token" id="p-token" hidden></span>
+    <input id="p-q" type="text" role="combobox" aria-expanded="true" aria-controls="p-list" aria-autocomplete="list" aria-label="Search links" autocomplete="off" spellcheck="false" placeholder="Search links">
+    <kbd class="kbd">Esc</kbd>
+  </div>
+  <div class="p-body" id="p-list" role="listbox" aria-label="Results"></div>
+  <p class="p-note" id="p-note" role="status"></p>
+  <div class="p-foot"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span class="desk-only"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">↵</kbd> new tab</span><span><kbd class="kbd">Tab</kbd> next · search a site</span><span class="sp"><code>@</code> links only</span></div>
+</dialog>
 </body>
 </html>
 {{end}}

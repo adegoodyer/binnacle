@@ -38,12 +38,15 @@ const (
 
 // Doc is one thing a search can find: a link, for now.
 type Doc struct {
-	RID   string     // the id the browser's usage history uses: "argo-cd", "ledger|staging", "ledger|staging|admin", "ledger||repo"
-	Kind  string     // "link"
-	Label []string   // shown joined by " · ": the name, then the environment and the kind of link
-	URL   string     // where it opens
-	Icon  icons.Icon // the entry's icon
-	order int        // its place on the page, the last tiebreak
+	RID    string     // the id the browser's usage history uses: "argo-cd", "ledger|staging", "ledger|staging|admin", "ledger||repo"
+	Kind   string     // "link"
+	Label  []string   // shown joined by " · ": the name, then the environment and the kind of link
+	URL    string     // where it opens
+	Where  string     // the URL as shown: host and path, with the entry's key first when it has one
+	Icon   icons.Icon // the entry's icon
+	Check  string     // the URL its status comes from (dashboard.CheckTarget); empty when it has no status
+	Strict bool       // whether only 2xx counts as up - an explicit check:
+	order  int        // its place on the page, the last tiebreak
 
 	fields []field
 }
@@ -90,23 +93,30 @@ func Index(d *dashboard.Dashboard) []Doc {
 			}
 			return fs
 		}
+		key := ""
+		if len(e.Keys) > 0 {
+			key = "key " + e.Keys[0] + " · "
+		}
+		strict := e.Check != ""
 		if len(e.Envs) == 0 {
-			add(Doc{RID: e.ID, Kind: "link", Label: []string{e.Name}, URL: e.URL(""), Icon: e.Image, fields: with(e.URL(""))})
+			u := e.URL("")
+			add(Doc{RID: e.ID, Kind: "link", Label: []string{e.Name}, URL: u, Where: key + where(u), Icon: e.Image,
+				Check: d.CheckTarget(e, ""), Strict: strict, fields: with(u)})
 		}
 		for _, env := range e.Envs {
 			if u := e.URL(env); u != "" {
-				add(Doc{RID: e.ID + "|" + env, Kind: "link", Label: []string{e.Name, env}, URL: u, Icon: e.Image,
-					fields: with(u, field{lower(env), label})})
+				add(Doc{RID: e.ID + "|" + env, Kind: "link", Label: []string{e.Name, env}, URL: u, Where: key + where(u), Icon: e.Image,
+					Check: d.CheckTarget(e, env), Strict: strict, fields: with(u, field{lower(env), label})})
 			}
 			for _, r := range e.Rows[1:] {
 				if u := r.URLs[env]; u != "" {
-					add(Doc{RID: e.ID + "|" + env + "|" + r.Kind, Kind: "link", Label: []string{e.Name, env, r.Kind}, URL: u, Icon: e.Image,
+					add(Doc{RID: e.ID + "|" + env + "|" + r.Kind, Kind: "link", Label: []string{e.Name, env, r.Kind}, URL: u, Where: key + where(u), Icon: e.Image,
 						fields: with(u, field{lower(env), label}, field{lower(r.Kind), label})})
 				}
 			}
 		}
 		for _, l := range e.Links {
-			add(Doc{RID: e.ID + "||" + l.Name, Kind: "link", Label: []string{e.Name, l.Name}, URL: l.URL, Icon: e.Image,
+			add(Doc{RID: e.ID + "||" + l.Name, Kind: "link", Label: []string{e.Name, l.Name}, URL: l.URL, Where: key + where(l.URL), Icon: e.Image,
 				fields: with(l.URL, field{lower(l.Name), label})})
 		}
 	}
@@ -144,8 +154,8 @@ func parse(q string) []term {
 	return ts
 }
 
-// Search ranks docs for q. A query with no words to match ranks by usage alone, keeping only what has been used.
-// limit caps the results; now is when the usage is decayed to.
+// Search ranks docs for q. A query with no words to match lists what has been used, most recent first - the
+// palette's recently used list. limit caps the results; now is when the usage is decayed to.
 func Search(docs []Doc, q string, usage map[string]Usage, now time.Time, limit int) []Result {
 	terms := parse(q)
 	positive := 0
@@ -160,11 +170,14 @@ func Search(docs []Doc, q string, usage map[string]Usage, now time.Time, limit i
 		if !ok {
 			continue
 		}
-		boost := Boost(usage[d.RID], now)
-		if positive == 0 && boost == 0 {
+		if positive == 0 {
+			u := usage[d.RID]
+			if u.Score > 0 && !u.Last.IsZero() {
+				out = append(out, Result{Doc: d, Score: float64(u.Last.UnixMilli())})
+			}
 			continue
 		}
-		out = append(out, Result{Doc: d, Score: quality + boost})
+		out = append(out, Result{Doc: d, Score: quality + Boost(usage[d.RID], now)})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Score != out[j].Score {
@@ -268,6 +281,15 @@ func lastRune(s string) rune {
 }
 
 func lower(s string) string { return strings.ToLower(s) }
+
+// where is a URL as shown: its host and path, without the scheme or a trailing slash.
+func where(u string) string {
+	p, err := url.Parse(u)
+	if err != nil || p.Host == "" {
+		return u
+	}
+	return p.Host + strings.TrimSuffix(p.EscapedPath(), "/")
+}
 
 func host(u string) string {
 	p, err := url.Parse(u)

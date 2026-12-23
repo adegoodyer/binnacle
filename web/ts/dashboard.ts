@@ -23,10 +23,13 @@ function loadUsage(): Usage {
 
 // recordUse notes that a link with a data-rid was opened.
 export function recordUse(a: HTMLAnchorElement): void {
-  const rid = a.dataset.rid;
-  if (!rid) {
-    return;
+  if (a.dataset.rid) {
+    recordRid(a.dataset.rid);
   }
+}
+
+// recordRid notes that the result with this id was opened, on the page or from the palette.
+export function recordRid(rid: string): void {
   const u = loadUsage();
   const prev = u[rid];
   const now = Date.now();
