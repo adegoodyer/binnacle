@@ -29,7 +29,9 @@ type Statuses interface {
 
 // dashView is what the dashboard page shows: the sidebar, then each group as an apps table, a list or both.
 type dashView struct {
-	Down, Checking, Up int // checked links in each state, across the whole dashboard
+	Down, Checking, Up int      // checked links in each state, across the whole dashboard
+	DownNames          []string // the first few that are down, for the line at the top
+	DownMore           int      // how many more are
 	Sections           []section
 	Tags               []tagCount
 	Tag, Status        string // the filter in the URL; empty = none
@@ -215,6 +217,11 @@ func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, e
 		v.Up++
 	case StateDown:
 		v.Down++
+		if len(v.DownNames) < 4 {
+			v.DownNames = append(v.DownNames, strings.TrimSpace(e.Name+" "+env))
+		} else {
+			v.DownMore++
+		}
 	default:
 		state = StateChecking
 		v.Checking++

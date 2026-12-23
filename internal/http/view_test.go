@@ -216,3 +216,26 @@ func TestStatusPart(t *testing.T) {
 		t.Errorf("htmx: %d %q", w.Code, w.Header().Get("Cache-Control"))
 	}
 }
+
+// the line at the top says what is wrong by name, and the polled update carries it
+func TestOverview(t *testing.T) {
+	s, _ := newServer(t)
+	s.opts.Status = statuses
+	for _, path := range []string{"/", "/status?ids=ledger"} {
+		body := get(t, s, path).Body.String()
+		for _, want := range []string{`id="overview" class="overview is-down" hx-swap-oob="true"`, "2 links are down", "pantry, ledger staging", `<a href="/?status=down">Show them</a>`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %s", path, want)
+			}
+		}
+	}
+	// "everything" is only said once every link has answered
+	s.opts.Status = fakeStatuses{"https://deploys.example.internal": StateUp}
+	if body := get(t, s, "/").Body.String(); strings.Contains(body, "Everything is up") || !strings.Contains(body, "1 up so far, 4 still to answer") {
+		t.Error("the line claims more than has been checked")
+	}
+	v := newDashView(loadGood(t), fakeStatuses{}, "", "")
+	if v.DownNames != nil || v.DownMore != 0 {
+		t.Errorf("nothing is down: %+v", v.DownNames)
+	}
+}

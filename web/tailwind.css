@@ -29,6 +29,7 @@
   --c-hl: #111a1f; --c-body: #3b474e; --c-dim: #5f6b73;
   --c-acc: #0a7868; --c-acc-bg: rgb(10 120 104 / 0.08); --c-on-acc: #ffffff;
   --c-ok: #16865f; --c-bad: #c81e1e; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
+  --c-glow: rgb(10 120 104 / 0.10); --shadow: 0 1px 2px rgb(17 26 31 / 0.05), 0 6px 20px -8px rgb(17 26 31 / 0.14);
   --f-ui: "Geist", system-ui, sans-serif;
   --f-read: "IBM Plex Sans", system-ui, sans-serif;
   color-scheme: light;
@@ -40,6 +41,7 @@
     --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #8e99a3;
     --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
     --c-ok: #4ade80; --c-bad: #f87171; --c-bad-bg: rgb(248 113 113 / 0.09); --c-unknown: #5f6a74;
+  --c-glow: rgb(138 168 240 / 0.10); --shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px -10px rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
 }
@@ -49,6 +51,7 @@
   --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #8e99a3;
   --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
   --c-ok: #4ade80; --c-bad: #f87171; --c-bad-bg: rgb(248 113 113 / 0.09); --c-unknown: #5f6a74;
+  --c-glow: rgb(138 168 240 / 0.10); --shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px -10px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 /* text size scales the whole page (every size is in rem); the font swaps the reading face */
@@ -84,6 +87,8 @@
   html { background: var(--c-page); -webkit-text-size-adjust: 100%; }
   /* the footer sits at the bottom of the window on a short page, and after the content on a long one */
   body { @apply min-h-screen flex flex-col bg-page text-body font-read antialiased; font-size: 0.906rem; line-height: 1.5; }
+  /* a soft light behind the top of the page, so the panels have something to stand on */
+  body { background-image: radial-gradient(70rem 26rem at 30% -10rem, var(--c-glow), transparent 75%); background-repeat: no-repeat; }
   a { color: var(--c-acc); }
   /* a link in running text is underlined as well as coloured, so it doesn't depend on telling colours apart */
   :where(p, dd, li) > a { text-decoration: underline; text-underline-offset: 0.15em; }
@@ -93,7 +98,8 @@
 }
 
 @layer components {
-  .panel { @apply rounded-xl border border-line bg-surface; }
+  .panel { @apply rounded-xl border border-line bg-surface; box-shadow: var(--shadow); }
+  .page-top { background: color-mix(in srgb, var(--c-surface) 88%, transparent); backdrop-filter: blur(10px); }
   .kbd { @apply inline-block min-w-[1.6em] rounded-[5px] border border-b-2 border-line-firm bg-surface px-1.5 text-center font-mono text-[0.69rem] leading-relaxed text-dim; }
   /* a segmented control: one button per choice, the chosen one raised (aria-pressed) */
   .seg { @apply inline-flex flex-wrap gap-0.5 rounded-lg border border-line bg-sunken p-0.5; }
@@ -121,7 +127,12 @@
 /* the dashboard (round 2 of the mockups): a sidebar beside the content; apps as a table, a column per environment;
    other entries as lists in columns that flow like a newspaper's */
 @layer components {
-  .layout { display: grid; grid-template-columns: 13.75rem minmax(0, 1fr); gap: 2.25rem; }
+  .layout { display: grid; grid-template-columns: 13.75rem minmax(0, 1fr); gap: 2.25rem; transition: grid-template-columns 0.2s, gap 0.2s; }
+  /* the side menu put away: its column closes and nothing in it can be reached */
+  .side { transition: opacity 0.15s, visibility 0.2s; }
+  :root[data-menu="hidden"] .layout { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+  :root[data-menu="hidden"] .side { visibility: hidden; opacity: 0; overflow: hidden; }
+  :root:not([data-menu="hidden"]) .menu-btn { color: var(--c-hl); }
   .side { position: sticky; top: 5.5rem; align-self: start; font-family: var(--f-ui); font-size: 0.875rem; }
   .side-h { margin: 0 0 0.375rem; font: 500 0.69rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-dim); }
   .side nav { display: flex; flex-direction: column; margin-bottom: 1.6rem; }
@@ -130,8 +141,12 @@
   .side nav .none { color: var(--c-dim); }
   .side nav .n { font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
   .side nav a.on { background: var(--c-sunken); color: var(--c-hl); font-weight: 500; }
+  .side nav a.here { color: var(--c-hl); box-shadow: inset 2px 0 0 var(--c-acc); border-radius: 0; font-weight: 500; }
   .side nav .l { display: inline-flex; align-items: center; gap: 0.5rem; }
   .side nav a.bad { color: var(--c-bad); }
+  /* a state nothing is in stays quiet */
+  .side nav a.zero { color: var(--c-dim); }
+  .side nav a.zero .dot { opacity: 0.35; }
 
   .dot { display: inline-block; width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; }
   .dot.up { background: var(--c-ok); }
@@ -145,7 +160,20 @@
   .filter-line b { color: var(--c-hl); font-weight: 500; }
   .sec { margin-bottom: 2.1rem; scroll-margin-top: 5rem; }
   .sec-h { display: flex; align-items: baseline; gap: 0.625rem; margin-bottom: 0.625rem; }
-  .sec-h h2 { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 600; }
+  /* a group's heading is the top of its panel */
+  .panel > .sec-h { justify-content: space-between; margin: 0; padding: 0.7rem 0.875rem; border-bottom: 1px solid var(--c-line); border-radius: 0.7rem 0.7rem 0 0; background: var(--c-sunken); }
+  .sec-h h2 { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; font-weight: 600; }
+  .list a:last-child { border-radius: 0 0 0.7rem 0.7rem; }
+  .after-apps { border-top: 1px solid var(--c-line); }
+
+  /* the line at the top of the page: is anything wrong? */
+  .overview { margin-bottom: 1.6rem; }
+  .overview:empty { display: none; }
+  .o-t { display: flex; align-items: center; gap: 0.7rem; font: 600 1.6rem/1.25 var(--f-ui); letter-spacing: -0.025em; color: var(--c-hl); }
+  .o-t .dot { width: 0.75rem; height: 0.75rem; margin-left: 0.28rem; }
+  .o-t .dot.up { box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--c-ok) 18%, transparent); }
+  .o-t .dot.down { box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--c-bad) 18%, transparent); }
+  .o-s { margin-top: 0.25rem; padding-left: 1.73rem; color: var(--c-dim); }
   .sec-h .n { font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
 
   .recent { display: flex; flex-wrap: wrap; gap: 0.375rem; }
@@ -163,15 +191,18 @@
   table.apps tbody tr:focus-within > *, table.apps tbody tr:focus > * { background: var(--c-acc-bg); }
   table.apps tbody tr:focus > :first-child { box-shadow: inset 3px 0 0 var(--c-acc); }
   .app-name { display: flex; align-items: flex-start; gap: 0.625rem; }
-  .app-name .ico, .app-name .glyph { margin-top: 0.06rem; }
+  /* a row's icon stands on a small plate, so logos of every shape line up */
+  .app-name .ico, .app-name .glyph, .list .ico, .list .glyph { width: 2rem; height: 2rem; padding: 0.3rem; border: 1px solid var(--c-line); border-radius: 0.55rem; background: var(--c-page); }
+  .app-name .glyph svg, .list .glyph svg { width: 0.95rem; height: 0.95rem; }
   .app-name b { display: block; font: 600 0.9rem var(--f-ui); color: var(--c-hl); overflow-wrap: anywhere; }
   .app-name small { display: block; margin-top: 0.06rem; font-size: 0.78rem; color: var(--c-dim); }
   .app-name .key { margin-left: 0.375rem; font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
   .hint { display: none; margin-top: 0.25rem; font: 400 0.72rem var(--f-ui); color: var(--c-acc); }
   table.apps tbody tr:focus .hint { display: block; }
-  .env .main { display: inline-flex; align-items: center; gap: 0.44rem; font: 500 0.85rem var(--f-ui); color: var(--c-hl); text-decoration: none; }
-  .env .main:hover { color: var(--c-acc); }
-  .env .sub { display: flex; flex-wrap: wrap; gap: 0 0.625rem; margin-top: 0.2rem; font: 400 0.78rem var(--f-ui); }
+  .env .main { display: inline-flex; align-items: center; gap: 0.44rem; padding: 0.22rem 0.6rem 0.22rem 0.55rem; border: 1px solid var(--c-line); border-radius: 0.5rem; background: var(--c-page); font: 500 0.82rem var(--f-ui); color: var(--c-hl); text-decoration: none; transition: border-color 0.12s; }
+  .env .main:hover { border-color: var(--c-acc); color: var(--c-acc); }
+  .env .main:has(.dot.down) { border-color: color-mix(in srgb, var(--c-bad) 45%, transparent); background: var(--c-bad-bg); }
+  .env .sub { display: flex; flex-wrap: wrap; gap: 0 0.625rem; margin-top: 0.35rem; padding-left: 0.1rem; font: 400 0.78rem var(--f-ui); }
   .env .sub a, .more a { color: var(--c-dim); text-decoration: none; }
   .env .sub a:hover, .more a:hover { color: var(--c-acc); text-decoration: underline; }
   .env .none { font: 400 0.8rem var(--font-mono); color: var(--c-line-firm); }
@@ -182,7 +213,7 @@
   .groups .sec { break-inside: avoid; margin-bottom: 0; padding-bottom: 1.6rem; }
   .list a { display: flex; align-items: center; gap: 0.7rem; padding: 0.56rem 0.875rem; border-bottom: 1px solid var(--c-line); color: var(--c-body); text-decoration: none; outline-offset: -2px; }
   .list a:last-child { border-bottom: 0; }
-  .list a:hover, .list a:focus-visible { background: var(--c-acc-bg); }
+  .list a:hover, .list a:focus-visible, table.apps tbody tr:hover > * { background: var(--c-acc-bg); }
   .list a .t { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 0.5rem; }
   .list a b { font: 500 0.875rem var(--f-ui); color: var(--c-hl); white-space: nowrap; }
   .list a small { overflow: hidden; font-size: 0.78rem; color: var(--c-dim); white-space: nowrap; text-overflow: ellipsis; }
@@ -190,7 +221,7 @@
 
 /* the search palette (round 2 of the mockups): a dialog near the top, the input, results by kind, the keys */
 @layer components {
-  .search-field { display: flex; flex: 1; max-width: 35rem; align-items: center; gap: 0.625rem; height: 2.375rem; margin-left: 1.5rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-sunken); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
+  .search-field { display: flex; width: 21rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-sunken); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
   .search-field:hover { border-color: var(--c-line-firm); }
   .search-field svg { width: 1rem; height: 1rem; flex: none; }
   .search-field span { flex: 1; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
@@ -225,26 +256,28 @@
    link and control is at least 44px tall to tap (a link inside running text excepted) */
 @media (max-width: 700px) {
   .icon-btn, .brand { min-width: 2.75rem; min-height: 2.75rem; }
-  .search-field, .p-foot .desk-only, .p-row .desk-only { display: none; }
+  .menu-btn, .search-field, .p-foot .desk-only, .p-row .desk-only { display: none; }
   .search-icon { display: inline-flex; }
   .palette { width: calc(100vw - 1.25rem); margin-top: 0.625rem; }
   .p-row { min-height: 2.75rem; }
   .seg button, [data-action="reset"], [data-action="clear-usage"] { min-height: 2.75rem; }
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .side { position: static; }
+  .layout, :root[data-menu="hidden"] .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  /* the menu is only the status line here, so there is nothing to put away */
+  .side, :root[data-menu="hidden"] .side { position: static; visibility: visible; opacity: 1; }
+  .o-t { font-size: 1.3rem; }
   .side .status-nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; margin-bottom: 0.875rem; }
   .side .status-nav a { min-height: 2.75rem; margin: 0; padding: 0 0.5rem; }
   .side .sections-nav, .side .tags-nav, .side .side-h { display: none; }
   .recent a { min-height: 2.75rem; }
   table.apps, table.apps tbody { display: block; }
   table.apps colgroup, table.apps thead { display: none; }
-  table.apps tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0 0.375rem; padding: 0.625rem 0.75rem 0.75rem; border-bottom: 1px solid var(--c-line); }
+  table.apps tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.1rem, 1fr)); gap: 0 0.375rem; padding: 0.625rem 0.75rem 0.75rem; border-bottom: 1px solid var(--c-line); }
   table.apps tbody tr:last-child { border-bottom: 0; }
   table.apps td, table.apps tbody th { display: block; padding: 0; border: 0; }
   table.apps tbody th.app-cell { grid-column: 1 / -1; padding-bottom: 0.25rem; }
   table.apps td.env::before { content: attr(data-env); display: block; margin-top: 0.25rem; font: 500 0.66rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
   table.apps td.env.empty-env { display: none; }
-  .env .main { min-height: 2.75rem; flex-wrap: wrap; column-gap: 0.44rem; row-gap: 0; }
+  .env .main { min-height: 2.75rem; padding: 0.2rem 0.45rem; flex-wrap: wrap; column-gap: 0.44rem; row-gap: 0; }
   /* four environments share the width, so "down" goes under "Open" rather than into the next column */
   .env .main .down-label { flex-basis: 100%; margin-top: -0.6rem; padding-left: 0.94rem; }
   .env .sub { flex-direction: column; margin-top: 0; }
@@ -256,4 +289,8 @@
   .groups { columns: 1; }
   .list a { min-height: 2.875rem; }
   .list a small { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout, .side, .env .main { transition: none; }
 }

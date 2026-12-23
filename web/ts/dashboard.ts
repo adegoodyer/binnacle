@@ -179,3 +179,34 @@ export function onKey(e: KeyboardEvent): void {
     e.preventDefault();
   }
 }
+
+// markSection marks, in the side menu, the section being read: the last one whose top has passed under the top bar.
+export function markSection(): void {
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".sections-nav a"));
+  const places = links.map((a) => document.getElementById(a.hash.slice(1)));
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    let at = 0;
+    let top = -Infinity;
+    places.forEach((sec, i) => {
+      const y = sec?.getBoundingClientRect().top ?? Infinity;
+      if (y < 120 && y > top) {
+        top = y;
+        at = i;
+      }
+    });
+    links.forEach((a, i) => {
+      a.classList.toggle("here", i === at);
+    });
+  };
+  if (links.length > 1) {
+    window.addEventListener("scroll", () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(mark);
+      }
+    }, { passive: true });
+    mark();
+  }
+}

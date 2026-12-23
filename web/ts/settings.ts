@@ -6,6 +6,7 @@ export type Settings = {
   size?: "s" | "l" | "xl"; // absent = default
   font?: "serif" | "hyperlegible"; // absent = sans
   links?: "same"; // absent = a new tab
+  menu?: "hidden"; // absent = the side menu shows
 };
 
 export const KEY = "binnacle.settings";
@@ -16,6 +17,7 @@ export const ATTRS: Record<keyof Settings, string> = {
   size: "data-text-size",
   font: "data-font",
   links: "data-links",
+  menu: "data-menu",
 };
 
 export function load(): Settings {

@@ -1,4 +1,4 @@
-import { clearUsage, onKey, recordUse, renderRecent, startPolling } from "./dashboard";
+import { clearUsage, markSection, onKey, recordUse, renderRecent, startPolling } from "./dashboard";
 import { initOffline } from "./offline";
 import { initPalette } from "./palette";
 import { ATTRS, load, save, type Settings } from "./settings";
@@ -22,6 +22,7 @@ function apply(s: Settings): void {
     const forDark = s.theme ? s.theme === "dark" : m.media.includes("dark");
     m.content = forDark ? "#15191d" : "#ffffff";
   });
+  document.querySelector("[data-action=menu]")?.setAttribute("aria-expanded", String(!s.menu));
   // the controls show what is chosen; "" is the default
   document.querySelectorAll<HTMLButtonElement>("button[data-setting]").forEach((b) => {
     const key = b.dataset.setting as keyof Settings;
@@ -51,7 +52,13 @@ function onClick(e: MouseEvent): void {
       }
       return;
     }
-    if (control.dataset.action === "theme-toggle") {
+    if (control.dataset.action === "menu") {
+      if (s.menu) {
+        delete s.menu;
+      } else {
+        s.menu = "hidden";
+      }
+    } else if (control.dataset.action === "theme-toggle") {
       s.theme = dark(s) ? "light" : "dark";
     } else if (control.dataset.setting) {
       const key = control.dataset.setting as keyof Settings;
@@ -94,6 +101,7 @@ document.addEventListener("auxclick", (e) => {
 document.addEventListener("keydown", onKey);
 renderRecent();
 startPolling();
+markSection();
 initPalette();
 initOffline();
 // coming back to the tab (links open in a new one) shows what was just opened

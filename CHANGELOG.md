@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- a line at the top of the dashboard that says whether everything is up, or names what is down and links to it
+- a button beside the name puts the side menu away; the browser remembers. The menu marks the section you are reading
+
+### Changed
+- the look has more depth: panels with a heading and a soft shadow, icons on plates, each environment's link as a button, tinted when it is down
+- the search field sits at the right of the top bar
+
 ## [0.1.0] - 2026-12-23
 The first release: the dashboard, its status checks and its search.
 
