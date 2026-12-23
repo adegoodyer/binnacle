@@ -1,0 +1,31 @@
+# The lab's own apps - each a row in the apps table, with a column per environment.
+# Kept apart from binnacle.yaml so a script could write it (the main file includes it).
+groups:
+  - name: Apps
+    entries:
+      - name: ledger
+        description: Household accounts
+        envs: standard
+        url: https://ledger.{env}.example.internal
+        override: { prod: https://ledger.example.com }
+        keys: [led]
+        tags: [apps]
+        rows:
+          admin: https://ledger.{env}.example.internal/admin
+          database: https://db.example.internal/?server=ledger-{env}
+        links:
+          dashboard: https://graphs.example.internal/d/ledger
+          repo: https://git.example.com/lab/ledger
+      - name: pantry
+        description: What's in the cupboards
+        envs: standard
+        url: https://pantry.{env}.example.internal
+        keys: [pan]
+        tags: [apps]
+        links:
+          dashboard: https://graphs.example.internal/d/pantry
+      - name: garden
+        description: When to sow and water
+        envs: [prod]
+        url: https://garden.example.internal
+        tags: [apps]

@@ -1,0 +1,22 @@
+# The example lab with Docker Compose: docker compose -f examples/compose.yaml up, then http://localhost:8080.
+# binnacle has no login of its own - keep the port on localhost, or put an authenticating proxy in front.
+services:
+  binnacle:
+    # until v0.1 is published this builds from the checkout; after that, delete build and pull_policy to pull the image
+    image: ghcr.io/adegoodyer/binnacle:latest
+    build: ..
+    pull_policy: build
+    environment:
+      BINNACLE_CONFIG: /etc/binnacle/binnacle.yaml
+    volumes:
+      # the config's folder, not the file - binnacle watches the folder and reloads when you save
+      - ./config:/etc/binnacle:ro
+      # the notes the config's sources.refs names (searchable from v0.3)
+      - ./refs:/data/refs/notes:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

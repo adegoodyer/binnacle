@@ -159,3 +159,14 @@ func TestSlug(t *testing.T) {
 		}
 	}
 }
+
+// UAT X.9: the examples the README points people at load cleanly with this code
+func TestExamplesLoad(t *testing.T) {
+	d, probs := Load("../../examples/config/binnacle.yaml")
+	if probs != nil {
+		t.Fatalf("examples/config doesn't load:\n%v", probs)
+	}
+	if len(d.Files) != 2 || len(d.Groups) < 4 || len(d.Entries()) < 10 {
+		t.Errorf("examples: %d files, %d groups, %d entries", len(d.Files), len(d.Groups), len(d.Entries()))
+	}
+}

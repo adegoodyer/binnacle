@@ -19,6 +19,7 @@ web/
   templates/         the pages (html/template), embedded in the binary
   static/            CSS and other assets, embedded too
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
+examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image
 scripts/             the docs check
 tools/               go.mod of its own that pins govulncheck
@@ -38,7 +39,7 @@ task vuln      # govulncheck, pinned in tools/go.mod
 task secrets   # gitleaks over every commit
 task build     # bin/binnacle
 task release:snapshot   # the release files in dist/, without publishing
-task run       # serve this checkout on http://localhost:8080 with the test config (BINNACLE_CONFIG to use another)
+task run       # serve this checkout on http://localhost:8080 with the example lab (BINNACLE_CONFIG to use another)
 ```
 
 ## Rules
@@ -48,7 +49,7 @@ task run       # serve this checkout on http://localhost:8080 with the test conf
 - settings are environment variables, checked at start-up; a bad one stops the start and names the variable
 - results go to standard output, messages to standard error
 - the config's shape lives in the JSON Schema only - a new field goes there first; Go checks what a schema can't
-- test data and examples are made up. Never commit a real hostname, token or config
+- test data and examples are made up - `example.internal`, `example.com`, invented app names. Never commit a real hostname, token or config
 
 ## Releasing
 Releases start with v0.1.

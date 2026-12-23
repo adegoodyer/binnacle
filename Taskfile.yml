@@ -62,6 +62,6 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/binnacle ./cmd/binnacle
 
   run:
-    desc: Serve this checkout on http://localhost:8080
+    desc: Serve this checkout on http://localhost:8080 with the example lab (BINNACLE_CONFIG for another config)
     cmds:
-      - BINNACLE_CONFIG="${BINNACLE_CONFIG:-internal/dashboard/testdata/good/binnacle.yaml}" go run -ldflags "{{.LDFLAGS}}" ./cmd/binnacle serve
+      - BINNACLE_CONFIG="${BINNACLE_CONFIG:-examples/config/binnacle.yaml}" go run -ldflags "{{.LDFLAGS}}" ./cmd/binnacle serve

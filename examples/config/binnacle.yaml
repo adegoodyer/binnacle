@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/adegoodyer/binnacle/master/schema/binnacle.schema.json
+# An example homelab - every name and host here is made up (example.internal is reserved for this).
+# Copy it as a start for your own, and run `binnacle check` on it after each change.
+title: Example Lab
+footer: "Example Lab · run with binnacle"
+
+# environment sets: an app names one, and gets a column per environment
+envs:
+  standard: [dev, staging, prod]
+
+# status checks run on the server; hosts matching these globs are checked by default
+check:
+  hosts: ["*.example.internal"]
+  interval: 30s
+  timeout: 3s
+
+# Enter with no other result searches the web - leave this out to turn it off
+search:
+  web: https://duckduckgo.com/?q={q}
+
+# markdown notes, searchable from the palette (from v0.3) - the Compose and Kubernetes examples mount ../refs here
+sources:
+  refs:
+    - name: notes
+      path: /data/refs/notes
+      pages: "cheatsheet-*.md"
+      edit: https://git.example.com/lab/notes/src/branch/main/{path}
+
+# more groups - an include holds groups only
+include:
+  - apps.yaml
+
+groups:
+  - name: Platform
+    entries:
+      - name: Deploys
+        description: GitOps deployments
+        url: https://deploys.example.internal
+        keys: [dep]
+        search: https://deploys.example.internal/applications?search={q}
+        tags: [gitops]
+        links:
+          dashboard: https://graphs.example.internal/d/deploys
+          runbook: https://git.example.com/lab/docs/src/branch/main/deploys.md
+      - name: Registry
+        description: Container images and scans
+        url: https://registry.example.internal
+        keys: [reg]
+      - name: Secrets
+        description: The vault for passwords and keys
+        url: https://secrets.example.internal
+        tags: [security]
+  - name: Observability
+    entries:
+      - name: Graphs
+        description: Dashboards
+        url: https://graphs.example.internal
+        keys: [gr]
+        search: https://graphs.example.internal/dashboards?query={q}
+        tags: [monitoring]
+      - name: Logs
+        description: Every pod's logs
+        url: https://logs.example.internal
+        tags: [monitoring]
+  - name: Storage
+    entries:
+      - name: Files
+        description: The NAS
+        url: https://files.example.internal
+        tags: [storage]
+      - name: Backups
+        description: Nightly copies, kept off site
+        url: https://backups.example.internal
+        tags: [storage]
+  - name: Links
+    entries:
+      - name: DNS Provider
+        description: Domains and records
+        url: https://dns.example.com
+        check: false
+      - name: Lab Notes
+        description: How everything is set up
+        url: https://git.example.com/lab/docs

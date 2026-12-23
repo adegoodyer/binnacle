@@ -50,11 +50,13 @@ Until v0.1 there is no image or release to download, so run it from source with 
 git clone https://github.com/adegoodyer/binnacle
 cd binnacle
 
-# serve the test config on http://localhost:8080 - examples come with v0.1
-BINNACLE_CONFIG=internal/dashboard/testdata/good/binnacle.yaml go run ./cmd/binnacle serve
+# serve the example lab on http://localhost:8080
+BINNACLE_CONFIG=examples/config/binnacle.yaml go run ./cmd/binnacle serve
 
 cd -
 ```
+
+[examples/](examples/README.md) has the same lab for Docker Compose and Kubernetes, and a commented config to start yours from.
 
 From v0.1 each release has, on its [releases page](https://github.com/adegoodyer/binnacle/releases):
 
@@ -64,7 +66,6 @@ From v0.1 each release has, on its [releases page](https://github.com/adegoodyer
 | `.deb`, `.rpm`, `.apk` | Debian and Ubuntu, Fedora and RHEL, Alpine | installed as a symlink |
 | `.tar.gz` | Linux and macOS, amd64 and arm64 | add it yourself: `ln -s binnacle bn` next to the binary |
 
-Examples for Docker Compose and Kubernetes come with v0.1.
 
 ## The Config
 The dashboard is one YAML file, plus any files it includes. Its format is described by a JSON Schema, [schema/binnacle.schema.json](schema/binnacle.schema.json): unknown fields are errors, so a typo can't quietly drop a link. To have an editor such as VS Code (with the YAML extension) complete and check it as you type, put this first line in the file:

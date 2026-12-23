@@ -1,0 +1,19 @@
+# The example lab on Kubernetes: kubectl apply -k examples (it makes the namespace binnacle).
+# Here, not in kubernetes/, because kustomize only reads files below its own folder and the config is in config/.
+# Add your own Ingress or Gateway route to the Service - with an authenticating proxy, since binnacle has no login.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: binnacle
+resources:
+  - kubernetes/namespace.yaml
+  - kubernetes/deployment.yaml
+  - kubernetes/service.yaml
+configMapGenerator:
+  # a fixed name, mounted as a folder: an edited config reaches the pod in about a minute and binnacle reloads it,
+  # with no restart. Never mount it with subPath - that copy is never updated
+  - name: binnacle-config
+    files:
+      - config/binnacle.yaml
+      - config/apps.yaml
+    options:
+      disableNameSuffixHash: true
