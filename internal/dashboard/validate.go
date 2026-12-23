@@ -42,8 +42,13 @@ func (v *validator) groups(file string, doc *yaml.Node, raw []rawGroup) {
 			v.byName[rg.Name] = g
 			v.order = append(v.order, rg.Name)
 		}
-		if rg.Icon != "" {
-			g.Icon = rg.Icon
+		if rg.Icon != "" && v.d.Icons != nil {
+			ic, err := v.d.Icons.Find(rg.Name, rg.Icon, "")
+			if err != nil {
+				v.l.add(file, lineOf(doc, "groups", strconv.Itoa(gi), "icon"), "group %q: %v", rg.Name, err)
+			} else {
+				g.Icon, g.Image = rg.Icon, &ic
+			}
 		}
 		for ei, re := range rg.Entries {
 			line := lineOf(doc, "groups", strconv.Itoa(gi), "entries", strconv.Itoa(ei))
@@ -64,6 +69,13 @@ func (v *validator) entry(file string, line int, re rawEntry) (Entry, bool) {
 		File: file, Line: line,
 	}
 	label := fmt.Sprintf("entry %q", re.Name)
+	if v.d.Icons != nil {
+		ic, err := v.d.Icons.Find(re.Name, re.Icon, re.URL)
+		if err != nil {
+			v.l.add(file, line, "%s: %v", label, err)
+		}
+		e.Image = ic
+	}
 
 	if e.ID == "" {
 		v.l.add(file, line, "%s: the name needs a letter or digit", label)

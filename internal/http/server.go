@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -22,6 +23,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/adegoodyer/binnacle/internal/dashboard"
+	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
 	"github.com/adegoodyer/binnacle/internal/version"
 	"github.com/adegoodyer/binnacle/web"
@@ -86,6 +88,8 @@ func New(o Options) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("GET /settings", s.settings)
+	mux.HandleFunc("GET /licences", s.licences)
+	mux.HandleFunc("GET "+icons.LocalPath+"{file}", s.localIcon)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
 	mux.HandleFunc("GET /healthz", s.healthz)
@@ -131,6 +135,8 @@ type page struct {
 	Groups   int
 	Entries  int
 	Files    int
+	Dash     *dashboard.Dashboard
+	Icons    int // how many built-in icons there are, for /licences
 }
 
 // banner says the latest config didn't load and the page shows the last good one.
@@ -143,7 +149,7 @@ type banner struct {
 func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
 	p := page{Title: title, Site: d.Title, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
-		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files)}
+		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d}
 	if len(st.Problems) > 0 {
 		// the file's name, not its path - the page shouldn't show where the server keeps its config
 		pr := st.Problems[0]
@@ -159,6 +165,50 @@ func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
 	s.render(w, "settings", s.page("Settings"))
+}
+
+func (s *Server) licences(w http.ResponseWriter, _ *http.Request) {
+	p := s.page("Licences")
+	if set := p.Dash.Icons; set != nil {
+		p.Icons = len(set.Builtin())
+	}
+	s.render(w, "licences", p)
+}
+
+// localIcon serves a file from icons_dir - only one the config loaded as an icon, by its exact name, so nothing else
+// in the folder can be reached. It is revalidated each time, as the file can change under the same name.
+func (s *Server) localIcon(w http.ResponseWriter, r *http.Request) {
+	set := s.opts.Config.Current().Icons
+	file := ""
+	if set != nil {
+		file = set.LocalFile(r.PathValue("file"))
+	}
+	if file == "" {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := os.Open(file) //nolint:gosec // a name the config loaded from icons_dir, never one from the request
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
+	if err != nil || info.Size() > icons.MaxLocalSize {
+		http.NotFound(w, r)
+		return
+	}
+	iconHeaders(w)
+	w.Header().Set("Cache-Control", "no-cache")
+	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+}
+
+// iconCSP is the policy for an icon opened on its own: an SVG can hold script, and this stops it running or loading
+// anything, whatever the file holds.
+const iconCSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+
+func iconHeaders(w http.ResponseWriter) {
+	w.Header().Set("Content-Security-Policy", iconCSP)
 }
 
 // parsePages parses each page template with the layout, as a set of its own - every page defines "content".

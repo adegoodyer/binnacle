@@ -8,6 +8,11 @@
   "properties": {
     "title": { "type": "string", "description": "The page title.", "minLength": 1 },
     "footer": { "type": "string", "description": "A line in the footer, before the build." },
+    "icons_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A folder of your own icons (.svg, .png, .webp, .ico), relative to this file. An entry uses the one named like it, before a built-in icon of the same name."
+    },
     "envs": {
       "type": "object",
       "description": "Named sets of environments, each listed in display order - an entry names a set in its envs.",
@@ -70,7 +75,7 @@
       "required": ["name"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
-        "icon": { "type": "string" },
+        "icon": { "type": "string", "description": "An icon's name or a file in icons_dir, shown by the group's heading." },
         "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
       }
     },
@@ -82,7 +87,7 @@
       "properties": {
         "name": { "type": "string", "minLength": 1, "description": "Shown, searched and used to find an icon - unique across the dashboard." },
         "description": { "type": "string" },
-        "icon": { "type": "string", "description": "An icon's name or file, instead of the one matched from the name." },
+        "icon": { "type": "string", "description": "An icon's name or a file in icons_dir, instead of the one matched from the name; link or doc for a plain glyph." },
         "url": { "type": "string", "minLength": 1, "description": "The main link - with envs, a pattern using {env}." },
         "envs": {
           "description": "The name of a set under envs, or a list - absent means a single link.",

@@ -4,6 +4,11 @@
 title: Example Lab
 footer: "Example Lab · run with binnacle"
 
+# your own icons, beside the built-in ones: an entry uses the file named like it (ledger.svg for ledger). The path
+# is relative to this file, so ../icons is examples/icons here and /etc/icons in the containers, mounted on its own
+# because a Kubernetes ConfigMap can't hold a folder. A new file there shows after the next config change
+icons_dir: ../icons
+
 # environment sets: an app names one, and gets a column per environment
 envs:
   standard: [dev, staging, prod]
@@ -33,7 +38,9 @@ include:
 groups:
   - name: Platform
     entries:
+      # the name matches no icon, so icon: picks one - a built-in name (binnacle icons lists them) or a file in icons_dir
       - name: Deploys
+        icon: argo-cd
         description: GitOps deployments
         url: https://deploys.example.internal
         keys: [dep]
@@ -43,32 +50,38 @@ groups:
           dashboard: https://graphs.example.internal/d/deploys
           runbook: https://git.example.com/lab/docs/src/branch/main/deploys.md
       - name: Registry
+        icon: harbor
         description: Container images and scans
         url: https://registry.example.internal
         keys: [reg]
       - name: Secrets
+        icon: hashicorp-vault
         description: The vault for passwords and keys
         url: https://secrets.example.internal
         tags: [security]
   - name: Observability
     entries:
       - name: Graphs
+        icon: grafana
         description: Dashboards
         url: https://graphs.example.internal
         keys: [gr]
         search: https://graphs.example.internal/dashboards?query={q}
         tags: [monitoring]
       - name: Logs
+        icon: loki
         description: Every pod's logs
         url: https://logs.example.internal
         tags: [monitoring]
   - name: Storage
     entries:
       - name: Files
+        icon: minio
         description: The NAS
         url: https://files.example.internal
         tags: [storage]
       - name: Backups
+        icon: velero
         description: Nightly copies, kept off site
         url: https://backups.example.internal
         tags: [storage]
@@ -78,6 +91,8 @@ groups:
         description: Domains and records
         url: https://dns.example.com
         check: false
+      # no icon: an entry with no match gets a link glyph, or a document glyph when icon: doc or its URL ends .md or .pdf
       - name: Lab Notes
+        icon: doc
         description: How everything is set up
         url: https://git.example.com/lab/docs

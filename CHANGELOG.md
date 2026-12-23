@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- icons: about 200 built-in homelab icons from dashboard-icons, with dark versions, matched by each entry's name; `icons_dir` for your own; `icon:` to pick one or a plain glyph; a link or document glyph when nothing matches - all served by binnacle, with a sandbox policy so an icon can't run anything
+- `binnacle icons`: lists the built-in icons' names
+- `/licences`: the fonts and icons binnacle includes and their licences, linked from Settings and the footer
 - the look: neutral surfaces, one accent colour, the footer at the bottom of the window, self-hosted fonts, built with Tailwind and esbuild by `cmd/build` into fingerprinted files that browsers keep for a year
 - Settings: theme (system, light or dark), text size, font (sans, serif or hyperlegible) and whether links to other sites open in a new tab - kept in the browser, applied before the page first paints
 - `examples/`: a made-up homelab to try binnacle with and copy - a commented config with an include, cheat sheets for the notes feature, Docker Compose and Kubernetes (with git-sync); the tests load it too

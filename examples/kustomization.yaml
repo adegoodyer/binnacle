@@ -17,3 +17,9 @@ configMapGenerator:
       - config/apps.yaml
     options:
       disableNameSuffixHash: true
+  # your own icons (icons_dir), mounted beside the config - a ConfigMap is one flat folder, so they get their own
+  - name: binnacle-icons
+    files:
+      - icons/ledger.svg
+    options:
+      disableNameSuffixHash: true

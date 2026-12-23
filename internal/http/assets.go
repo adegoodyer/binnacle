@@ -43,7 +43,7 @@ func (a *assets) path(name string) (string, error) {
 }
 
 // staticFiles serves web/static with caching to suit each kind of file: the fingerprinted build for a year (a new
-// build is a new name), the fonts for a week (their names don't change with them), nothing else long. It never lists
+// build is a new name), the fonts and icons for a week (their names don't change with them), nothing else long. It never lists
 // a folder or serves the manifest.
 func staticFiles(static fs.FS) http.Handler {
 	files := http.StripPrefix("/static/", http.FileServerFS(static))
@@ -58,6 +58,10 @@ func staticFiles(static fs.FS) http.Handler {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		case strings.HasPrefix(p, "/static/fonts/"):
 			w.Header().Set("Cache-Control", "public, max-age=604800")
+		case strings.HasPrefix(p, "/static/icons/"):
+			// their names don't change with them either; an SVG opened on its own can't run anything
+			w.Header().Set("Cache-Control", "public, max-age=604800")
+			iconHeaders(w)
 		default:
 			w.Header().Set("Cache-Control", "no-cache")
 		}

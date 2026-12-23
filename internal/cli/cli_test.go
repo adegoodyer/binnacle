@@ -100,3 +100,25 @@ func TestServeNeedsAConfigThatLoads(t *testing.T) {
 		t.Errorf("a missing config: %q, %v", out, err)
 	}
 }
+
+// binnacle icons lists the built-in names, filtered, without their dark versions
+func TestIconsCommand(t *testing.T) {
+	var out bytes.Buffer
+	cmd := New(version.Info{})
+	cmd.SetOut(&out)
+	cmd.SetArgs([]string{"icons", "Argo"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "argo-cd\n" {
+		t.Errorf("icons Argo = %q", got)
+	}
+	out.Reset()
+	cmd.SetArgs([]string{"icons", "github"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "-light") || !strings.Contains(out.String(), "github\n") {
+		t.Errorf("icons github = %q", out.String())
+	}
+}

@@ -32,9 +32,13 @@
 <footer class="border-t border-line">
   <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
     <span>binnacle · {{.Version.Release}} · {{.Version.Commit}} · config loaded {{.LoadedAt}}</span>
-    {{if .Footer}}<span>{{.Footer}}</span>{{end}}
+    <span>{{if .Footer}}{{.Footer}} · {{end}}<a class="text-dim" href="/licences">licences</a></span>
   </div>
 </footer>
 </body>
 </html>
 {{end}}
+
+{{/* an entry's icon: its image (and the version for dark backgrounds, when there is one) or a glyph. A hidden lazy
+     image isn't fetched, so each theme loads only its own. */}}
+{{define "icon"}}{{if .Src}}<img class="ico{{if .Dark}} ico-l{{end}}" src="{{.Src}}" alt="" width="20" height="20" loading="lazy" decoding="async">{{with .Dark}}<img class="ico ico-d" src="{{.}}" alt="" width="20" height="20" loading="lazy" decoding="async">{{end}}{{else if eq .Glyph "doc"}}<span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span>{{else}}<span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>{{end}}{{end}}

@@ -2,7 +2,9 @@
    Calm and functional: neutral surfaces, one accent for links and focus, colour only where it means something
    (green and red for status). The colours are variables redefined for the dark theme; <html> carries data-theme,
    data-text-size, data-font and data-links, set before first paint by the inline script in the layout. */
-@import "tailwindcss";
+/* source(none): only the templates and the script name classes - an automatic scan of the whole project made
+   the output differ between a checkout and the image build, whose context leaves out the docs and examples */
+@import "tailwindcss" source(none);
 @source "./templates";
 @source "./ts";
 
@@ -96,4 +98,18 @@
   .seg button { @apply min-h-9 cursor-pointer rounded-md px-3 font-ui text-[0.8rem] font-medium text-dim; }
   .seg button[aria-pressed="true"] { @apply bg-surface text-hl shadow-[0_0_0_1px_var(--c-line)]; }
   .icon-btn { @apply inline-flex size-9 items-center justify-center rounded-lg text-dim hover:bg-sunken hover:text-hl; }
+  /* an entry's icon; .ico-l and .ico-d are an icon's light and dark versions, one shown per theme */
+  .ico { @apply size-5 flex-none object-contain; }
+  .ico-d { display: none; }
+  /* the glyph for an entry with no icon - a link or a document */
+  .glyph { @apply inline-flex size-5 flex-none items-center justify-center rounded-[5px] border border-line-firm text-dim; }
+  .glyph svg { @apply size-3; }
 }
+
+/* the dark version of an icon replaces the light one wherever the dark colours apply */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ico-l { display: none; }
+  :root:not([data-theme="light"]) .ico-d { display: inline; }
+}
+:root[data-theme="dark"] .ico-l { display: none; }
+:root[data-theme="dark"] .ico-d { display: inline; }

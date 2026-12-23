@@ -83,6 +83,14 @@ The dashboard is one YAML file, plus any files it includes. Its format is descri
 binnacle check binnacle.yaml
 ```
 
+### Icons
+Each entry gets an icon, all of them served by binnacle itself so the page never loads anything from another site:
+
+- **built in**: about 200 homelab icons from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), with a version for dark backgrounds where the icon is drawn in black. An entry named like one gets it, so "Argo CD" gets `argo-cd`. `binnacle icons` lists them all, and `binnacle icons graf` the ones containing "graf"
+- **your own**: `icons_dir` names a folder of `.svg`, `.png`, `.webp` and `.ico` files, relative to the config file. A file named like an entry (`ledger.svg` for ledger) beats a built-in icon, and `ledger-light.svg` beside it is used in the dark theme. On Kubernetes, put the icons in a ConfigMap of their own and mount it beside the config's, as [examples/](examples/) does, because a ConfigMap can't hold a folder
+- **`icon:`** on an entry picks one by name or file name when the entry's name doesn't match, and `icon: link` or `icon: doc` picks a plain glyph
+- **no match**: a link glyph, or a document glyph when the URL ends in `.md`, `.pdf` or `.txt`
+
 A full guide to the format comes with v0.1.
 
 ## Settings

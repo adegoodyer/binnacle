@@ -55,6 +55,21 @@ func TestLoadGood(t *testing.T) {
 	if len(pantry.Envs) != 0 || pantry.Rows[0].URLs[""] != "https://pantry.example.internal" || pantry.CheckURL("") != "" {
 		t.Errorf("a single link: %+v", pantry)
 	}
+	// UAT 1.27 (the matching): icon: picks a built-in icon, a group can have one, a file in icons_dir is matched by
+	// the entry's name with its dark version beside it, and an entry with no match gets the link glyph
+	if ic := d.Groups[0].Entries[0].Image; ic.Src != "/static/icons/argo-cd.svg" || ic.Dark != "" {
+		t.Errorf("Deploys' icon: %+v", ic)
+	}
+	if g := d.Groups[1].Image; g == nil || g.Src != "/static/icons/docker.svg" {
+		t.Errorf("the Apps group's icon: %+v", g)
+	}
+	if ic := ledger.Image; ic.Src != "/icons/ledger.svg" || ic.Dark != "/icons/ledger-light.svg" {
+		t.Errorf("ledger's icon from icons_dir: %+v", ic)
+	}
+	if ic := pantry.Image; ic.Src != "" || ic.Glyph != "link" {
+		t.Errorf("pantry has no icon, so the link glyph: %+v", ic)
+	}
+
 	deploys := d.Groups[0].Entries[0]
 	if len(deploys.Links) != 2 || deploys.Links[0].Name != "dashboard" || deploys.Links[1].Name != "runbook" {
 		t.Errorf("links in the order written: %+v", deploys.Links)
@@ -71,6 +86,9 @@ func write(t *testing.T, files ...string) string {
 	first := ""
 	for i := 0; i+1 < len(files); i += 2 {
 		p := filepath.Join(dir, files[i])
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(p, []byte(files[i+1]), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -123,6 +141,15 @@ func TestLoadProblems(t *testing.T) {
 		{"a bad glob", []string{"b.yaml", "check: {hosts: ['[']}\n"}, []string{"isn't a valid glob"}},
 		{"bad YAML", []string{"b.yaml", "groups:\n  - name: A\n   entries: [\n"}, []string{"b.yaml:", "not valid YAML"}},
 		{"a missing file", nil, []string{"no such file"}},
+		{"an icon that isn't there", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        icon: no-such-icon\n        url: https://a.example.internal\n"},
+			[]string{"b.yaml:4:", `icon "no-such-icon" isn't a built-in icon or a file in icons_dir`}},
+		{"an icon from another site", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        icon: https://cdn.example.com/a.svg\n        url: https://a.example.internal\n"},
+			[]string{"b.yaml:4:", "never loads an icon from elsewhere"}},
+		{"a group icon that isn't there", []string{"b.yaml", "groups:\n  - name: A\n    icon: nope\n    entries: []\n"},
+			[]string{"b.yaml:3:", `group "A": icon "nope"`}},
+		{"a missing icons_dir", []string{"b.yaml", "icons_dir: gone\n"}, []string{"b.yaml:1:", "icons_dir: can't read"}},
+		{"a file in icons_dir that isn't an icon", []string{"b.yaml", "icons_dir: icons\n", "icons/notes.txt", "hello"},
+			[]string{"b.yaml:1:", "notes.txt isn't an icon"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "missing.yaml")

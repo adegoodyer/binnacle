@@ -298,3 +298,68 @@ func TestSettingsPage(t *testing.T) {
 		}
 	}
 }
+
+// UAT 1.27: icons are served by binnacle itself - the built-in ones cached for a week, icons_dir's revalidated - and
+// an icon opened on its own can't run anything. Only a file the config loaded from icons_dir is reachable.
+func TestIcons(t *testing.T) {
+	s, _ := newServer(t)
+	for path, cache := range map[string]string{
+		"/static/icons/argo-cd.svg": "public, max-age=604800",
+		"/icons/ledger.svg":         "no-cache",
+		"/icons/ledger-light.svg":   "no-cache",
+	} {
+		w := get(t, s, path)
+		if w.Code != 200 || w.Header().Get("Cache-Control") != cache {
+			t.Errorf("%s: %d %q, want 200 %q", path, w.Code, w.Header().Get("Cache-Control"), cache)
+		}
+		if csp := w.Header().Get("Content-Security-Policy"); csp != iconCSP {
+			t.Errorf("%s: CSP %q, want the sandbox", path, csp)
+		}
+		if ct := w.Header().Get("Content-Type"); ct != "image/svg+xml" {
+			t.Errorf("%s: Content-Type %q", path, ct)
+		}
+	}
+	for _, path := range []string{"/icons/ledger", "/icons/binnacle.yaml", "/icons/..%2fbinnacle.yaml", "/icons/", "/static/icons/"} {
+		if w := get(t, s, path); w.Code != 404 {
+			t.Errorf("%s: %d, want 404", path, w.Code)
+		}
+	}
+
+	body := get(t, s, "/").Body.String()
+	for _, want := range []string{
+		`<img class="ico" src="/static/icons/argo-cd.svg"`, // icon: argo-cd
+		`<img class="ico ico-l" src="/icons/ledger.svg"`,   // icons_dir, with its dark version
+		`<img class="ico ico-d" src="/icons/ledger-light.svg"`,
+		`src="/static/icons/docker.svg"`, // the group's icon
+		`<span class="glyph"`,            // pantry has none
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+}
+
+// UAT 1.31 (the licences' half): /licences names the fonts and icons with their licences, which it links
+func TestLicences(t *testing.T) {
+	s, _ := newServer(t)
+	w := get(t, s, "/licences")
+	body := w.Body.String()
+	if w.Code != 200 {
+		t.Fatalf("/licences: %d", w.Code)
+	}
+	for _, want := range []string{"dashboard-icons", "Apache License 2.0", "/static/icons/LICENSE-dashboard-icons.txt", "trademarks", "Geist", "IBM Plex Mono", "Atkinson Hyperlegible Next", "SIL Open Font Licence"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("/licences lacks %s", want)
+		}
+	}
+	for _, path := range []string{"/static/icons/LICENSE-dashboard-icons.txt", "/static/fonts/LICENSE-geist.txt"} {
+		if w := get(t, s, path); w.Code != 200 {
+			t.Errorf("%s: %d", path, w.Code)
+		}
+	}
+	for _, page := range []string{"/", "/settings"} {
+		if !strings.Contains(get(t, s, page).Body.String(), `href="/licences"`) {
+			t.Errorf("%s doesn't link /licences", page)
+		}
+	}
+}

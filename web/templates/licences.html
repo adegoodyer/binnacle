@@ -1,0 +1,22 @@
+{{define "content"}}
+<h1 class="text-2xl font-semibold">Licences</h1>
+<p class="mt-2 max-w-prose">binnacle itself is <a href="https://github.com/adegoodyer/binnacle/blob/master/LICENSE">MIT-licensed</a>. These are the fonts and icons it includes, served from binnacle itself, with the licence each is under.</p>
+
+<h2 class="mt-8 text-[1rem] font-semibold">Fonts</h2>
+<table class="panel mt-3 w-full max-w-3xl text-left text-[0.88rem]">
+  <thead class="text-dim"><tr><th class="px-4 py-2.5 font-medium">Font</th><th class="px-4 py-2.5 font-medium">Used for</th><th class="px-4 py-2.5 font-medium">Licence</th></tr></thead>
+  <tbody class="divide-y divide-line border-t border-line">
+    <tr><td class="px-4 py-2.5">Geist</td><td class="px-4 py-2.5">headings and controls</td><td class="px-4 py-2.5"><a href="/static/fonts/LICENSE-geist.txt">SIL Open Font Licence 1.1</a></td></tr>
+    <tr><td class="px-4 py-2.5">IBM Plex Sans</td><td class="px-4 py-2.5">text</td><td class="px-4 py-2.5"><a href="/static/fonts/LICENSE-ibm-plex-sans.txt">SIL Open Font Licence 1.1</a></td></tr>
+    <tr><td class="px-4 py-2.5">IBM Plex Serif</td><td class="px-4 py-2.5">text, when Settings picks serif</td><td class="px-4 py-2.5"><a href="/static/fonts/LICENSE-ibm-plex-serif.txt">SIL Open Font Licence 1.1</a></td></tr>
+    <tr><td class="px-4 py-2.5">IBM Plex Mono</td><td class="px-4 py-2.5">code and keys</td><td class="px-4 py-2.5"><a href="/static/fonts/LICENSE-ibm-plex-mono.txt">SIL Open Font Licence 1.1</a></td></tr>
+    <tr><td class="px-4 py-2.5">Atkinson Hyperlegible Next</td><td class="px-4 py-2.5">everything, when Settings picks it</td><td class="px-4 py-2.5"><a href="/static/fonts/LICENSE-atkinson-hyperlegible-next.txt">SIL Open Font Licence 1.1</a></td></tr>
+  </tbody>
+</table>
+
+<h2 class="mt-8 text-[1rem] font-semibold">Icons</h2>
+<p class="mt-3 max-w-prose">{{.Icons}} app icons come from <a href="https://github.com/homarr-labs/dashboard-icons">dashboard-icons</a>, under the <a href="/static/icons/LICENSE-dashboard-icons.txt">Apache License 2.0</a>. All product names, trademarks and registered trademarks are the property of their respective owners; the icons are used to identify the apps only and don't imply endorsement. Icons from the dashboard's own <code>icons_dir</code> are not covered here.</p>
+
+<h2 class="mt-8 text-[1rem] font-semibold">Scripts</h2>
+<p class="mt-3 max-w-prose">binnacle's page script is its own, under the MIT licence, and includes no third-party code.</p>
+{{end}}

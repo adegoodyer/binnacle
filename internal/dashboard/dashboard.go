@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/adegoodyer/binnacle/internal/icons"
 )
 
 // Dashboard is a loaded config.
@@ -21,7 +23,8 @@ type Dashboard struct {
 	WebSearch string // a URL with {q}; empty = web search off
 	Refs      []RefSource
 	Groups    []Group
-	Files     []string // the main file first, then its includes
+	Files     []string   // the main file first, then its includes
+	Icons     *icons.Set // the built-in icons and icons_dir's files
 }
 
 // CheckSettings are the status checks' settings.
@@ -42,7 +45,8 @@ type RefSource struct {
 // Group is a section of the page. A group named in two files is one group, in the order first seen.
 type Group struct {
 	Name    string
-	Icon    string
+	Icon    string      // as written; empty = no icon
+	Image   *icons.Icon // what icon: found; nil when the group has none
 	Entries []Entry
 }
 
@@ -51,10 +55,11 @@ type Entry struct {
 	ID          string // the name as a slug - the key for usage history and status
 	Name        string
 	Description string
-	Icon        string
-	Envs        []string // empty = a single link
-	Rows        []Row    // "open" first, then the entry's rows in the order written
-	Links       []Link   // not per environment, in the order written
+	Icon        string     // as written; empty = matched by name
+	Image       icons.Icon // the icon found - an image or a glyph
+	Envs        []string   // empty = a single link
+	Rows        []Row      // "open" first, then the entry's rows in the order written
+	Links       []Link     // not per environment, in the order written
 	Keys        []string
 	Tags        []string
 	Search      string // a URL with {q} for search hand-off

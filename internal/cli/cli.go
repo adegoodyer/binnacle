@@ -10,6 +10,7 @@ import (
 	nethttp "net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/config"
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/http"
+	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
 	"github.com/adegoodyer/binnacle/internal/version"
 )
@@ -33,7 +35,7 @@ func New(v version.Info) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd())
+	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd(), iconsCmd())
 	return root
 }
 
@@ -76,6 +78,28 @@ when there are any.`,
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "ok: %d group(s), %d entries, from %d file(s)\n", len(d.Groups), len(d.Entries()), len(d.Files))
+			return nil
+		},
+	}
+}
+
+func iconsCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "icons [filter]",
+		Short: "List the built-in icons - the names an entry's icon: can use",
+		Long: `List the built-in icons, one name per line - only those containing filter, when given. An entry
+whose name matches one gets it without icon:; "Argo CD" matches argo-cd.`,
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			set, _, err := icons.Open(nil, "")
+			if err != nil {
+				return err
+			}
+			for _, n := range set.Builtin() {
+				if len(args) == 0 || strings.Contains(n, strings.ToLower(args[0])) {
+					fmt.Fprintln(cmd.OutOrStdout(), n)
+				}
+			}
 			return nil
 		},
 	}

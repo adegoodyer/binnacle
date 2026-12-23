@@ -1,4 +1,14 @@
 {{define "content"}}
 <h1 class="text-2xl font-semibold">{{.Site}}</h1>
-<p class="mt-2 max-w-prose">The config is loaded: {{.Groups}} group(s), {{.Entries}} entries. The dashboard itself comes with v0.1.</p>
+<p class="mt-2 max-w-prose text-dim">The config is loaded: {{.Groups}} group(s), {{.Entries}} entries. The full dashboard comes with v0.1; for now each group is a plain list.</p>
+{{range .Dash.Groups}}
+<section class="mt-7">
+  <h2 class="flex items-center gap-2 text-[1rem] font-semibold">{{with .Image}}{{template "icon" .}}{{end}}{{.Name}}</h2>
+  <ul class="panel mt-3 max-w-2xl divide-y divide-line">
+    {{range .Entries}}{{$url := ""}}{{range .Rows}}{{if eq .Kind "open"}}{{range .URLs}}{{if not $url}}{{$url = .}}{{end}}{{end}}{{end}}{{end}}
+    <li><a class="flex items-center gap-3 px-4 py-2.5 text-body no-underline hover:bg-sunken" href="{{$url}}">{{template "icon" .Image}}<span><b class="font-ui font-medium text-hl">{{.Name}}</b>{{with .Description}} <span class="text-dim">- {{.}}</span>{{end}}</span></a></li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
 {{end}}

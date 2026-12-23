@@ -1,6 +1,7 @@
 # a made-up homelab for the tests - never a real one
 title: Example Lab
 footer: "© 2026 Example"
+icons_dir: icons
 envs:
   standard: [dev, staging, prod]
 check:
@@ -21,6 +22,7 @@ groups:
   - name: Platform
     entries:
       - name: Deploys
+        icon: argo-cd
         url: https://deploys.example.internal
         keys: [dep]
         search: https://deploys.example.internal/apps?search={q}
@@ -32,6 +34,7 @@ groups:
         url: https://status.example.com
         check: false
   - name: Apps
+    icon: docker
     entries:
       - name: pantry
         description: What's in the cupboards

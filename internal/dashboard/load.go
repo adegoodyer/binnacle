@@ -21,6 +21,7 @@ import (
 	"golang.org/x/text/message"
 	"gopkg.in/yaml.v3"
 
+	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/schema"
 )
 
@@ -57,10 +58,11 @@ func (l *loader) add(file string, line int, format string, args ...any) {
 // the files as written: the schema has checked their shape, so decoding them can only fail on a type the
 // schema didn't catch
 type rawFile struct {
-	Title  string              `yaml:"title"`
-	Footer string              `yaml:"footer"`
-	Envs   map[string][]string `yaml:"envs"`
-	Check  struct {
+	Title    string              `yaml:"title"`
+	Footer   string              `yaml:"footer"`
+	IconsDir string              `yaml:"icons_dir"`
+	Envs     map[string][]string `yaml:"envs"`
+	Check    struct {
 		Hosts    []string `yaml:"hosts"`
 		Interval string   `yaml:"interval"`
 		Timeout  string   `yaml:"timeout"`
@@ -157,6 +159,7 @@ func (l *loader) load(path string) *Dashboard {
 		d.Title = "binnacle"
 	}
 	l.settings(d, path, doc, raw)
+	l.icons(d, path, doc, raw.IconsDir)
 
 	v := newValidator(l, d)
 	v.groups(path, doc, raw.Groups)
@@ -452,6 +455,28 @@ func (l *loader) settings(d *Dashboard, path string, doc *yaml.Node, raw *rawFil
 			l.template(path, line, "sources.refs."+r.Name+".edit", r.Edit, "path", true)
 		}
 	}
+}
+
+// icons opens the built-in icons and icons_dir, which is relative to the config file. A folder that can't be read is
+// a problem, and the dashboard is checked against the built-in icons alone, so every other problem is still found.
+func (l *loader) icons(d *Dashboard, path string, doc *yaml.Node, dir string) {
+	if dir != "" && !filepath.IsAbs(dir) {
+		dir = filepath.Join(filepath.Dir(path), dir)
+	}
+	line := lineOf(doc, "icons_dir")
+	set, probs, err := icons.Open(nil, dir)
+	if err != nil {
+		l.add(path, line, "icons_dir: can't read %s: %v", dir, err)
+		set, _, err = icons.Open(nil, "")
+		if err != nil {
+			l.add(path, 0, "the built-in icons: %v", err)
+			return
+		}
+	}
+	for _, p := range probs {
+		l.add(path, line, "icons_dir: %s", p)
+	}
+	d.Icons = set
 }
 
 func (l *loader) duration(path string, doc *yaml.Node, key, s string, def time.Duration) time.Duration {

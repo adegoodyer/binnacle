@@ -9,18 +9,21 @@
 ```
 cmd/binnacle/        the entry point: wiring only -> internal/cli
 cmd/build/           the asset build: Tailwind's CSS and esbuild's JavaScript, fingerprinted into web/static/dist
+cmd/icons/           fetches the built-in icons named in web/icons.txt, checked, into web/static/icons
 internal/
-  cli/               the commands: serve, check, version
+  cli/               the commands: serve, check, icons, version
   config/            settings from environment variables, checked at start-up
   dashboard/         the config: loads a file and its includes, checks them, works out every link
   http/              the server: routes, the security headers and CSP, metrics, logging
+  icons/             finds each entry's icon: built in, from icons_dir, or a glyph
   live/              the dashboard being served: reloads the config when it changes, keeps the last good one
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template): layout.html, then one file per page
   tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
   ts/                the page script (TypeScript, bundled by esbuild)
-  static/            fonts, and dist/ - the built CSS and JavaScript (git-ignored), all embedded
+  icons.txt          the built-in icons' names
+  static/            fonts, icons/ (committed) and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image
@@ -68,6 +71,15 @@ Releases start with v0.1.
 3. check a download: `gh attestation verify <file> -R adegoodyer/binnacle`; check the image: `gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.1.0 -R adegoodyer/binnacle`
 
 `task release:snapshot` builds the same files into `dist/` without publishing anything, and CI runs it on every push, so a broken release config shows before a tag does. A pull request or a push to `master` builds the image too, without pushing it.
+
+## Changing the Built-in Icons
+The built-in icons are SVG files from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), committed in `web/static/icons` so a build never needs the network for them. To add or remove one, edit `web/icons.txt` (one name per line, as dashboard-icons names its files) and run:
+
+```bash
+go run ./cmd/icons
+```
+
+The tool fetches each icon, and its `-light` version for dark backgrounds when there is one, at the commit pinned in `cmd/icons/main.go`, and rewrites the folder with the set's licence. It refuses an icon that holds script, an event handler, a `foreignObject` or anything loaded from elsewhere, or that is over 64 KB, and lists every refusal so you can leave those out. Commit the list and the folder together. To move to a newer dashboard-icons, change the pinned commit and run it again.
 
 ## Dependencies
 - [renovate.json](renovate.json) covers Go modules, `tools/go.mod`, `mise.toml`, the Dockerfile's base images and the GitHub Actions
