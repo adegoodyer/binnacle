@@ -347,7 +347,7 @@ func TestLicences(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("/licences: %d", w.Code)
 	}
-	for _, want := range []string{"dashboard-icons", "Apache License 2.0", "/static/icons/LICENSE-dashboard-icons.txt", "trademarks", "Geist", "IBM Plex Mono", "Atkinson Hyperlegible Next", "SIL Open Font Licence"} {
+	for _, want := range []string{"dashboard-icons", "Apache License 2.0", "/static/icons/LICENSE-dashboard-icons.txt", "trademarks", "Geist", "IBM Plex Mono", "Atkinson Hyperlegible Next", "SIL Open Font Licence", "htmx", "/static/vendor/LICENSE-htmx.txt"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("/licences lacks %s", want)
 		}

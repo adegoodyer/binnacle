@@ -21,6 +21,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/http"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
+	"github.com/adegoodyer/binnacle/internal/status"
 	"github.com/adegoodyer/binnacle/internal/version"
 )
 
@@ -144,13 +145,15 @@ func serveCmd(v version.Info) *cobra.Command {
 					log.Error("config watch stopped - changes need a restart", "error", err.Error())
 				}
 			}()
-			return serve(ctx, cfg, v, log, dash)
+			checks := status.New(dash, log, v.Release)
+			go checks.Run(ctx)
+			return serve(ctx, cfg, v, log, dash, checks)
 		},
 	}
 }
 
-func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config) error {
-	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash})
+func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker) error {
+	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks})
 	if err != nil {
 		return err
 	}

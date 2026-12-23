@@ -91,6 +91,14 @@ Each entry gets an icon, all of them served by binnacle itself so the page never
 - **`icon:`** on an entry picks one by name or file name when the entry's name doesn't match, and `icon: link` or `icon: doc` picks a plain glyph
 - **no match**: a link glyph, or a document glyph when the URL ends in `.md`, `.pdf` or `.txt`
 
+### Status Checks
+binnacle checks entries itself and shows each as a dot: green for up, red with the word "down" beside it, and a hollow grey dot while it waits for the first answer. An entry is checked when its link's host matches one of `check.hosts` (globs such as `*.home.internal`), or when it has an explicit `check:` URL; `check: false` turns it off, and anything else has no dot.
+
+- a check is a GET that follows no redirect, sends no cookie, reads at most 4 KB and gives up after `check.timeout` (3 s). At most eight run at once, so a host that never answers holds up nothing else
+- a host match is up on 2xx or 3xx, because a login page's redirect still means the site answered. An explicit `check:` is up only on 2xx, so point it at a health endpoint
+- the checks run every `check.interval` (30 s), spread across it, and the open page fetches the results again every half interval while its tab is visible
+- a site behind a login proxy answers every request with a redirect to the login page, so its public name looks up even when the app behind it is down. Check its health endpoint directly with `check:` instead, such as a Kubernetes Service's `http://<service>.<namespace>.svc/healthz`
+
 A full guide to the format comes with v0.1.
 
 ## Settings

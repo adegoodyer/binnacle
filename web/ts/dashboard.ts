@@ -84,6 +84,32 @@ export function renderRecent(): void {
   sec.hidden = row.children.length === 0;
 }
 
+// startPolling asks htmx to fetch the statuses again every check.interval while the tab is visible, and straight
+// away when it becomes visible again - nothing is fetched while it is hidden.
+export function startPolling(): void {
+  const poll = document.getElementById("status-poll");
+  const htmx = (window as unknown as { htmx?: { trigger(el: Element, name: string): void } }).htmx;
+  if (!poll || !htmx) {
+    return;
+  }
+  const every = Math.max(5, Number(poll.dataset.every) || 30) * 1000;
+  let last = Date.now();
+  const fetchNow = () => {
+    last = Date.now();
+    htmx.trigger(poll, "poll");
+  };
+  window.setInterval(() => {
+    if (document.visibilityState === "visible") {
+      fetchNow();
+    }
+  }, every);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - last > every) {
+      fetchNow();
+    }
+  });
+}
+
 function typing(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
   return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));

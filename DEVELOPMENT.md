@@ -16,6 +16,7 @@ internal/
   dashboard/         the config: loads a file and its includes, checks them, works out every link
   http/              the server: routes, the security headers and CSP, metrics, logging
   icons/             finds each entry's icon: built in, from icons_dir, or a glyph
+  status/            the status checks: runs them, keeps each URL's latest answer
   live/              the dashboard being served: reloads the config when it changes, keeps the last good one
   version/           the release and commit stamped in at build time
 web/
@@ -23,7 +24,7 @@ web/
   tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
   ts/                the page script (TypeScript, bundled by esbuild)
   icons.txt          the built-in icons' names
-  static/            fonts, icons/ (committed) and dist/ - the built CSS and JavaScript (git-ignored), all embedded
+  static/            fonts, icons/ and vendor/ (committed) and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image
@@ -80,6 +81,9 @@ go run ./cmd/icons
 ```
 
 The tool fetches each icon, and its `-light` version for dark backgrounds when there is one, at the commit pinned in `cmd/icons/main.go`, and rewrites the folder with the set's licence. It refuses an icon that holds script, an event handler, a `foreignObject` or anything loaded from elsewhere, or that is over 64 KB, and lists every refusal so you can leave those out. Commit the list and the folder together. To move to a newer dashboard-icons, change the pinned commit and run it again.
+
+## Vendored Scripts
+`web/static/vendor` holds htmx, which refreshes the dashboard's statuses. The file is named after its version, so browsers keep it for a year, and its licence sits beside it. To move to a new release, download `dist/htmx.min.js` from its tag on GitHub, check it matches the copy in the npm package of the same version, name it `htmx-<version>.min.js`, then change the name in `web/templates/layout.html`, the tests and `/licences`.
 
 ## Dependencies
 - [renovate.json](renovate.json) covers Go modules, `tools/go.mod`, `mise.toml`, the Dockerfile's base images and the GitHub Actions

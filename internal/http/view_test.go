@@ -12,11 +12,15 @@ import (
 // fakeStatuses answers from a map; any other URL hasn't been checked yet
 type fakeStatuses map[string]string
 
-func (f fakeStatuses) State(url string) (string, time.Time) {
+func (f fakeStatuses) Check(url string, _ bool) (string, string, time.Time) {
 	if s, ok := f[url]; ok {
-		return s, time.Date(2026, 12, 23, 14, 2, 3, 0, time.UTC)
+		detail := "HTTP 200"
+		if s == StateDown {
+			detail = "HTTP 503"
+		}
+		return s, detail, time.Date(2026, 12, 23, 14, 2, 3, 0, time.UTC)
 	}
-	return StateChecking, time.Time{}
+	return StateChecking, "", time.Time{}
 }
 
 func loadGood(t *testing.T) *dashboard.Dashboard {
@@ -58,7 +62,7 @@ func TestDashView(t *testing.T) {
 		t.Errorf("prod is the override, checked through ledger's check: and not checked yet: %+v", prod)
 	}
 	staging := ledger.Cells[1]
-	if staging.Dot == nil || staging.Dot.State != StateDown || staging.Dot.Title != "down at 14:02:03" {
+	if staging.Dot == nil || staging.Dot.State != StateDown || staging.Dot.Title != "down - HTTP 503 at 14:02:03" || staging.Dot.ID != "st-ledger--staging" {
 		t.Errorf("staging's status: %+v", staging.Dot)
 	}
 	if len(staging.Subs) != 2 || staging.Subs[0].Name != "admin" || staging.Subs[1].Name != "database" {
@@ -150,7 +154,11 @@ func TestDashboardPage(t *testing.T) {
 		`href="#g-apps">Apps<span class="n">2</span>`, `href="/?tag=gitops"`,
 		`<tr data-row tabindex="-1">`, `<th scope="col">staging</th>`,
 		`data-rid="ledger|staging|admin"`, `data-rid="pantry"`,
-		`<span class="dot down" role="img" aria-label="down" title="down at 14:02:03"></span>`, `<span class="down-label">down</span>`,
+		`<span id="st-ledger--staging" class="st" hx-swap-oob="true"><span class="dot down" role="img" aria-label="down" title="down - HTTP 503 at 14:02:03"></span></span>Open<span id="st-ledger--staging-dl" class="down-label" hx-swap-oob="true">down</span>`,
+		`<span id="st-deploys-dl" class="down-label" hx-swap-oob="true"></span>`,
+		`hx-get="/status" hx-trigger="poll" hx-include="#status-ids" hx-swap="none" data-every="15"`,
+		`<input type="hidden" id="status-ids" name="ids" value="deploys status-page ledger pantry">`,
+		`<script src="/static/vendor/htmx-2.0.11.min.js" defer></script>`, `"allowEval":false`,
 		`id="recent" hidden`, `<h1 class="sr-only">Example Lab</h1>`,
 	} {
 		if !strings.Contains(body, want) {
@@ -173,5 +181,33 @@ func TestDashboardPage(t *testing.T) {
 	filtered := w.Body.String()
 	if !strings.Contains(filtered, `Showing 1 entry tagged <b>gitops</b>`) || !strings.Contains(filtered, `class="on" href="/" aria-current="true">gitops`) || strings.Contains(filtered, "ledger") && strings.Contains(filtered, `data-rid="ledger|dev"`) {
 		t.Errorf("the tag filter's page is wrong")
+	}
+}
+
+// UAT 1.13 (the page's half): the polled update holds the sidebar's counts and the statuses of the entries the page
+// named, each by its id, and nothing else
+func TestStatusPart(t *testing.T) {
+	s, _ := newServer(t)
+	s.opts.Status = statuses
+	w := get(t, s, "/status?status=down&ids=ledger")
+	part := w.Body.String()
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("/status: %d %q", w.Code, w.Header().Get("Cache-Control"))
+	}
+	for _, want := range []string{
+		`<nav id="status-nav" class="status-nav"`, `class="bad on" href="/" aria-current="true">`, // the filter stays on
+		`id="st-ledger--dev"`, `id="st-ledger--staging"`, `id="st-ledger--prod"`, `id="st-ledger--staging-dl" class="down-label" hx-swap-oob="true">down</span>`,
+	} {
+		if !strings.Contains(part, want) {
+			t.Errorf("the update lacks %s", want)
+		}
+	}
+	for _, not := range []string{"st-pantry", "st-deploys", "<html", "<main", "Open"} {
+		if strings.Contains(part, not) {
+			t.Errorf("the update holds %s", not)
+		}
+	}
+	if w := get(t, s, "/static/vendor/htmx-2.0.11.min.js"); w.Code != 200 || w.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+		t.Errorf("htmx: %d %q", w.Code, w.Header().Get("Cache-Control"))
 	}
 }

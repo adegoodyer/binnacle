@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} - {{.Site}}</title>
 <script>(function(){try{var s=JSON.parse(localStorage.getItem("binnacle.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font",links:"data-links"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"selfRequestsOnly":true}'>
 <link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
 <script src="{{asset "app.js"}}" defer></script>
 </head>
 <body>

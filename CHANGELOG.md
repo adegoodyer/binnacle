@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- status checks: a dot for each checked link (`check.hosts` or an explicit `check:`), from a GET that follows no redirect, sends no cookie, reads at most 4 KB and times out after `check.timeout`, eight at once and spread across `check.interval`; the tooltip gives the answer and when; the open page refreshes them with htmx while its tab is visible; `binnacle_status_*` metrics
 - the dashboard: a sidebar with the status counts, the sections and the tags; each group's apps as a table with a column per environment and their other entries as a list, in up to three columns; tag and status filters in the URL; a recently used row; arrow keys between rows, `1`-`9` to open an environment and Enter the first; a phone layout with every control at least 44px tall
 - icons: about 200 built-in homelab icons from dashboard-icons, with dark versions, matched by each entry's name; `icons_dir` for your own; `icon:` to pick one or a plain glyph; a link or document glyph when nothing matches - all served by binnacle, with a sandbox policy so an icon can't run anything
 - `binnacle icons`: lists the built-in icons' names

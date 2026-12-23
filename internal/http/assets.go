@@ -54,7 +54,8 @@ func staticFiles(static fs.FS) http.Handler {
 			return
 		}
 		switch {
-		case strings.HasPrefix(p, "/static/dist/"):
+		case strings.HasPrefix(p, "/static/dist/"), strings.HasPrefix(p, "/static/vendor/") && strings.HasSuffix(p, ".js"):
+			// a vendored script's version is in its name, so a new one is a new name
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		case strings.HasPrefix(p, "/static/fonts/"):
 			w.Header().Set("Cache-Control", "public, max-age=604800")

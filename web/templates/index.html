@@ -3,11 +3,7 @@
 <div class="layout">
 <aside class="side" aria-label="Status, sections and tags">
   <h2 class="side-h">Status</h2>
-  <nav class="status-nav" aria-label="Show only links in a state">
-    <a class="{{if .Down}}bad{{end}}{{if eq .Status "down"}} on{{end}}" href="{{filter "status" "down" .Status}}"{{if eq .Status "down"}} aria-current="true"{{end}}><span class="l"><span class="dot down" aria-hidden="true"></span>{{.Down}} down</span></a>
-    <a class="{{if eq .Status "checking"}}on{{end}}" href="{{filter "status" "checking" .Status}}"{{if eq .Status "checking"}} aria-current="true"{{end}}><span class="l"><span class="dot checking" aria-hidden="true"></span>{{.Checking}} checking</span></a>
-    <a class="{{if eq .Status "up"}}on{{end}}" href="{{filter "status" "up" .Status}}"{{if eq .Status "up"}} aria-current="true"{{end}}><span class="l"><span class="dot up" aria-hidden="true"></span>{{.Up}} up</span></a>
-  </nav>
+  {{template "status-nav" .}}
   <h2 class="side-h">Sections</h2>
   <nav class="sections-nav" aria-label="Sections">
     {{range .Sections}}{{if .Count}}<a href="#{{.ID}}">{{.Name}}<span class="n">{{.Count}}</span></a>{{else}}<span class="none">{{.Name}}<span class="n">0</span></span>{{end}}
@@ -29,8 +25,29 @@
     {{with .Wide}}{{template "group" .}}{{end}}
     {{with .Lists}}<div class="groups">{{range .}}{{template "group" .}}{{end}}</div>{{end}}
   {{end}}
+  {{if or .Down .Checking .Up}}
+  {{/* the statuses are fetched again while the tab is visible (the page script triggers "poll"); the answer replaces
+       each status by its id and the sidebar's counts, and nothing else on the page moves */}}
+  <div id="status-poll" hidden hx-get="{{.PollURL}}" hx-trigger="poll" hx-include="#status-ids" hx-swap="none" data-every="{{.Every}}"></div>
+  <input type="hidden" id="status-ids" name="ids" value="{{.IDs}}">
+  {{end}}
 </div>
 </div>
+{{end}}{{end}}
+
+{{/* the sidebar's status counts, each a filter - on the page and in the polled update */}}
+{{define "status-nav"}}
+  <nav id="status-nav" class="status-nav" aria-label="Show only links in a state" hx-swap-oob="true">
+    <a class="{{if .Down}}bad{{end}}{{if eq .Status "down"}} on{{end}}" href="{{filter "status" "down" .Status}}"{{if eq .Status "down"}} aria-current="true"{{end}}><span class="l"><span class="dot down" aria-hidden="true"></span>{{.Down}} down</span></a>
+    <a class="{{if eq .Status "checking"}}on{{end}}" href="{{filter "status" "checking" .Status}}"{{if eq .Status "checking"}} aria-current="true"{{end}}><span class="l"><span class="dot checking" aria-hidden="true"></span>{{.Checking}} checking</span></a>
+    <a class="{{if eq .Status "up"}}on{{end}}" href="{{filter "status" "up" .Status}}"{{if eq .Status "up"}} aria-current="true"{{end}}><span class="l"><span class="dot up" aria-hidden="true"></span>{{.Up}} up</span></a>
+  </nav>
+{{end}}
+
+{{/* the polled update: the sidebar's counts and the statuses of the entries the page shows, each swapped in by id */}}
+{{define "status-part"}}{{with .View}}{{$only := .Only}}
+{{template "status-nav" .}}
+{{range .Groups}}{{range .Apps}}{{if index $only .ID}}{{range .Cells}}{{template "st" .Dot}}{{template "dl" .Dot}}{{end}}{{end}}{{end}}{{range .Items}}{{if index $only .ID}}{{template "st" .Dot}}{{template "dl" .Dot}}{{end}}{{end}}{{end}}
 {{end}}{{end}}
 
 {{/* a group: its apps as a table, a column per environment, then its other entries as a list */}}
@@ -48,8 +65,8 @@
           <th scope="row" class="app-cell"><div class="app-name">{{template "icon" .Image}}<div><b>{{.Name}}{{with .Key}}<span class="key">{{.}}</span>{{end}}</b>{{with .Description}}<small>{{.}}</small>{{end}}<span class="hint">1-{{len .Cells}} opens an environment, Enter the first</span></div></div></th>
           {{range .Cells}}
           <td class="env{{if not .URL}} empty-env{{end}}" data-env="{{.Env}}">
-            {{if .URL}}<a class="main" href="{{.URL}}" data-rid="{{$app.ID}}|{{.Env}}" data-label="{{$app.Name}} · {{.Env}}">{{template "dot" .Dot}}Open</a>
-            {{if or .Subs (and .Dot (eq .Dot.State "down"))}}<div class="sub">{{if and .Dot (eq .Dot.State "down")}}<span class="down-label">down</span>{{end}}{{$c := .}}{{range .Subs}}<a href="{{.URL}}" data-rid="{{$app.ID}}|{{$c.Env}}|{{.Name}}" data-label="{{$app.Name}} · {{$c.Env}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}
+            {{if .URL}}<a class="main" href="{{.URL}}" data-rid="{{$app.ID}}|{{.Env}}" data-label="{{$app.Name}} · {{.Env}}">{{template "st" .Dot}}Open{{template "dl" .Dot}}</a>
+            {{if .Subs}}<div class="sub">{{$c := .}}{{range .Subs}}<a href="{{.URL}}" data-rid="{{$app.ID}}|{{$c.Env}}|{{.Name}}" data-label="{{$app.Name}} · {{$c.Env}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}
             {{else}}<span class="none" aria-label="not in {{.Env}}">-</span>{{end}}
           </td>
           {{end}}
@@ -62,7 +79,7 @@
   {{end}}
   {{if .Items}}
   <div class="panel list{{if .Apps}} mt-3{{end}}">
-    {{range .Items}}<a href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{with .Dot}}{{if eq .State "down"}}<span class="down-label">down</span>{{end}}{{end}}{{template "dot" .Dot}}</a>
+    {{range .Items}}<a href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "st" .Dot}}</a>
     {{end}}
   </div>
   {{end}}
@@ -71,3 +88,8 @@
 
 {{/* a link's status: a dot with its state for screen readers and a tooltip - nothing when the link isn't checked */}}
 {{define "dot"}}{{with .}}<span class="dot {{.State}}" role="img" aria-label="{{.State}}" title="{{.Title}}"></span>{{end}}{{end}}
+
+{{/* a status that the polled update replaces by its id, and the word "down" beside it when it is - colour is never
+     the only sign */}}
+{{define "st"}}{{with .}}<span id="{{.ID}}" class="st" hx-swap-oob="true">{{template "dot" .}}</span>{{end}}{{end}}
+{{define "dl"}}{{with .}}<span id="{{.ID}}-dl" class="down-label" hx-swap-oob="true">{{if eq .State "down"}}down{{end}}</span>{{end}}{{end}}

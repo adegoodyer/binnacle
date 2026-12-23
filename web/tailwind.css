@@ -136,6 +136,8 @@
   .dot.down { background: var(--c-bad); }
   .dot.checking { border: 1.5px solid var(--c-unknown); }
   .down-label { font: 500 0.75rem var(--f-ui); color: var(--c-bad); }
+  .down-label:empty { display: none; }
+  .st { display: inline-flex; }
 
   .filter-line { margin-bottom: 1.25rem; font-family: var(--f-ui); font-size: 0.85rem; color: var(--c-dim); }
   .filter-line b { color: var(--c-hl); font-weight: 500; }

@@ -90,6 +90,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("GET /settings", s.settings)
 	mux.HandleFunc("GET /licences", s.licences)
+	mux.HandleFunc("GET /status", s.statusPart)
 	mux.HandleFunc("GET "+icons.LocalPath+"{file}", s.localIcon)
 	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
@@ -123,6 +124,9 @@ func (s *Server) metrics() *prometheus.Registry {
 	build.WithLabelValues(s.opts.Version.Release, s.opts.Version.Commit).Set(1)
 	reg.MustRegister(s.requests, s.duration, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	reg.MustRegister(s.opts.Config.Collectors()...)
+	if c, ok := s.opts.Status.(interface{ Collectors() []prometheus.Collector }); ok {
+		reg.MustRegister(c.Collectors()...)
+	}
 	return reg
 }
 
@@ -170,6 +174,30 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
 	s.render(w, "settings", s.page("Settings"))
+}
+
+// statusPart is the polled update: the sidebar's counts and the statuses of the entries the page names in ids. Rows
+// are picked by the tag filter only, so an entry shown under a status filter keeps being updated after it changes.
+func (s *Server) statusPart(w http.ResponseWriter, r *http.Request) {
+	p := s.page("Dashboard")
+	q := r.URL.Query()
+	p.View = newDashView(p.Dash, s.opts.Status, q.Get("tag"), "")
+	if st := q.Get("status"); st == StateUp || st == StateDown || st == StateChecking {
+		p.View.Status = st
+	}
+	p.View.Only = map[string]bool{}
+	for _, id := range strings.Fields(q.Get("ids")) {
+		p.View.Only[id] = true
+	}
+	var b bytes.Buffer
+	if err := s.pages["index"].ExecuteTemplate(&b, "status-part", p); err != nil {
+		s.opts.Log.Error("render", "error", err.Error())
+		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b.Bytes())
 }
 
 func (s *Server) licences(w http.ResponseWriter, _ *http.Request) {

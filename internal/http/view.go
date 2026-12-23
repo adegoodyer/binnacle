@@ -10,19 +10,21 @@ import (
 
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
+	"github.com/adegoodyer/binnacle/internal/status"
 )
 
-// The states a checked link can be in. Checking is also what a link shows before its first check.
+// The states a checked link can be in - status.Up, Down and Checking.
 const (
-	StateUp       = "up"
-	StateDown     = "down"
-	StateChecking = "checking"
+	StateUp       = status.Up
+	StateDown     = status.Down
+	StateChecking = status.Checking
 )
 
-// Statuses gives a checked URL's state and when it was found - the status checker (roadmap step 1.7). With none,
+// Statuses gives a checked URL's state - *status.Checker. strict is whether only 2xx counts as up (an explicit
+// check:); detail is the status code or why there was no answer; at is when, zero before the first check. With none,
 // every checked link shows as checking.
 type Statuses interface {
-	State(url string) (state string, at time.Time)
+	Check(url string, strict bool) (state, detail string, at time.Time)
 }
 
 // dashView is what the dashboard page shows: the sidebar, then each group as an apps table, a list or both.
@@ -33,7 +35,11 @@ type dashView struct {
 	Tag, Status        string // the filter in the URL; empty = none
 	Shown              int    // entries shown under the filter
 	Groups             []groupView
-	Blocks             []block // the groups in file order: one with apps on its own, a run of lists side by side
+	Blocks             []block         // the groups in file order: one with apps on its own, a run of lists side by side
+	PollURL            string          // where the page fetches the statuses again, with its filter
+	Every              int             // seconds between those fetches - check.interval
+	IDs                string          // the entries the page shows, space-separated - the polled update covers only these
+	Only               map[string]bool // in the polled update: the entries to send
 }
 
 // block is a part of the page: a group with apps, full width, or a run of groups that are only lists, in columns.
@@ -87,8 +93,9 @@ type itemRow struct {
 }
 
 type dot struct {
+	ID    string // the status's id on the page, which the polled update swaps in place
 	State string // StateUp, StateDown or StateChecking
-	Title string // the tooltip: the state, and when it was found
+	Title string // the tooltip: the state, the status code or reason, and when it was found
 }
 
 // newDashView builds the page for d. tag and status filter it to the entries with that tag, or with a link in that
@@ -166,6 +173,25 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			v.Blocks = append(v.Blocks, block{Lists: []groupView{*g}})
 		}
 	}
+	var shown []string
+	for _, g := range v.Groups {
+		for _, a := range g.Apps {
+			shown = append(shown, a.ID)
+		}
+		for _, it := range g.Items {
+			shown = append(shown, it.ID)
+		}
+	}
+	v.IDs = strings.Join(shown, " ")
+	v.PollURL = "/status"
+	if q := filterQuery(tag, v.Status); q != "" {
+		v.PollURL += "?" + q
+	}
+	// the page asks at half the checks' interval, so a change shows within about 1.5 intervals rather than two
+	v.Every = int(d.Check.Interval / 2 / time.Second)
+	if v.Every < 5 {
+		v.Every = 15 // a dashboard built in a test, with no settings
+	}
 	for t, n := range tags {
 		v.Tags = append(v.Tags, tagCount{Name: t, Count: n, On: t == tag})
 	}
@@ -179,9 +205,9 @@ func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, e
 	if target == "" {
 		return nil
 	}
-	state, at := StateChecking, time.Time{}
+	state, detail, at := StateChecking, "", time.Time{}
 	if st != nil {
-		state, at = st.State(target)
+		state, detail, at = st.Check(target, e.Check != "")
 	}
 	switch state {
 	case StateUp:
@@ -194,12 +220,19 @@ func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, e
 	}
 	states[state] = true
 	title := state
-	if at.IsZero() {
+	switch {
+	case at.IsZero():
 		title += " - not checked yet"
-	} else {
+	case detail != "":
+		title += " - " + detail + " at " + at.Format("15:04:05")
+	default:
 		title += " at " + at.Format("15:04:05")
 	}
-	return &dot{State: state, Title: title}
+	id := "st-" + e.ID
+	if env != "" {
+		id += "--" + strings.TrimPrefix(anchor(env), "g-")
+	}
+	return &dot{ID: id, State: state, Title: title}
 }
 
 // keep is whether the filter shows e.
@@ -237,6 +270,17 @@ func anchor(name string) string {
 		}
 	}
 	return "g-" + strings.TrimSuffix(b.String(), "-")
+}
+
+func filterQuery(tag, status string) string {
+	q := url.Values{}
+	if tag != "" {
+		q.Set("tag", tag)
+	}
+	if status != "" {
+		q.Set("status", status)
+	}
+	return q.Encode()
 }
 
 // filterURL is the page with one filter set, or cleared when it is the one already on - so a second click undoes it.

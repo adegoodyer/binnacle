@@ -1,4 +1,4 @@
-import { onKey, recordUse, renderRecent } from "./dashboard";
+import { onKey, recordUse, renderRecent, startPolling } from "./dashboard";
 
 // binnacle's page script: the display settings, the theme toggle and the dashboard (./dashboard). The settings live in this browser only
 // (localStorage, "binnacle.settings") and only what differs from the default is stored, so a later default reaches
@@ -123,6 +123,7 @@ document.addEventListener("auxclick", (e) => {
 });
 document.addEventListener("keydown", onKey);
 renderRecent();
+startPolling();
 // coming back to the tab (links open in a new one) shows what was just opened
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
