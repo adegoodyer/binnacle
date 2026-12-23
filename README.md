@@ -71,12 +71,13 @@ Settings are environment variables. binnacle refuses to start, and names the var
 | Variable          | Default | Meaning                                            |
 | ----------------- | ------- | -------------------------------------------------- |
 | `BINNACLE_LISTEN` | `:8080` | the address to serve on, as `host:port` or `:port` |
+| `BINNACLE_VERSION_FILE` | (none) | a JSON file, `{"release": "...", "commit": "..."}`, whose values replace the built-in ones - for a deploy tool that records what it deployed. binnacle refuses to start if it is set but can't be read |
 
 | Endpoint   | Answers                                                                        |
 | ---------- | ------------------------------------------------------------------------------ |
 | `/healthz` | `200` while the process is up                                                  |
 | `/readyz`  | `200` when ready for traffic, `503` while shutting down                        |
-| `/version` | the release and commit, as JSON                                                |
+| `/version`, `/version.json` | the release and commit, as JSON |
 | `/metrics` | Prometheus metrics: requests by route, durations, the build and the Go runtime |
 
 ## Security

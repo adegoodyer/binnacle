@@ -60,6 +60,16 @@ func serveCmd(v version.Info) *cobra.Command {
 				fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
 				return err
 			}
+			if cfg.VersionFile != "" {
+				fv, err := version.ReadFile(cfg.VersionFile)
+				if err != nil {
+					err = fmt.Errorf("BINNACLE_VERSION_FILE: %w", err)
+					log.Error("config", "error", err.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
+					return err
+				}
+				v = fv
+			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
 			return serve(ctx, cfg, v, log)

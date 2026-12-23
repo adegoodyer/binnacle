@@ -5,6 +5,7 @@
 ### Added
 - `binnacle serve`: the server's skeleton - `/healthz`, `/readyz`, `/version` and `/metrics`, a strict Content Security Policy and security headers on every response, logs that record the route and status but nothing you typed, and a clean shutdown on `SIGTERM`
 - `binnacle version`: the release and commit
+- `BINNACLE_VERSION_FILE`: take the release and commit from a file a deploy tool writes, served on `/version` and `/version.json`
 - the container image, built from the `Dockerfile` on distroless, running as a non-root user
 - the README, security policy, contributing and development guides, issue forms and Renovate settings
 - CI on every push and pull request (lint, tests, the docs check and gitleaks over every commit) and a daily govulncheck

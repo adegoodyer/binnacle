@@ -12,6 +12,9 @@ import (
 type Config struct {
 	// Listen is the address to serve on, BINNACLE_LISTEN - default ":8080".
 	Listen string
+	// VersionFile, BINNACLE_VERSION_FILE, is an optional JSON file ({"release": ..., "commit": ...}) whose values
+	// replace the ones built in - for a deploy tool that records what it deployed. Empty means the built-in ones.
+	VersionFile string
 }
 
 // Load reads the settings through getenv (os.Getenv in the binary, a map in tests).
@@ -23,6 +26,7 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 		c.Listen = v
 	}
+	c.VersionFile = getenv("BINNACLE_VERSION_FILE")
 	return c, nil
 }
 

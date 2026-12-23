@@ -69,6 +69,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /readyz", s.readyz)
 	mux.HandleFunc("GET /version", s.version)
+	mux.HandleFunc("GET /version.json", s.version) // the name deploy tools look for
 	mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 
 	s.handler = s.observe(s.headers(mux))

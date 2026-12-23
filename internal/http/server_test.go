@@ -56,13 +56,20 @@ func TestEndpoints(t *testing.T) {
 
 func TestVersion(t *testing.T) {
 	s, _ := newServer(t)
-	w := get(t, s, "/version")
+	for _, path := range []string{"/version", "/version.json"} {
+		testVersionAt(t, s, path)
+	}
+}
+
+func testVersionAt(t *testing.T, s *Server, path string) {
+	t.Helper()
+	w := get(t, s, path)
 	var v version.Info
 	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil || v.Release != "v0.0.0-test" || v.Commit != "1a2b3c4d" {
-		t.Fatalf("version: %q, %v", w.Body.String(), err)
+		t.Fatalf("%s: %q, %v", path, w.Body.String(), err)
 	}
 	if w.Header().Get("Cache-Control") != "no-store" {
-		t.Error("version must not be cached")
+		t.Errorf("%s must not be cached", path)
 	}
 }
 
