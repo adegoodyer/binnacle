@@ -1,4 +1,6 @@
-// binnacle's page script: the display settings and the theme toggle. The settings live in this browser only
+import { onKey, recordUse, renderRecent } from "./dashboard";
+
+// binnacle's page script: the display settings, the theme toggle and the dashboard (./dashboard). The settings live in this browser only
 // (localStorage, "binnacle.settings") and only what differs from the default is stored, so a later default reaches
 // anyone who never chose. The inline script in the layout applies them before first paint; this keeps them in step
 // after that.
@@ -97,6 +99,9 @@ function onClick(e: MouseEvent): void {
   // links to other sites open in a new tab unless Settings says this tab. The link gets a target just before the
   // browser follows it, so the browser opens the tab itself; a modified click keeps the browser's own meaning
   const a = target?.closest<HTMLAnchorElement>("a[href]");
+  if (a) {
+    recordUse(a);
+  }
   if (a && a.origin !== window.location.origin && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
     if (load().links === "same") {
       a.removeAttribute("target");
@@ -109,3 +114,18 @@ function onClick(e: MouseEvent): void {
 
 apply(load());
 document.addEventListener("click", onClick);
+// a middle click opens a link too, in a new tab
+document.addEventListener("auxclick", (e) => {
+  const a = (e.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+  if (a && e.button === 1) {
+    recordUse(a);
+  }
+});
+document.addEventListener("keydown", onKey);
+renderRecent();
+// coming back to the tab (links open in a new one) shows what was just opened
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    renderRecent();
+  }
+});

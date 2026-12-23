@@ -34,7 +34,8 @@ type Options struct {
 	Version version.Info
 	Log     *slog.Logger
 	Config  Source
-	Web     fs.FS // templates and static files - web.FS when nil
+	Status  Statuses // the status checks' results - every checked link shows as checking when nil
+	Web     fs.FS    // templates and static files - web.FS when nil
 }
 
 // Source is the dashboard being served and what happened to its config - *live.Config.
@@ -69,7 +70,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path})
+	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path, "filter": filterURL})
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +137,8 @@ type page struct {
 	Entries  int
 	Files    int
 	Dash     *dashboard.Dashboard
-	Icons    int // how many built-in icons there are, for /licences
+	View     *dashView // the dashboard page's groups, sidebar and filter
+	Icons    int       // how many built-in icons there are, for /licences
 }
 
 // banner says the latest config didn't load and the page shows the last good one.
@@ -159,8 +161,11 @@ func (s *Server) page(title string) page {
 	return p
 }
 
-func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, "index", s.page("Dashboard"))
+func (s *Server) index(w http.ResponseWriter, r *http.Request) {
+	p := s.page("Dashboard")
+	q := r.URL.Query()
+	p.View = newDashView(p.Dash, s.opts.Status, q.Get("tag"), q.Get("status"))
+	s.render(w, "index", p)
 }
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {

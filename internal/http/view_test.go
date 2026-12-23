@@ -1,0 +1,177 @@
+package http
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adegoodyer/binnacle/internal/dashboard"
+)
+
+// fakeStatuses answers from a map; any other URL hasn't been checked yet
+type fakeStatuses map[string]string
+
+func (f fakeStatuses) State(url string) (string, time.Time) {
+	if s, ok := f[url]; ok {
+		return s, time.Date(2026, 12, 23, 14, 2, 3, 0, time.UTC)
+	}
+	return StateChecking, time.Time{}
+}
+
+func loadGood(t *testing.T) *dashboard.Dashboard {
+	t.Helper()
+	d, probs := dashboard.Load("../dashboard/testdata/good/binnacle.yaml")
+	if probs != nil {
+		t.Fatal(probs)
+	}
+	return d
+}
+
+var statuses = fakeStatuses{
+	"https://deploys.example.internal":      StateUp,
+	"https://pantry.example.internal":       StateDown,
+	"http://web.ledger-dev.svc/healthz":     StateUp,
+	"http://web.ledger-staging.svc/healthz": StateDown,
+}
+
+// UAT 1.5, 1.6, 1.7, 1.8: groups in file order, apps as a table with a column per environment, an override, the
+// other kinds of link under the main one, a dash for a missing environment, the Links column, the rest as lists
+func TestDashView(t *testing.T) {
+	v := newDashView(loadGood(t), statuses, "", "")
+	if len(v.Groups) != 2 || v.Groups[0].Name != "Platform" || v.Groups[1].Name != "Apps" {
+		t.Fatalf("groups in file order, the include merged: %+v", v.Groups)
+	}
+	if len(v.Sections) != 2 || v.Sections[1].ID != "g-apps" || v.Sections[1].Count != 2 {
+		t.Errorf("sections: %+v", v.Sections)
+	}
+	apps := v.Groups[1]
+	if strings.Join(apps.Envs, ",") != "dev,staging,prod" || len(apps.Apps) != 1 || len(apps.Items) != 1 || apps.HasLinks {
+		t.Fatalf("Apps: ledger in the table, pantry in the list: %+v", apps)
+	}
+	ledger := apps.Apps[0]
+	if ledger.Key != "led" || len(ledger.Cells) != 3 {
+		t.Fatalf("ledger: %+v", ledger)
+	}
+	prod := ledger.Cells[2]
+	if prod.URL != "https://ledger.example.com" || prod.Dot == nil || prod.Dot.State != StateChecking {
+		t.Errorf("prod is the override, checked through ledger's check: and not checked yet: %+v", prod)
+	}
+	staging := ledger.Cells[1]
+	if staging.Dot == nil || staging.Dot.State != StateDown || staging.Dot.Title != "down at 14:02:03" {
+		t.Errorf("staging's status: %+v", staging.Dot)
+	}
+	if len(staging.Subs) != 2 || staging.Subs[0].Name != "admin" || staging.Subs[1].Name != "database" {
+		t.Errorf("staging's other links, in order: %+v", staging.Subs)
+	}
+	if v.Down != 2 || v.Up != 2 || v.Checking != 1 {
+		t.Errorf("counts: %d down, %d checking, %d up", v.Down, v.Checking, v.Up)
+	}
+	platform := v.Groups[0]
+	if len(platform.Items) != 2 || platform.Items[1].Name != "Status Page" || platform.Items[1].Dot != nil {
+		t.Errorf("Status Page has check: false, so no dot: %+v", platform.Items)
+	}
+	if len(v.Blocks) != 2 || v.Blocks[0].Wide != nil || len(v.Blocks[0].Lists) != 1 || v.Blocks[1].Wide == nil {
+		t.Errorf("blocks: the Platform list, then Apps full width: %+v", v.Blocks)
+	}
+	if len(v.Tags) != 1 || v.Tags[0].Name != "gitops" || v.Tags[0].Count != 1 {
+		t.Errorf("tags: %+v", v.Tags)
+	}
+}
+
+// with no status checker yet, every checked link is checking - and an app missing an environment gets a dash
+func TestDashViewNoStatuses(t *testing.T) {
+	d := loadGood(t)
+	d.Groups[1].Entries = append(d.Groups[1].Entries, dashboard.Entry{ID: "jar", Name: "jar", Envs: []string{"prod"},
+		Rows: []dashboard.Row{{Kind: "open", URLs: map[string]string{"prod": "https://jar.example.internal"}}}})
+	v := newDashView(d, nil, "", "")
+	if v.Up != 0 || v.Down != 0 || v.Checking != 6 {
+		t.Errorf("counts: %d down, %d checking, %d up", v.Down, v.Checking, v.Up)
+	}
+	jar := v.Groups[1].Apps[1]
+	if len(jar.Cells) != 3 || jar.Cells[0].URL != "" || jar.Cells[1].URL != "" || jar.Cells[2].Env != "prod" || jar.Cells[2].Dot.Title != "checking - not checked yet" {
+		t.Errorf("jar: dashes for dev and staging, prod last: %+v", jar.Cells)
+	}
+}
+
+// UAT 1.9: a tag or a status filters the page; an unknown status is ignored; the sidebar counts stay whole
+func TestDashViewFilters(t *testing.T) {
+	d := loadGood(t)
+	v := newDashView(d, statuses, "gitops", "")
+	if v.Shown != 1 || len(v.Groups) != 1 || v.Groups[0].Items[0].Name != "Deploys" || !v.Tags[0].On {
+		t.Errorf("tag gitops: %+v", v.Groups)
+	}
+	if v.Down != 2 || v.Up != 2 || v.Sections[1].Count != 0 {
+		t.Errorf("status counts are the whole dashboard's, section counts the filtered page's: %+v", v)
+	}
+	v = newDashView(d, statuses, "", "down")
+	var names []string
+	for _, g := range v.Groups {
+		for _, a := range g.Apps {
+			names = append(names, a.Name)
+		}
+		for _, it := range g.Items {
+			names = append(names, it.Name)
+		}
+	}
+	if strings.Join(names, ",") != "ledger,pantry" {
+		t.Errorf("status down: %v", names)
+	}
+	if v = newDashView(d, statuses, "", "sideways"); v.Status != "" || v.Shown != 4 {
+		t.Errorf("an unknown status is no filter: %q, %d shown", v.Status, v.Shown)
+	}
+	if filterURL("tag", "gitops", "") != "/?tag=gitops" || filterURL("tag", "gitops", "gitops") != "/" || filterURL("tag", "a b&c", "") != "/?tag=a+b%26c" {
+		t.Error("filterURL")
+	}
+}
+
+func TestAnchor(t *testing.T) {
+	for in, want := range map[string]string{"Storage and Backup": "g-storage-and-backup", "  Cluster / Admin ": "g-cluster-admin", "Apps": "g-apps", "★": "g-"} {
+		if got := anchor(in); got != want {
+			t.Errorf("anchor(%q) = %q, want %q", in, got, want)
+		}
+	}
+	d := &dashboard.Dashboard{Groups: []dashboard.Group{
+		{Name: "A&B", Entries: []dashboard.Entry{{ID: "x", Name: "x", Rows: []dashboard.Row{{Kind: "open", URLs: map[string]string{"": "https://x.example.internal"}}}}}},
+		{Name: "A B", Entries: []dashboard.Entry{{ID: "y", Name: "y", Rows: []dashboard.Row{{Kind: "open", URLs: map[string]string{"": "https://y.example.internal"}}}}}},
+	}}
+	if v := newDashView(d, nil, "", ""); v.Groups[0].ID == v.Groups[1].ID {
+		t.Errorf("two groups share an id: %s", v.Groups[0].ID)
+	}
+}
+
+// the page: sidebar filters, the rows the keyboard moves between, status for screen readers, the filter's line
+func TestDashboardPage(t *testing.T) {
+	s, _ := newServer(t)
+	s.opts.Status = statuses
+	body := get(t, s, "/").Body.String()
+	for _, want := range []string{
+		`href="/?status=down"`, `<span class="l"><span class="dot down" aria-hidden="true"></span>2 down</span>`,
+		`href="#g-apps">Apps<span class="n">2</span>`, `href="/?tag=gitops"`,
+		`<tr data-row tabindex="-1">`, `<th scope="col">staging</th>`,
+		`data-rid="ledger|staging|admin"`, `data-rid="pantry"`,
+		`<span class="dot down" role="img" aria-label="down" title="down at 14:02:03"></span>`, `<span class="down-label">down</span>`,
+		`id="recent" hidden`, `<h1 class="sr-only">Example Lab</h1>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	if strings.Contains(body, `<th scope="col">Links</th>`) {
+		t.Error("no app in the test config has links, so there is no Links column")
+	}
+	// UAT 1.7: the examples' ledger has links, in its Links column
+	ex, _ := newServerWith(t, "../../examples/config/binnacle.yaml")
+	exBody := get(t, ex, "/").Body.String()
+	for _, want := range []string{`<th scope="col">Links</th>`, `data-rid="ledger||dashboard"`, `data-rid="ledger||repo"`} {
+		if !strings.Contains(exBody, want) {
+			t.Errorf("the examples' page lacks %s", want)
+		}
+	}
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/?tag=gitops", nil))
+	filtered := w.Body.String()
+	if !strings.Contains(filtered, `Showing 1 entry tagged <b>gitops</b>`) || !strings.Contains(filtered, `class="on" href="/" aria-current="true">gitops`) || strings.Contains(filtered, "ledger") && strings.Contains(filtered, `data-rid="ledger|dev"`) {
+		t.Errorf("the tag filter's page is wrong")
+	}
+}

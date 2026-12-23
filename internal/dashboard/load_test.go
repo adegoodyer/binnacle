@@ -197,3 +197,30 @@ func TestExamplesLoad(t *testing.T) {
 		t.Errorf("examples: %d files, %d groups, %d entries", len(d.Files), len(d.Groups), len(d.Entries()))
 	}
 }
+
+// an entry is checked through its explicit check:, or its main link when the host matches check.hosts - never with
+// check: false, and not when its link (an override, here) is on a host that doesn't match
+func TestCheckTarget(t *testing.T) {
+	d, probs := Load("testdata/good/binnacle.yaml")
+	if probs != nil {
+		t.Fatal(probs)
+	}
+	byName := map[string]Entry{}
+	for _, e := range d.Entries() {
+		byName[e.Name] = e
+	}
+	for _, tc := range []struct{ entry, env, want string }{
+		{"Deploys", "", "https://deploys.example.internal"},            // the host matches *.example.internal
+		{"Status Page", "", ""},                                        // check: false
+		{"ledger", "staging", "http://web.ledger-staging.svc/healthz"}, // an explicit check:
+		{"ledger", "test", ""},                                         // not one of its environments
+		{"pantry", "", "https://pantry.example.internal"},
+	} {
+		if got := d.CheckTarget(byName[tc.entry], tc.env); got != tc.want {
+			t.Errorf("%s %q: %q, want %q", tc.entry, tc.env, got, tc.want)
+		}
+	}
+	if got := byName["ledger"].URL("prod"); got != "https://ledger.example.com" {
+		t.Errorf("ledger's prod link is its override: %q", got)
+	}
+}

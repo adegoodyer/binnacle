@@ -1,0 +1,123 @@
+// The dashboard's behaviour: the recently used row and moving between rows with the keyboard.
+//
+// Usage lives in this browser only (localStorage, "binnacle.usage"): each link opened, by its id, with how often and
+// when - the search ranking (roadmap step 1.8) reads it too. The recently used row is built from the links on the
+// page, so a link that has gone from the config, or has changed, never shows stale.
+
+const USAGE = "binnacle.usage";
+const RECENT = 8;
+const KEEP = 200; // usage entries kept, the least recent dropped first
+
+type Usage = Record<string, { count: number; last: number }>;
+
+function loadUsage(): Usage {
+  try {
+    const v = JSON.parse(localStorage.getItem(USAGE) ?? "{}");
+    return v && typeof v === "object" ? (v as Usage) : {};
+  } catch {
+    return {};
+  }
+}
+
+// recordUse notes that a link with a data-rid was opened.
+export function recordUse(a: HTMLAnchorElement): void {
+  const rid = a.dataset.rid;
+  if (!rid) {
+    return;
+  }
+  const u = loadUsage();
+  const prev = u[rid];
+  u[rid] = { count: (prev?.count ?? 0) + 1, last: Date.now() };
+  const ids = Object.keys(u);
+  if (ids.length > KEEP) {
+    ids.sort((x, y) => u[x].last - u[y].last);
+    for (const id of ids.slice(0, ids.length - KEEP)) {
+      delete u[id];
+    }
+  }
+  try {
+    localStorage.setItem(USAGE, JSON.stringify(u));
+  } catch {
+    // storage off or full: nothing is remembered, which is all that goes wrong
+  }
+}
+
+// renderRecent fills the recently used row with the last links opened that are still on the page.
+export function renderRecent(): void {
+  const sec = document.getElementById("recent");
+  const row = sec?.querySelector(".recent");
+  if (!sec || !row) {
+    return;
+  }
+  const u = loadUsage();
+  const ids = Object.keys(u).sort((x, y) => u[y].last - u[x].last);
+  row.replaceChildren();
+  for (const rid of ids) {
+    const src = document.querySelector<HTMLAnchorElement>(`main a[data-rid="${CSS.escape(rid)}"]:not(.recent a)`);
+    if (!src) {
+      continue;
+    }
+    const a = document.createElement("a");
+    a.href = src.href;
+    a.dataset.rid = rid;
+    const [name, ...rest] = (src.dataset.label ?? rid).split(" · ");
+    a.dataset.label = src.dataset.label ?? rid;
+    // the entry's icon, copied from its row on the page
+    const icons = src.closest("[data-row]")?.querySelectorAll(":scope .ico, :scope .glyph");
+    icons?.forEach((ic, i) => {
+      if (i < 2 && !ic.closest(".recent")) {
+        a.append(ic.cloneNode(true));
+      }
+    });
+    a.append(name);
+    if (rest.length > 0) {
+      const k = document.createElement("span");
+      k.className = "k";
+      k.textContent = rest.join(" · ");
+      a.append(k);
+    }
+    row.append(a);
+    if (row.children.length >= RECENT) {
+      break;
+    }
+  }
+  sec.hidden = row.children.length === 0;
+}
+
+function typing(t: EventTarget | null): boolean {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
+// onKey moves between rows with the arrow keys; on an app row 1-9 opens that environment and Enter the first.
+export function onKey(e: KeyboardEvent): void {
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) {
+    return;
+  }
+  const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-row]")).filter((r) => r.offsetParent !== null);
+  if (rows.length === 0) {
+    return;
+  }
+  const current = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-row]") ?? null;
+  const at = current ? rows.indexOf(current) : -1;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const next = e.key === "ArrowDown" ? Math.min(at + 1, rows.length - 1) : Math.max(at - 1, 0);
+    rows[at === -1 ? 0 : next].focus();
+    e.preventDefault();
+    return;
+  }
+  if (!current || current.tagName !== "TR") {
+    return; // a list row is a link: Enter opens it already
+  }
+  const cells = current.querySelectorAll<HTMLElement>("td.env");
+  let link: HTMLAnchorElement | null = null;
+  if (e.key === "Enter" && document.activeElement === current) {
+    link = current.querySelector<HTMLAnchorElement>("td.env a.main");
+  } else if (/^[1-9]$/.test(e.key)) {
+    link = cells[Number(e.key) - 1]?.querySelector<HTMLAnchorElement>("a.main") ?? null;
+  }
+  if (link) {
+    link.click(); // through the click handler, so it opens where Settings says and counts as used
+    e.preventDefault();
+  }
+}

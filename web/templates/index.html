@@ -1,14 +1,73 @@
-{{define "content"}}
-<h1 class="text-2xl font-semibold">{{.Site}}</h1>
-<p class="mt-2 max-w-prose text-dim">The config is loaded: {{.Groups}} group(s), {{.Entries}} entries. The full dashboard comes with v0.1; for now each group is a plain list.</p>
-{{range .Dash.Groups}}
-<section class="mt-7">
-  <h2 class="flex items-center gap-2 text-[1rem] font-semibold">{{with .Image}}{{template "icon" .}}{{end}}{{.Name}}</h2>
-  <ul class="panel mt-3 max-w-2xl divide-y divide-line">
-    {{range .Entries}}{{$url := ""}}{{range .Rows}}{{if eq .Kind "open"}}{{range .URLs}}{{if not $url}}{{$url = .}}{{end}}{{end}}{{end}}{{end}}
-    <li><a class="flex items-center gap-3 px-4 py-2.5 text-body no-underline hover:bg-sunken" href="{{$url}}">{{template "icon" .Image}}<span><b class="font-ui font-medium text-hl">{{.Name}}</b>{{with .Description}} <span class="text-dim">- {{.}}</span>{{end}}</span></a></li>
+{{define "content"}}{{with .View}}
+<h1 class="sr-only">{{$.Site}}</h1>
+<div class="layout">
+<aside class="side" aria-label="Status, sections and tags">
+  <h2 class="side-h">Status</h2>
+  <nav class="status-nav" aria-label="Show only links in a state">
+    <a class="{{if .Down}}bad{{end}}{{if eq .Status "down"}} on{{end}}" href="{{filter "status" "down" .Status}}"{{if eq .Status "down"}} aria-current="true"{{end}}><span class="l"><span class="dot down" aria-hidden="true"></span>{{.Down}} down</span></a>
+    <a class="{{if eq .Status "checking"}}on{{end}}" href="{{filter "status" "checking" .Status}}"{{if eq .Status "checking"}} aria-current="true"{{end}}><span class="l"><span class="dot checking" aria-hidden="true"></span>{{.Checking}} checking</span></a>
+    <a class="{{if eq .Status "up"}}on{{end}}" href="{{filter "status" "up" .Status}}"{{if eq .Status "up"}} aria-current="true"{{end}}><span class="l"><span class="dot up" aria-hidden="true"></span>{{.Up}} up</span></a>
+  </nav>
+  <h2 class="side-h">Sections</h2>
+  <nav class="sections-nav" aria-label="Sections">
+    {{range .Sections}}{{if .Count}}<a href="#{{.ID}}">{{.Name}}<span class="n">{{.Count}}</span></a>{{else}}<span class="none">{{.Name}}<span class="n">0</span></span>{{end}}
     {{end}}
-  </ul>
+  </nav>
+  {{with .Tags}}<h2 class="side-h">Tags</h2>
+  <nav class="tags-nav" aria-label="Show only entries with a tag">
+    {{range .}}<a class="{{if .On}}on{{end}}" href="{{filter "tag" .Name $.View.Tag}}"{{if .On}} aria-current="true"{{end}}>{{.Name}}<span class="n">{{.Count}}</span></a>
+    {{end}}
+  </nav>{{end}}
+</aside>
+<div class="content">
+  {{if or .Tag .Status}}<p class="filter-line" role="status">Showing {{.Shown}} {{if eq .Shown 1}}entry{{else}}entries{{end}}{{with .Tag}} tagged <b>{{.}}</b>{{end}}{{with .Status}} with a link that is <b>{{.}}</b>{{end}} · <a href="/">Show everything</a></p>{{end}}
+  <section class="sec" id="recent" hidden aria-labelledby="recent-h">
+    <div class="sec-h"><h2 id="recent-h">Recently used</h2></div>
+    <div class="recent"></div>
+  </section>
+  {{range .Blocks}}
+    {{with .Wide}}{{template "group" .}}{{end}}
+    {{with .Lists}}<div class="groups">{{range .}}{{template "group" .}}{{end}}</div>{{end}}
+  {{end}}
+</div>
+</div>
+{{end}}{{end}}
+
+{{/* a group: its apps as a table, a column per environment, then its other entries as a list */}}
+{{define "group"}}
+<section class="sec" id="{{.ID}}" aria-labelledby="{{.ID}}-h">
+  <div class="sec-h"><h2 id="{{.ID}}-h">{{with .Image}}{{template "icon" .}}{{end}}{{.Name}}</h2><span class="n">{{.Count}}</span></div>
+  {{if .Apps}}{{$g := .}}
+  <div class="panel">
+    <table class="apps">
+      <colgroup><col class="app">{{range .Envs}}<col>{{end}}{{if .HasLinks}}<col class="more">{{end}}</colgroup>
+      <thead><tr><th scope="col">App</th>{{range .Envs}}<th scope="col">{{.}}</th>{{end}}{{if .HasLinks}}<th scope="col">Links</th>{{end}}</tr></thead>
+      <tbody>
+      {{range .Apps}}{{$app := .}}
+        <tr data-row tabindex="-1">
+          <th scope="row" class="app-cell"><div class="app-name">{{template "icon" .Image}}<div><b>{{.Name}}{{with .Key}}<span class="key">{{.}}</span>{{end}}</b>{{with .Description}}<small>{{.}}</small>{{end}}<span class="hint">1-{{len .Cells}} opens an environment, Enter the first</span></div></div></th>
+          {{range .Cells}}
+          <td class="env{{if not .URL}} empty-env{{end}}" data-env="{{.Env}}">
+            {{if .URL}}<a class="main" href="{{.URL}}" data-rid="{{$app.ID}}|{{.Env}}" data-label="{{$app.Name}} · {{.Env}}">{{template "dot" .Dot}}Open</a>
+            {{if or .Subs (and .Dot (eq .Dot.State "down"))}}<div class="sub">{{if and .Dot (eq .Dot.State "down")}}<span class="down-label">down</span>{{end}}{{$c := .}}{{range .Subs}}<a href="{{.URL}}" data-rid="{{$app.ID}}|{{$c.Env}}|{{.Name}}" data-label="{{$app.Name}} · {{$c.Env}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}
+            {{else}}<span class="none" aria-label="not in {{.Env}}">-</span>{{end}}
+          </td>
+          {{end}}
+          {{if $g.HasLinks}}<td class="more">{{range .Links}}<a href="{{.URL}}" data-rid="{{$app.ID}}||{{.Name}}" data-label="{{$app.Name}} · {{.Name}}">{{.Name}}</a>{{end}}</td>{{end}}
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+  {{if .Items}}
+  <div class="panel list{{if .Apps}} mt-3{{end}}">
+    {{range .Items}}<a href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{with .Dot}}{{if eq .State "down"}}<span class="down-label">down</span>{{end}}{{end}}{{template "dot" .Dot}}</a>
+    {{end}}
+  </div>
+  {{end}}
 </section>
 {{end}}
-{{end}}
+
+{{/* a link's status: a dot with its state for screen readers and a tooltip - nothing when the link isn't checked */}}
+{{define "dot"}}{{with .}}<span class="dot {{.State}}" role="img" aria-label="{{.State}}" title="{{.Title}}"></span>{{end}}{{end}}
