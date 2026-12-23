@@ -92,6 +92,7 @@ type itemRow struct {
 	ID, Name, Description, URL string
 	Image                      icons.Icon
 	Dot                        *dot
+	Links                      []dashboard.Link
 }
 
 type dot struct {
@@ -121,7 +122,7 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			}
 			states := map[string]bool{}
 			if len(e.Envs) == 0 {
-				it := itemRow{ID: e.ID, Name: e.Name, Description: e.Description, URL: e.URL(""), Image: e.Image}
+				it := itemRow{ID: e.ID, Name: e.Name, Description: e.Description, URL: e.URL(""), Image: e.Image, Links: e.Links}
 				it.Dot = v.dot(d, st, e, "", states)
 				if v.keep(e, states) {
 					gv.Items = append(gv.Items, it)

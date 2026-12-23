@@ -86,7 +86,8 @@
   {{end}}
   {{if .Items}}
   <div class="list{{if .Apps}} after-apps{{end}}">
-    {{range .Items}}<a href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "st" .Dot}}</a>
+    {{range .Items}}{{$it := .}}<div class="li"><a class="row" href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "st" .Dot}}</a>{{if .Links}}
+      <div class="li-links">{{range .Links}}<a href="{{.URL}}" data-rid="{{$it.ID}}||{{.Name}}" data-label="{{$it.Name}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}</div>
     {{end}}
   </div>
   {{end}}

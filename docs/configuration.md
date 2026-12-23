@@ -113,7 +113,7 @@ This makes a table with the columns dev, staging and prod. ledger has a link in 
 - **`envs`** on an entry is the name of a set, or a list of its own. The columns come in the order the set lists them
 - **`override`** gives the full address for an environment that doesn't follow the pattern
 - **`rows`** adds another link under the main one in every environment. The name is yours to choose, such as `admin` or `database`, except `open`, which is the main link
-- **`links`** are for things that aren't tied to an environment, such as a repository or a runbook. An app shows them in the last column. The search finds them for any entry
+- **`links`** are for things that aren't tied to an environment, such as a repository or a runbook. An app shows them in the last column of the table, and any other entry under its name
 
 ## Icons
 binnacle serves every icon itself, so the page never loads one from another site. It looks for an entry's icon in this order:

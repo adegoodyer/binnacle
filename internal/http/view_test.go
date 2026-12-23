@@ -164,6 +164,7 @@ func TestDashboardPage(t *testing.T) {
 		`hx-get="/status" hx-trigger="poll" hx-include="#status-ids" hx-swap="none" data-every="15"`,
 		`<input type="hidden" id="status-ids" name="ids" value="deploys status-page ledger pantry">`,
 		`<script src="/static/vendor/htmx-2.0.11.min.js" defer></script>`, `"allowEval":false`,
+		`<div class="li-links"><a href="https://graphs.example.internal/d/deploys" data-rid="deploys||dashboard" data-label="Deploys · dashboard">dashboard</a>`,
 		`id="recent" hidden`, `<h1 class="sr-only">Example Lab</h1>`,
 	} {
 		if !strings.Contains(body, want) {

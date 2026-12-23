@@ -163,7 +163,7 @@
   /* a group's heading is the top of its panel */
   .panel > .sec-h { justify-content: space-between; margin: 0; padding: 0.7rem 0.875rem; border-bottom: 1px solid var(--c-line); border-radius: 0.7rem 0.7rem 0 0; background: var(--c-sunken); }
   .sec-h h2 { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; font-weight: 600; }
-  .list a:last-child { border-radius: 0 0 0.7rem 0.7rem; }
+  .li:last-child { border-radius: 0 0 0.7rem 0.7rem; }
   .after-apps { border-top: 1px solid var(--c-line); }
 
   /* the line at the top of the page: is anything wrong? */
@@ -211,12 +211,17 @@
   .groups { columns: 3 17.5rem; column-gap: 1.25rem; }
   /* padding, not margin: a margin at the end of a column is dropped, which left the next section against the lists */
   .groups .sec { break-inside: avoid; margin-bottom: 0; padding-bottom: 1.6rem; }
-  .list a { display: flex; align-items: center; gap: 0.7rem; padding: 0.56rem 0.875rem; border-bottom: 1px solid var(--c-line); color: var(--c-body); text-decoration: none; outline-offset: -2px; }
-  .list a:last-child { border-bottom: 0; }
-  .list a:hover, .list a:focus-visible, table.apps tbody tr:hover > * { background: var(--c-acc-bg); }
-  .list a .t { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 0.5rem; }
-  .list a b { font: 500 0.875rem var(--f-ui); color: var(--c-hl); white-space: nowrap; }
-  .list a small { overflow: hidden; font-size: 0.78rem; color: var(--c-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .li { overflow: hidden; border-bottom: 1px solid var(--c-line); }
+  .li:last-child { border-bottom: 0; }
+  /* a row's other links, under its name - as the apps table has them under an environment */
+  .li-links { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin-top: -0.45rem; padding: 0 0.875rem 0.5rem 3.575rem; font: 400 0.78rem var(--f-ui); }
+  .li-links a { color: var(--c-dim); text-decoration: none; }
+  .li-links a:hover { color: var(--c-acc); text-decoration: underline; }
+  .list .row { display: flex; align-items: center; gap: 0.7rem; padding: 0.56rem 0.875rem; color: var(--c-body); text-decoration: none; outline-offset: -2px; }
+  .li:hover, .list .row:focus-visible, table.apps tbody tr:hover > * { background: var(--c-acc-bg); }
+  .list .row .t { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 0.5rem; }
+  .list .row b { font: 500 0.875rem var(--f-ui); color: var(--c-hl); white-space: nowrap; }
+  .list .row small { overflow: hidden; font-size: 0.78rem; color: var(--c-dim); white-space: nowrap; text-overflow: ellipsis; }
 }
 
 /* the search palette (round 2 of the mockups): a dialog near the top, the input, results by kind, the keys */
@@ -287,8 +292,9 @@
   table.apps tbody tr:focus, table.apps tbody tr:focus-within { background: var(--c-acc-bg); }
   table.apps tbody tr:focus > *, table.apps tbody tr:focus-within > * { background: none; box-shadow: none; }
   .groups { columns: 1; }
-  .list a { min-height: 2.875rem; }
-  .list a small { display: none; }
+  .list .row { min-height: 2.875rem; }
+  .list .row small { display: none; }
+  .li-links a { display: flex; align-items: center; min-height: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

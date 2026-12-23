@@ -93,7 +93,7 @@ export function renderRecent(): void {
     const [name, ...rest] = (src.dataset.label ?? rid).split(" · ");
     a.dataset.label = src.dataset.label ?? rid;
     // the entry's icon, copied from its row on the page
-    const icons = src.closest("[data-row]")?.querySelectorAll(":scope .ico, :scope .glyph");
+    const icons = src.closest("[data-row], .li")?.querySelectorAll(":scope .ico, :scope .glyph");
     icons?.forEach((ic, i) => {
       if (i < 2 && !ic.closest(".recent")) {
         a.append(ic.cloneNode(true));

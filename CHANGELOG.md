@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- an entry in a list shows its `links` under its name; before, only the search found them
 - a line at the top of the dashboard that says whether everything is up, or names what is down and links to it
 - a button beside the name puts the side menu away; the browser remembers. The menu marks the section you are reading
 
