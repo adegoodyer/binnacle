@@ -7,7 +7,7 @@ type Settings = {
   theme?: "light" | "dark"; // absent = follow the system
   size?: "s" | "l" | "xl"; // absent = default
   font?: "serif" | "hyperlegible"; // absent = sans
-  links?: "new"; // absent = the same tab
+  links?: "same"; // absent = a new tab
 };
 
 const KEY = "binnacle.settings";
@@ -23,7 +23,14 @@ const ATTRS: Record<keyof Settings, string> = {
 function load(): Settings {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return v && typeof v === "object" ? (v as Settings) : {};
+    if (!v || typeof v !== "object") {
+      return {};
+    }
+    // "new" was the choice when the same tab was the default - a new tab is the default now, so it is dropped
+    if (v.links === "new") {
+      delete v.links;
+    }
+    return v as Settings;
   } catch {
     return {};
   }
@@ -87,11 +94,16 @@ function onClick(e: MouseEvent): void {
     apply(s);
     return;
   }
-  // links to other sites open in a new tab when that's the setting; a modified click keeps the browser's own meaning
+  // links to other sites open in a new tab unless Settings says this tab. The link gets a target just before the
+  // browser follows it, so the browser opens the tab itself; a modified click keeps the browser's own meaning
   const a = target?.closest<HTMLAnchorElement>("a[href]");
-  if (a && load().links === "new" && a.origin !== window.location.origin && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-    e.preventDefault();
-    window.open(a.href, "_blank", "noopener");
+  if (a && a.origin !== window.location.origin && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+    if (load().links === "same") {
+      a.removeAttribute("target");
+    } else {
+      a.target = "_blank";
+      a.rel = "noopener";
+    }
   }
 }
 

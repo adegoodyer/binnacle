@@ -290,7 +290,7 @@ func TestSettingsPage(t *testing.T) {
 	body := get(t, s, "/settings").Body.String()
 	for _, want := range []string{
 		`data-setting="theme" data-value="dark"`, `data-setting="size" data-value="xl"`,
-		`data-setting="font" data-value="hyperlegible"`, `data-setting="links" data-value="new"`,
+		`data-setting="font" data-value="hyperlegible"`, `data-setting="links" data-value="same"`,
 		`data-action="reset"`, "v0.0.0-test", "1a2b3c4d",
 	} {
 		if !strings.Contains(body, want) {

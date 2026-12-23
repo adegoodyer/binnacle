@@ -7,7 +7,7 @@
 - `binnacle icons`: lists the built-in icons' names
 - `/licences`: the fonts and icons binnacle includes and their licences, linked from Settings and the footer
 - the look: neutral surfaces, one accent colour, the footer at the bottom of the window, self-hosted fonts, built with Tailwind and esbuild by `cmd/build` into fingerprinted files that browsers keep for a year
-- Settings: theme (system, light or dark), text size, font (sans, serif or hyperlegible) and whether links to other sites open in a new tab - kept in the browser, applied before the page first paints
+- Settings: theme (system, light or dark), text size, font (sans, serif or hyperlegible) and whether links to other sites open in a new tab (the default) or this one - kept in the browser, applied before the page first paints
 - `examples/`: a made-up homelab to try binnacle with and copy - a commented config with an include, cheat sheets for the notes feature, Docker Compose and Kubernetes (with git-sync); the tests load it too
 - `BINNACLE_CONFIG`: `binnacle serve` needs a config that loads, then reloads it whenever it changes - a change that doesn't load keeps the last good config, with a banner on the page and `binnacle_config_valid` at 0
 - `binnacle check`: checks a config and the files it includes against the JSON Schema (`schema/binnacle.schema.json`) and the rules a schema can't express, and prints every problem with its file and line
