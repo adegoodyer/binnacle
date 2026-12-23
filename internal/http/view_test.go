@@ -57,6 +57,11 @@ func TestDashView(t *testing.T) {
 	if ledger.Key != "led" || len(ledger.Cells) != 3 {
 		t.Fatalf("ledger: %+v", ledger)
 	}
+	d2 := loadGood(t)
+	d2.Groups[1].Entries[1].Keys = []string{"Ledger"}
+	if k := newDashView(d2, nil, "", "").Groups[1].Apps[0].Key; k != "" {
+		t.Errorf("a key that is the name itself isn't shown again: %q", k)
+	}
 	prod := ledger.Cells[2]
 	if prod.URL != "https://ledger.example.com" || prod.Dot == nil || prod.Dot.State != StateChecking {
 		t.Errorf("prod is the override, checked through ledger's check: and not checked yet: %+v", prod)

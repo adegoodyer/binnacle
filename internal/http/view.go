@@ -127,7 +127,8 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 				continue
 			}
 			row := appRow{ID: e.ID, Name: e.Name, Description: e.Description, Image: e.Image, Links: e.Links}
-			if len(e.Keys) > 0 {
+			// the key beside the name, unless it is the name itself
+			if len(e.Keys) > 0 && !strings.EqualFold(e.Keys[0], e.Name) {
 				row.Key = e.Keys[0]
 			}
 			for _, env := range e.Envs {

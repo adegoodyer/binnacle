@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- an app's key is shown beside its name only when it differs from the name
+- on a phone, an environment's "down" goes under its link instead of running into the next column
+
 ### Added
 - `binnacle import homer <config.yml>`: writes the same dashboard as a binnacle config - groups, items as entries, the top links as a "Links" group, each item's tag as a tag and its keywords as keywords, its subtitle as the description and a dashboard-icons logo as the built-in icon - listing on stderr everything it leaves out, and always passing `binnacle check`
 - `keywords:` on an entry: words the palette finds it by, never shown on the page

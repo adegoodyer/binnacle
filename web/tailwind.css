@@ -176,7 +176,8 @@
   .more a { display: block; font: 400 0.78rem var(--f-ui); line-height: 1.75; }
 
   .groups { columns: 3 17.5rem; column-gap: 1.25rem; }
-  .groups .sec { break-inside: avoid; margin-bottom: 1.6rem; }
+  /* padding, not margin: a margin at the end of a column is dropped, which left the next section against the lists */
+  .groups .sec { break-inside: avoid; margin-bottom: 0; padding-bottom: 1.6rem; }
   .list a { display: flex; align-items: center; gap: 0.7rem; padding: 0.56rem 0.875rem; border-bottom: 1px solid var(--c-line); color: var(--c-body); text-decoration: none; outline-offset: -2px; }
   .list a:last-child { border-bottom: 0; }
   .list a:hover, .list a:focus-visible { background: var(--c-acc-bg); }
@@ -241,7 +242,9 @@
   table.apps tbody th.app-cell { grid-column: 1 / -1; padding-bottom: 0.25rem; }
   table.apps td.env::before { content: attr(data-env); display: block; margin-top: 0.25rem; font: 500 0.66rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
   table.apps td.env.empty-env { display: none; }
-  .env .main { min-height: 2.75rem; }
+  .env .main { min-height: 2.75rem; flex-wrap: wrap; column-gap: 0.44rem; row-gap: 0; }
+  /* four environments share the width, so "down" goes under "Open" rather than into the next column */
+  .env .main .down-label { flex-basis: 100%; margin-top: -0.6rem; padding-left: 0.94rem; }
   .env .sub { flex-direction: column; margin-top: 0; }
   .env .sub a, .env .sub .down-label { display: flex; align-items: center; min-height: 2.75rem; }
   table.apps td.more { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0 0.875rem; }
