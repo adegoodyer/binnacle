@@ -7,6 +7,10 @@
 - on a phone, an environment's "down" goes under its link instead of running into the next column
 
 ### Added
+- binnacle installs as an app and opens without a connection: a service worker keeps the pages you've read lately and shows the kept copy when there is no network, the server answers with an error or nothing comes in 3 seconds. It never keeps a sign-in page, a search or a status. An "Offline" mark shows in the top bar, and the statuses are fetched again when the connection is back
+- `BINNACLE_SW_OFF`: serves a service worker that removes itself and everything it kept, should one misbehave
+- pages of their own for not found, server errors and offline, and `/privacy`, which says what is kept and where; `privacy:` in the config adds your deployment's own paragraphs
+- Settings > About names the config's files
 - `binnacle import homer <config.yml>`: writes the same dashboard as a binnacle config - groups, items as entries, the top links as a "Links" group, each item's tag as a tag and its keywords as keywords, its subtitle as the description and a dashboard-icons logo as the built-in icon - listing on stderr everything it leaves out, and always passing `binnacle check`
 - `keywords:` on an entry: words the palette finds it by, never shown on the page
 - the search palette: Ctrl+K, or `/` outside a text field, opens it on any page, as does the search field in the top bar. Results update as you type and are grouped by kind; Enter opens the selected one where Settings says links open and Ctrl+Enter in a new tab; `@` narrows to links; an empty query lists the links you opened last. A query whose first word is an entry's key offers that site's own search - Tab, or choose the row - and with `search.web` set the web search is offered too, and is what Enter opens when nothing matched

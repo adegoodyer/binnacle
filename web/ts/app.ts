@@ -1,4 +1,5 @@
 import { clearUsage, onKey, recordUse, renderRecent, startPolling } from "./dashboard";
+import { initOffline } from "./offline";
 import { initPalette } from "./palette";
 import { ATTRS, load, save, type Settings } from "./settings";
 
@@ -16,6 +17,11 @@ function apply(s: Settings): void {
       root.removeAttribute(ATTRS[key]);
     }
   }
+  // the browser's and phone's own bars take the theme's colour: a chosen theme sets both, the system's its own
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    const forDark = s.theme ? s.theme === "dark" : m.media.includes("dark");
+    m.content = forDark ? "#15191d" : "#ffffff";
+  });
   // the controls show what is chosen; "" is the default
   document.querySelectorAll<HTMLButtonElement>("button[data-setting]").forEach((b) => {
     const key = b.dataset.setting as keyof Settings;
@@ -89,6 +95,7 @@ document.addEventListener("keydown", onKey);
 renderRecent();
 startPolling();
 initPalette();
+initOffline();
 // coming back to the tab (links open in a new one) shows what was just opened
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {

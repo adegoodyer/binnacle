@@ -138,6 +138,8 @@ export function startPolling(): void {
       fetchNow();
     }
   });
+  // the connection is back: the kept page's statuses are old
+  window.addEventListener("online", fetchNow);
 }
 
 function typing(t: EventTarget | null): boolean {

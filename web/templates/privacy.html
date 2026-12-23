@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="max-w-prose">
+<h1 class="text-2xl font-semibold">Privacy</h1>
+<p class="mt-3">binnacle has no accounts of its own, sets no cookies and counts nothing: no analytics and no tracking.</p>
+
+<h2 class="mt-8 text-[1rem] font-semibold">Kept in this browser</h2>
+<ul class="mt-2 list-disc pl-5">
+  <li class="mt-1">your display settings: theme, text size, font and where links open</li>
+  <li class="mt-1">what you open from the dashboard and the search, with how often and when. It fills the recently used row and ranks search results, and <a href="/settings">Settings</a> clears it</li>
+  <li class="mt-1">the app itself: the pages you've read lately and the files they need, so it opens without a connection. Clearing the site's data in your browser removes all of it</li>
+</ul>
+
+<h2 class="mt-8 text-[1rem] font-semibold">On the server</h2>
+<p class="mt-2">The server logs each request's route, status and duration, and never what you search for. A search is answered from the dashboard's own links; the query goes nowhere else. When the dashboard has a web search and you choose it, your browser opens that site with your query.</p>
+<p class="mt-2">The status dots come from the server, which asks each checked link for an answer with no cookies or sign-in of yours.</p>
+{{range .Dash.Privacy}}<p class="mt-2">{{.}}</p>
+{{end}}
+</div>
+{{end}}

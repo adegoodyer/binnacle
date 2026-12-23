@@ -57,8 +57,10 @@
 <dl class="panel mt-3 grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-3.5 text-[0.88rem]">
   <dt class="text-dim">Release</dt><dd class="font-mono">{{.Version.Release}}</dd>
   <dt class="text-dim">Commit</dt><dd class="font-mono">{{.Version.Commit}}</dd>
-  <dt class="text-dim">Config loaded</dt><dd class="font-mono">{{.LoadedAt}} - {{.Groups}} group(s), {{.Entries}} entries, {{.Files}} file(s)</dd>
+  <dt class="text-dim">Config loaded</dt><dd class="font-mono">{{.LoadedAt}} - {{.Groups}} group(s), {{.Entries}} entries</dd>
+  <dt class="text-dim">Config files</dt><dd class="font-mono">{{range $i, $f := .FileNames}}{{if $i}}, {{end}}{{$f}}{{end}}</dd>
   <dt class="text-dim">Source</dt><dd><a href="https://github.com/adegoodyer/binnacle">github.com/adegoodyer/binnacle</a></dd>
+  <dt class="text-dim">Privacy</dt><dd><a href="/privacy">what binnacle keeps, and where</a></dd>
   <dt class="text-dim">Licences</dt><dd><a href="/licences">the fonts and icons binnacle includes</a></dd>
 </dl>
 {{end}}

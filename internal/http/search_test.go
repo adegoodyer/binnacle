@@ -53,8 +53,8 @@ func TestSearchEndpoint(t *testing.T) {
 			t.Errorf("%s %.30s: %d %+v", tc.ct, tc.body, w.Code, res)
 		}
 	}
-	if w := get(t, s, "/search"); w.Code != http.StatusMethodNotAllowed {
-		t.Errorf("GET /search: %d", w.Code)
+	if w := get(t, s, "/search"); w.Code != http.StatusNotFound {
+		t.Errorf("GET /search is no page: %d", w.Code)
 	}
 	if !strings.Contains(get(t, s, "/metrics").Body.String(), "binnacle_search_duration_seconds_count") {
 		t.Error("no binnacle_search_duration_seconds")

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} - {{.Site}}</title>
 <script>(function(){try{var s=JSON.parse(localStorage.getItem("binnacle.settings")||"{}"),d=document.documentElement,m={theme:"data-theme",size:"data-text-size",font:"data-font",links:"data-links"};for(var k in m)if(typeof s[k]==="string")d.setAttribute(m[k],s[k])}catch(e){}})();</script>
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/static/app/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/app/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/app/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"selfRequestsOnly":true}'>
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
@@ -18,6 +24,7 @@
       {{.Site}}
     </a>
     <button class="search-field" type="button" data-action="palette" aria-keyshortcuts="Control+K /"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search links</span><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></button>
+    <span id="offline-mark" class="offline-mark" role="status" hidden>Offline</span>
     <nav class="ml-auto flex items-center gap-1">
       <button class="icon-btn search-icon" type="button" data-action="palette" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[1.1rem]" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch between light and dark">
@@ -36,7 +43,7 @@
 <footer class="border-t border-line">
   <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-1 px-4 py-3.5 font-mono text-[0.75rem] text-dim sm:flex-row sm:px-7">
     <span>binnacle · {{.Version.Release}} · {{.Version.Commit}} · config loaded {{.LoadedAt}}</span>
-    <span>{{if .Footer}}{{.Footer}} · {{end}}<a class="text-dim" href="/licences">licences</a></span>
+    <span>{{if .Footer}}{{.Footer}} · {{end}}<a class="text-dim" href="/privacy">privacy</a> · <a class="text-dim" href="/licences">licences</a></span>
   </div>
 </footer>
 {{/* the search palette (web/ts/palette.ts): Ctrl+K or / opens it on any page */}}

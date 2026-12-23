@@ -18,6 +18,7 @@ import (
 type Dashboard struct {
 	Title     string
 	Footer    string
+	Privacy   []string // the deployment's paragraphs for /privacy
 	EnvSets   map[string][]string
 	Check     CheckSettings
 	WebSearch string // a URL with {q}; empty = web search off

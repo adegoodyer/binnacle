@@ -8,6 +8,11 @@
   "properties": {
     "title": { "type": "string", "description": "The page title.", "minLength": 1 },
     "footer": { "type": "string", "description": "A line in the footer, before the build." },
+    "privacy": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What /privacy adds about this deployment, after binnacle's own notes - such as how long request logs are kept. Paragraphs are separated by a blank line."
+    },
     "icons_dir": {
       "type": "string",
       "minLength": 1,

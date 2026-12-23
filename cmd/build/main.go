@@ -1,7 +1,7 @@
 // Command build turns web/ into the assets the binary embeds, with no Node:
 //
 //   - the CSS from web/tailwind.css, through the Tailwind standalone CLI (downloaded once, checked against its sha256)
-//   - the JavaScript from web/ts/app.ts, through esbuild's Go API
+//   - the JavaScript from web/ts/app.ts, and the service worker from web/ts/sw.ts, through esbuild's Go API
 //
 // Each is written as web/static/dist/<name>.<hash>.<ext>, and web/static/dist/manifest.json maps the name to it
 // ("app.css": "app.3f9a1c2b4d.css") for the templates' {{ asset "app.css" }}. A new build is a new file name, so
@@ -79,7 +79,12 @@ func run() error {
 	if gz := gzipSize(js); gz > jsBudgetGzip {
 		return fmt.Errorf("app.js is %d bytes gzipped - over the %d byte budget", gz, jsBudgetGzip)
 	}
-	return writeDist(map[string][]byte{"app.css": css, "app.js": js})
+	// the service worker: the server serves it as /sw.js with the build's constants first
+	sw, err := buildJS("web/ts/sw.ts")
+	if err != nil {
+		return err
+	}
+	return writeDist(map[string][]byte{"app.css": css, "app.js": js, "sw.js": sw})
 }
 
 // tailwind returns the CLI's path: $TAILWIND, or .bin/tailwindcss-<platform>-<version>, downloaded and checked on

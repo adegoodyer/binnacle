@@ -24,9 +24,9 @@ internal/
 web/
   templates/         the pages (html/template): layout.html, then one file per page
   tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
-  ts/                the page script (TypeScript, bundled by esbuild)
+  ts/                the page script and sw.ts, the service worker (TypeScript, bundled by esbuild)
   icons.txt          the built-in icons' names
-  static/            fonts, icons/ and vendor/ (committed) and dist/ - the built CSS and JavaScript (git-ignored), all embedded
+  static/            fonts, app/ (binnacle's own icon), icons/ and vendor/ (committed) and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image

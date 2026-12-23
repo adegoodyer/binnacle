@@ -51,3 +51,20 @@ func TestLoadListen(t *testing.T) {
 		}
 	}
 }
+
+// BINNACLE_SW_OFF is the service worker's off switch: off only when it says so, and a typo stops the start
+func TestServiceWorkerOff(t *testing.T) {
+	for v, want := range map[string]bool{"": false, "false": false, "true": true, "1": true} {
+		c, err := Load(func(k string) string {
+			return map[string]string{"BINNACLE_CONFIG": "x.yaml", "BINNACLE_SW_OFF": v}[k]
+		})
+		if err != nil || c.ServiceWorkerOff != want {
+			t.Errorf("%q: %v %v", v, c.ServiceWorkerOff, err)
+		}
+	}
+	if _, err := Load(func(k string) string {
+		return map[string]string{"BINNACLE_CONFIG": "x.yaml", "BINNACLE_SW_OFF": "yess"}[k]
+	}); err == nil {
+		t.Error("a typo should stop the start")
+	}
+}

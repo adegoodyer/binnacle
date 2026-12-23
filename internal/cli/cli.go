@@ -217,7 +217,7 @@ func serveCmd(v version.Info) *cobra.Command {
 }
 
 func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker) error {
-	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks})
+	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, ServiceWorkerOff: cfg.ServiceWorkerOff})
 	if err != nil {
 		return err
 	}

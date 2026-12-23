@@ -61,6 +61,7 @@ type rawFile struct {
 	Title    string              `yaml:"title"`
 	Footer   string              `yaml:"footer"`
 	IconsDir string              `yaml:"icons_dir"`
+	Privacy  string              `yaml:"privacy"`
 	Envs     map[string][]string `yaml:"envs"`
 	Check    struct {
 		Hosts    []string `yaml:"hosts"`
@@ -151,6 +152,7 @@ func (l *loader) load(path string) *Dashboard {
 	d := &Dashboard{
 		Title:     raw.Title,
 		Footer:    raw.Footer,
+		Privacy:   paragraphs(raw.Privacy),
 		EnvSets:   raw.Envs,
 		WebSearch: raw.Search.Web,
 		Refs:      raw.Sources.Refs,
@@ -456,6 +458,17 @@ func (l *loader) settings(d *Dashboard, path string, doc *yaml.Node, raw *rawFil
 			l.template(path, line, "sources.refs."+r.Name+".edit", r.Edit, "path", true)
 		}
 	}
+}
+
+// paragraphs splits text on blank lines, joining each paragraph's lines with spaces.
+func paragraphs(text string) []string {
+	var out []string
+	for _, p := range regexp.MustCompile(`\n\s*\n`).Split(strings.TrimSpace(text), -1) {
+		if p = strings.Join(strings.Fields(p), " "); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // icons opens the built-in icons and icons_dir, which is relative to the config file. A folder that can't be read is

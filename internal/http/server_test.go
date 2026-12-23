@@ -243,7 +243,8 @@ func testWeb(t *testing.T) fs.FS {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m["static/dist/manifest.json"] = &fstest.MapFile{Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js"}`)}
+	m["static/dist/manifest.json"] = &fstest.MapFile{Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js", "sw.js": "sw.test.js"}`)}
+	m["static/dist/sw.test.js"] = &fstest.MapFile{Data: []byte("/* the worker */")}
 	m["static/dist/app.test.css"] = &fstest.MapFile{Data: []byte("body{}")}
 	m["static/dist/app.test.js"] = &fstest.MapFile{Data: []byte("void 0")}
 	return m

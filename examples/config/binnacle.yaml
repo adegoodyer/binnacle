@@ -4,6 +4,10 @@
 title: Example Lab
 footer: "Example Lab · run with binnacle"
 
+# what /privacy adds about your deployment - a blank line starts a new paragraph
+privacy: |
+  Request logs are kept for 14 days.
+
 # your own icons, beside the built-in ones: an entry uses the file named like it (ledger.svg for ledger). The path
 # is relative to this file, so ../icons is examples/icons here and /etc/icons in the containers, mounted on its own
 # because a Kubernetes ConfigMap can't hold a folder. A new file there shows after the next config change

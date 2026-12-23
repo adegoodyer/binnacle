@@ -35,7 +35,9 @@ type Options struct {
 	Log     *slog.Logger
 	Config  Source
 	Status  Statuses // the status checks' results - every checked link shows as checking when nil
-	Web     fs.FS    // templates and static files - web.FS when nil
+	// ServiceWorkerOff serves the worker that removes itself, in place of the real one (BINNACLE_SW_OFF)
+	ServiceWorkerOff bool
+	Web              fs.FS // templates and static files - web.FS when nil
 }
 
 // Source is the dashboard being served and what happened to its config - *live.Config.
@@ -57,6 +59,8 @@ type Server struct {
 	duration       *prometheus.HistogramVec
 	searchDuration prometheus.Histogram
 	searchIdx      searchIndex
+	assets         *assets
+	page500        []byte // the 500 page, rendered once at start-up
 }
 
 // New parses the embedded templates, computes the CSP from their inline scripts and builds the routes. It fails
@@ -85,7 +89,7 @@ func New(o Options) (*Server, error) {
 		return nil, err
 	}
 
-	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes)}
+	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes), assets: a}
 	reg := s.metrics()
 
 	mux := http.NewServeMux()
@@ -93,6 +97,11 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /settings", s.settings)
 	mux.HandleFunc("GET /licences", s.licences)
 	mux.HandleFunc("GET /status", s.statusPart)
+	mux.HandleFunc("GET /privacy", s.privacy)
+	mux.HandleFunc("GET /offline", s.offline)
+	mux.HandleFunc("GET /sw.js", s.serviceWorker)
+	mux.HandleFunc("GET /manifest.webmanifest", s.webManifest)
+	mux.HandleFunc("GET /", s.notFound) // GET only, so a wrong method on a real path is still a 405
 	mux.HandleFunc("POST /search", s.search)
 	mux.HandleFunc("GET "+icons.LocalPath+"{file}", s.localIcon)
 	mux.Handle("GET /static/", staticFiles(static))
@@ -104,6 +113,14 @@ func New(o Options) (*Server, error) {
 	mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 
 	s.handler = s.observe(s.headers(mux))
+	// the 500 page, rendered now: a page that fails later must not need the templates to say so
+	p500 := s.page("Something went wrong")
+	p500.Code, p500.Message = http.StatusInternalServerError, "binnacle couldn't show this page. Try again in a moment; if it keeps happening, its logs say why."
+	if b, err := s.execute("error", p500); err == nil {
+		s.page500 = b
+	} else {
+		return nil, err
+	}
 	return s, nil
 }
 
@@ -138,18 +155,21 @@ func (s *Server) metrics() *prometheus.Registry {
 }
 
 type page struct {
-	Title    string // the browser tab's title
-	Site     string // the dashboard's title
-	Footer   string
-	Version  version.Info
-	LoadedAt string // when the config being shown was loaded
-	Banner   *banner
-	Groups   int
-	Entries  int
-	Files    int
-	Dash     *dashboard.Dashboard
-	View     *dashView // the dashboard page's groups, sidebar and filter
-	Icons    int       // how many built-in icons there are, for /licences
+	Title     string // the browser tab's title
+	Site      string // the dashboard's title
+	Footer    string
+	Version   version.Info
+	LoadedAt  string // when the config being shown was loaded
+	Banner    *banner
+	Groups    int
+	Entries   int
+	Files     int
+	Dash      *dashboard.Dashboard
+	Code      int       // an error page's status
+	Message   string    // an error page's explanation
+	FileNames []string  // the config's files, by name only - Settings > about
+	View      *dashView // the dashboard page's groups, sidebar and filter
+	Icons     int       // how many built-in icons there are, for /licences
 }
 
 // banner says the latest config didn't load and the page shows the last good one.
@@ -163,6 +183,9 @@ func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
 	p := page{Title: title, Site: d.Title, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
 		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d}
+	for _, f := range d.Files {
+		p.FileNames = append(p.FileNames, filepath.Base(f)) // the name, not where the server keeps it
+	}
 	if len(st.Problems) > 0 {
 		// the file's name, not its path - the page shouldn't show where the server keeps its config
 		pr := st.Problems[0]
@@ -274,21 +297,33 @@ func parsePages(fsys fs.FS, funcs template.FuncMap) (map[string]*template.Templa
 
 // render executes into a buffer first, so a template error is a clean 500 rather than half a page.
 func (s *Server) render(w http.ResponseWriter, name string, p page) {
-	var b bytes.Buffer
-	t, ok := s.pages[name]
-	if !ok {
-		s.opts.Log.Error("render", "error", "no page "+name)
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
-		return
-	}
-	if err := t.ExecuteTemplate(&b, "layout", p); err != nil {
+	s.renderStatus(w, name, p, http.StatusOK)
+}
+
+// renderStatus renders a page with a status code; a page that fails to render is the 500 page instead.
+func (s *Server) renderStatus(w http.ResponseWriter, name string, p page, code int) {
+	b, err := s.execute(name, p)
+	if err != nil {
 		s.opts.Log.Error("render", "error", err.Error())
-		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		s.serverError(w)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(b.Bytes())
+	w.WriteHeader(code)
+	_, _ = w.Write(b)
+}
+
+func (s *Server) execute(name string, p page) ([]byte, error) {
+	t, ok := s.pages[name]
+	if !ok {
+		return nil, errors.New("no page " + name)
+	}
+	var b bytes.Buffer
+	if err := t.ExecuteTemplate(&b, "layout", p); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
 }
 
 // healthz: the process is up. No dependencies - a liveness probe must not fail because something else did.

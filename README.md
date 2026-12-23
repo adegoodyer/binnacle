@@ -114,6 +114,11 @@ Press Ctrl+K, or `/` anywhere outside a text field, to open the search palette. 
 
 Results you open often, and recently, rank higher. That history stays in your browser, and Settings can clear it. An entry with `keys:` and `search:` can search its own site: type its key, a space and what to look for, then press Tab or choose the "Search … for" row. With `search.web` set, the web search is offered too, and Enter opens it when nothing on the dashboard matches.
 
+### Installing It as an App
+On a phone or in Chrome or Edge, use the browser's "Install" or "Add to Home screen". It needs HTTPS (or localhost), because browsers allow the service worker that makes it work offline only there. With no connection the app opens the dashboard as you last saw it and says it's offline; the search and the statuses need the server. A page is always asked for from the server first, so a new release is never held back.
+
+Behind a login proxy this works too: a sign-in page is never kept.
+
 ### Status Checks
 binnacle checks entries itself and shows each as a dot: green for up, red with the word "down" beside it, and a hollow grey dot while it waits for the first answer. An entry is checked when its link's host matches one of `check.hosts` (globs such as `*.home.internal`), or when it has an explicit `check:` URL; `check: false` turns it off, and anything else has no dot.
 
@@ -132,6 +137,7 @@ Settings are environment variables. binnacle refuses to start, and names the var
 | `BINNACLE_CONFIG` | (required) | the dashboard's YAML file. binnacle won't start if it doesn't load; after that it reloads the file and its includes whenever they change, and keeps the last good version (with a banner saying why) when a change doesn't load. It watches the files' folders, so a Kubernetes ConfigMap mounted as a folder updates it without a restart - don't mount it with `subPath`, which never updates |
 | `BINNACLE_LISTEN` | `:8080` | the address to serve on, as `host:port` or `:port` |
 | `BINNACLE_VERSION_FILE` | (none) | a JSON file, `{"release": "...", "commit": "..."}`, whose values replace the built-in ones - for a deploy tool that records what it deployed. binnacle refuses to start if it is set but can't be read |
+| `BINNACLE_SW_OFF` | `false` | `true` replaces the service worker with one that removes itself and everything it kept, on each device's next visit - for repairing a worker that misbehaves |
 
 | Endpoint   | Answers                                                                        |
 | ---------- | ------------------------------------------------------------------------------ |
