@@ -2,10 +2,8 @@
 # binnacle has no login of its own - keep the port on localhost, or put an authenticating proxy in front.
 services:
   binnacle:
-    # until v0.1 is published this builds from the checkout; after that, delete build and pull_policy to pull the image
-    image: ghcr.io/adegoodyer/binnacle:latest
-    build: ..
-    pull_policy: build
+    # 0.1 follows the fixes to 0.1. To run your checkout instead, add "build: .." and "pull_policy: build"
+    image: ghcr.io/adegoodyer/binnacle:0.1
     environment:
       BINNACLE_CONFIG: /etc/binnacle/binnacle.yaml
     volumes:

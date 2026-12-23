@@ -20,7 +20,7 @@ From the repository's root:
 docker compose -f examples/compose.yaml up
 ```
 
-Then open http://localhost:8080. Until v0.1 is published the Compose file builds the image from the checkout, which takes a minute the first time. Edit `examples/config/binnacle.yaml` while it runs and the page reloads the config within a second; a mistake shows a banner naming the problem and keeps the last good config.
+Then open http://localhost:8080. Its links show as down, because the addresses are invented. Edit `examples/config/binnacle.yaml` while it runs and the page reloads the config within a second; a mistake shows a banner naming the problem and keeps the last good config.
 
 ## Kubernetes
 From the repository's root:

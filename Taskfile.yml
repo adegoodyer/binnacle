@@ -51,6 +51,13 @@ tasks:
     cmds:
       - mise exec -- gitleaks git --redact --no-banner .
 
+  screenshots:
+    desc: Take the README's screenshots of the example lab again, light and dark (needs Docker)
+    deps: [assets]
+    cmds:
+      - CGO_ENABLED=0 GOOS=linux go build -o .bin/binnacle-screenshots ./cmd/binnacle
+      - docker run --rm -v "$PWD:/src" -w /tmp mcr.microsoft.com/playwright:v1.66.1-noble sh -c 'npm install --silent --no-audit --no-fund playwright@1.66.1 && cp /src/scripts/screenshots.mjs . && node screenshots.mjs && chown '"$(id -u):$(id -g)"' /src/docs/images/*.png'
+
   release:snapshot:
     desc: Build the release archives and packages into dist/ without publishing
     cmds:

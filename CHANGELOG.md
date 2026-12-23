@@ -2,9 +2,8 @@
 
 ## [Unreleased]
 
-### Changed
-- an app's key is shown beside its name only when it differs from the name
-- on a phone, an environment's "down" goes under its link instead of running into the next column
+## [0.1.0] - 2026-12-23
+The first release: the dashboard, its status checks and its search.
 
 ### Added
 - binnacle installs as an app and opens without a connection: a service worker keeps the pages you've read lately and shows the kept copy when there is no network, the server answers with an error or nothing comes in 3 seconds. It never keeps a sign-in page, a search or a status. An "Offline" mark shows in the top bar, and the statuses are fetched again when the connection is back

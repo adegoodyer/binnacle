@@ -30,7 +30,7 @@ web/
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image
-scripts/             the docs check
+scripts/             the docs check, and the README's screenshots
 tools/               go.mod of its own that pins govulncheck
 .goreleaser.yaml     the release: tarballs, Linux packages with the bn symlink, checksums
 .github/workflows/   CI, Vulnerabilities (daily), Release and Image (on a v* tag)
@@ -65,8 +65,6 @@ task run       # serve this checkout on http://localhost:8080 with the example l
 - test data and examples are made up - `example.internal`, `example.com`, invented app names. Never commit a real hostname, token or config
 
 ## Releasing
-Releases start with v0.1.
-
 1. rename `[Unreleased]` in the changelog to the version, such as `## [0.1.0] - 2027-01-31`, then start a new `[Unreleased]` above it
 2. merge, then tag `v0.1.0` and push the tag. Two workflows run:
    - **Release** runs `task check`, then GoReleaser: tarballs for Linux and macOS (amd64, arm64), `.deb`, `.rpm` and `.apk` packages that also install `bn` as a symlink, and `checksums.txt`, with that changelog section as the notes. The checksums are attested, so the downloads can be checked
@@ -74,6 +72,9 @@ Releases start with v0.1.
 3. check a download: `gh attestation verify <file> -R adegoodyer/binnacle`; check the image: `gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.1.0 -R adegoodyer/binnacle`
 
 `task release:snapshot` builds the same files into `dist/` without publishing anything, and CI runs it on every push, so a broken release config shows before a tag does. A pull request or a push to `master` builds the image too, without pushing it.
+
+## The README's Screenshots
+`task screenshots` takes them again, in Docker, after a change to how the page looks. They show the example lab, with a stand-in server answering its status checks, so nothing real is ever in them. The docs check fails when the light or the dark one is missing.
 
 ## Changing the Built-in Icons
 The built-in icons are SVG files from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), committed in `web/static/icons` so a build never needs the network for them. To add or remove one, edit `web/icons.txt` (one name per line, as dashboard-icons names its files) and run:
