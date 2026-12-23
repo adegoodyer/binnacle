@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -32,7 +33,7 @@ func newServerWith(t *testing.T, config string) (*Server, *bytes.Buffer) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: log, Config: dash})
+	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: log, Config: dash, Web: testWeb(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +57,10 @@ func TestEndpoints(t *testing.T) {
 		{"/healthz", "ok", 200},
 		{"/readyz", "ok", 200},
 		{"/", "Example Lab", 200},
-		{"/static/app.css", "--page", 200},
+		{"/static/dist/app.test.css", "body{}", 200},
+		{"/settings", "Text size", 200},
+		{"/static/dist/manifest.json", "", 404},
+		{"/static/dist/", "", 404},
 		{"/robots.txt", "Disallow: /", 200},
 		{"/nope", "", 404},
 	} {
@@ -221,5 +225,76 @@ func TestBannerWhenTheConfigStopsLoading(t *testing.T) {
 	}
 	if m := get(t, s, "/metrics").Body.String(); !strings.Contains(m, "binnacle_config_valid 0") {
 		t.Error("binnacle_config_valid should be 0")
+	}
+}
+
+// testWeb is web.FS with a stand-in build, so the tests need neither cmd/build nor its Tailwind download
+func testWeb(t *testing.T) fs.FS {
+	t.Helper()
+	m := fstest.MapFS{}
+	err := fs.WalkDir(web.FS, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || strings.HasPrefix(p, "static/dist/") {
+			return err
+		}
+		b, err := fs.ReadFile(web.FS, p)
+		m[p] = &fstest.MapFile{Data: b}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m["static/dist/manifest.json"] = &fstest.MapFile{Data: []byte(`{"app.css": "app.test.css", "app.js": "app.test.js"}`)}
+	m["static/dist/app.test.css"] = &fstest.MapFile{Data: []byte("body{}")}
+	m["static/dist/app.test.js"] = &fstest.MapFile{Data: []byte("void 0")}
+	return m
+}
+
+// the fingerprinted build is cached for a year, fonts for a week, pages never without revalidating
+func TestCaching(t *testing.T) {
+	s, _ := newServer(t)
+	for path, want := range map[string]string{
+		"/static/dist/app.test.css":                  "public, max-age=31536000, immutable",
+		"/static/fonts/geist-latin-400-normal.woff2": "public, max-age=604800",
+		"/":         "no-cache",
+		"/settings": "no-cache",
+	} {
+		w := get(t, s, path)
+		if w.Code != 200 || w.Header().Get("Cache-Control") != want {
+			t.Errorf("%s: %d %q, want %q", path, w.Code, w.Header().Get("Cache-Control"), want)
+		}
+	}
+}
+
+// the page links the fingerprinted build, and a missing manifest stops the start with a clear message
+func TestAssets(t *testing.T) {
+	s, _ := newServer(t)
+	body := get(t, s, "/").Body.String()
+	for _, want := range []string{`href="/static/dist/app.test.css"`, `src="/static/dist/app.test.js"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	empty := fstest.MapFS{"templates/layout.html": &fstest.MapFile{Data: []byte(`{{define "layout"}}{{end}}`)}}
+	dash, err := live.Open("../dashboard/testdata/good/binnacle.yaml", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Config: dash, Web: empty}); err == nil || !strings.Contains(err.Error(), "task build") {
+		t.Fatalf("want a missing-build error, got %v", err)
+	}
+}
+
+// UAT 1.28 (the page's half): the Settings page has every control, each saying which value it sets
+func TestSettingsPage(t *testing.T) {
+	s, _ := newServer(t)
+	body := get(t, s, "/settings").Body.String()
+	for _, want := range []string{
+		`data-setting="theme" data-value="dark"`, `data-setting="size" data-value="xl"`,
+		`data-setting="font" data-value="hyperlegible"`, `data-setting="links" data-value="new"`,
+		`data-action="reset"`, "v0.0.0-test", "1a2b3c4d",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("settings lacks %s", want)
+		}
 	}
 }

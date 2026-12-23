@@ -2,6 +2,11 @@ version: 2
 
 project_name: binnacle
 
+# the CSS and JavaScript the binary embeds - the same command as task build
+before:
+  hooks:
+    - go run ./cmd/build
+
 builds:
   - main: ./cmd/binnacle
     binary: binnacle

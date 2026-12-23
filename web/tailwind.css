@@ -1,0 +1,99 @@
+/* binnacle's styles - Tailwind v4, built by cmd/build (task build) into static/dist/app.<hash>.css.
+   Calm and functional: neutral surfaces, one accent for links and focus, colour only where it means something
+   (green and red for status). The colours are variables redefined for the dark theme; <html> carries data-theme,
+   data-text-size, data-font and data-links, set before first paint by the inline script in the layout. */
+@import "tailwindcss";
+@source "./templates";
+@source "./ts";
+
+/* self-hosted fonts (SIL Open Font Licence - the licences are beside them) */
+@font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("/static/fonts/geist-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 500; font-display: swap; src: url("/static/fonts/geist-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 600; font-display: swap; src: url("/static/fonts/geist-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("/static/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("/static/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("/static/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("/static/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("/static/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Serif"; font-weight: 400; font-display: swap; src: url("/static/fonts/ibm-plex-serif-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Serif"; font-weight: 600; font-display: swap; src: url("/static/fonts/ibm-plex-serif-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: swap; src: url("/static/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: swap; src: url("/static/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
+
+/* the colours - light by default, dark when the system asks for it (unless set to light) or when set to dark */
+:root {
+  --c-page: #f6f7f8; --c-surface: #ffffff; --c-sunken: #f1f3f4; --c-raised: #ffffff;
+  --c-line: #e4e7ea; --c-line-firm: #d3d8dc;
+  --c-hl: #111a1f; --c-body: #3b474e; --c-dim: #66737b;
+  --c-acc: #0a7868; --c-acc-bg: rgb(10 120 104 / 0.08); --c-on-acc: #ffffff;
+  --c-ok: #16865f; --c-bad: #c81e1e; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
+  --f-ui: "Geist", system-ui, sans-serif;
+  --f-read: "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025;
+    --c-line: #232a30; --c-line-firm: #303840;
+    --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #87929c;
+    --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
+    --c-ok: #4ade80; --c-bad: #f87171; --c-bad-bg: rgb(248 113 113 / 0.09); --c-unknown: #5f6a74;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025;
+  --c-line: #232a30; --c-line-firm: #303840;
+  --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #87929c;
+  --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
+  --c-ok: #4ade80; --c-bad: #f87171; --c-bad-bg: rgb(248 113 113 / 0.09); --c-unknown: #5f6a74;
+  color-scheme: dark;
+}
+/* text size scales the whole page (every size is in rem); the font swaps the reading face */
+:root[data-text-size="s"] { font-size: 90%; }
+:root[data-text-size="l"] { font-size: 112.5%; }
+:root[data-text-size="xl"] { font-size: 125%; }
+:root[data-font="serif"] { --f-read: "IBM Plex Serif", Georgia, serif; }
+:root[data-font="hyperlegible"] { --f-read: "Atkinson Hyperlegible Next", system-ui, sans-serif; --f-ui: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+
+@theme {
+  --color-page: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-sunken: var(--c-sunken);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-line-firm: var(--c-line-firm);
+  --color-hl: var(--c-hl);
+  --color-body: var(--c-body);
+  --color-dim: var(--c-dim);
+  --color-acc: var(--c-acc);
+  --color-acc-bg: var(--c-acc-bg);
+  --color-on-acc: var(--c-on-acc);
+  --color-ok: var(--c-ok);
+  --color-bad: var(--c-bad);
+  --color-bad-bg: var(--c-bad-bg);
+  --color-unknown: var(--c-unknown);
+  --font-ui: var(--f-ui);
+  --font-read: var(--f-read);
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html { background: var(--c-page); -webkit-text-size-adjust: 100%; }
+  /* the footer sits at the bottom of the window on a short page, and after the content on a long one */
+  body { @apply min-h-screen flex flex-col bg-page text-body font-read antialiased; font-size: 0.906rem; line-height: 1.5; }
+  a { color: var(--c-acc); }
+  h1, h2, h3 { @apply font-ui text-hl; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+  code, kbd { @apply font-mono; }
+}
+
+@layer components {
+  .panel { @apply rounded-xl border border-line bg-surface; }
+  .kbd { @apply inline-block min-w-[1.6em] rounded-[5px] border border-b-2 border-line-firm bg-surface px-1.5 text-center font-mono text-[0.69rem] leading-relaxed text-dim; }
+  /* a segmented control: one button per choice, the chosen one raised (aria-pressed) */
+  .seg { @apply inline-flex flex-wrap gap-0.5 rounded-lg border border-line bg-sunken p-0.5; }
+  .seg button { @apply min-h-9 cursor-pointer rounded-md px-3 font-ui text-[0.8rem] font-medium text-dim; }
+  .seg button[aria-pressed="true"] { @apply bg-surface text-hl shadow-[0_0_0_1px_var(--c-line)]; }
+  .icon-btn { @apply inline-flex size-9 items-center justify-center rounded-lg text-dim hover:bg-sunken hover:text-hl; }
+}

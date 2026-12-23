@@ -1,0 +1,99 @@
+// binnacle's page script: the display settings and the theme toggle. The settings live in this browser only
+// (localStorage, "binnacle.settings") and only what differs from the default is stored, so a later default reaches
+// anyone who never chose. The inline script in the layout applies them before first paint; this keeps them in step
+// after that.
+
+type Settings = {
+  theme?: "light" | "dark"; // absent = follow the system
+  size?: "s" | "l" | "xl"; // absent = default
+  font?: "serif" | "hyperlegible"; // absent = sans
+  links?: "new"; // absent = the same tab
+};
+
+const KEY = "binnacle.settings";
+
+// each setting's attribute on <html> - the CSS reads them
+const ATTRS: Record<keyof Settings, string> = {
+  theme: "data-theme",
+  size: "data-text-size",
+  font: "data-font",
+  links: "data-links",
+};
+
+function load(): Settings {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return v && typeof v === "object" ? (v as Settings) : {};
+  } catch {
+    return {};
+  }
+}
+
+function save(s: Settings): void {
+  try {
+    if (Object.keys(s).length > 0) {
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } else {
+      localStorage.removeItem(KEY);
+    }
+  } catch {
+    // storage off or full: the choice still applies to this page
+  }
+}
+
+function apply(s: Settings): void {
+  const root = document.documentElement;
+  for (const key of Object.keys(ATTRS) as (keyof Settings)[]) {
+    const v = s[key];
+    if (v) {
+      root.setAttribute(ATTRS[key], v);
+    } else {
+      root.removeAttribute(ATTRS[key]);
+    }
+  }
+  // the controls show what is chosen; "" is the default
+  document.querySelectorAll<HTMLButtonElement>("button[data-setting]").forEach((b) => {
+    const key = b.dataset.setting as keyof Settings;
+    b.setAttribute("aria-pressed", String((s[key] ?? "") === (b.dataset.value ?? "")));
+  });
+}
+
+function dark(s: Settings): boolean {
+  return s.theme === "dark" || (!s.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+function onClick(e: MouseEvent): void {
+  const target = e.target as Element | null;
+  const control = target?.closest<HTMLElement>("[data-setting], [data-action]");
+  if (control) {
+    const s = load();
+    if (control.dataset.action === "reset") {
+      save({});
+      apply({});
+      return;
+    }
+    if (control.dataset.action === "theme-toggle") {
+      s.theme = dark(s) ? "light" : "dark";
+    } else if (control.dataset.setting) {
+      const key = control.dataset.setting as keyof Settings;
+      const value = control.dataset.value ?? "";
+      if (value) {
+        (s as Record<string, string>)[key] = value;
+      } else {
+        delete s[key];
+      }
+    }
+    save(s);
+    apply(s);
+    return;
+  }
+  // links to other sites open in a new tab when that's the setting; a modified click keeps the browser's own meaning
+  const a = target?.closest<HTMLAnchorElement>("a[href]");
+  if (a && load().links === "new" && a.origin !== window.location.origin && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+    e.preventDefault();
+    window.open(a.href, "_blank", "noopener");
+  }
+}
+
+apply(load());
+document.addEventListener("click", onClick);

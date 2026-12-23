@@ -10,8 +10,10 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"path"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -30,6 +32,7 @@ type Options struct {
 	Version version.Info
 	Log     *slog.Logger
 	Config  Source
+	Web     fs.FS // templates and static files - web.FS when nil
 }
 
 // Source is the dashboard being served and what happened to its config - *live.Config.
@@ -42,7 +45,7 @@ type Source interface {
 // Server is the app's handler plus the shutdown state /readyz reports.
 type Server struct {
 	opts         Options
-	pages        *template.Template
+	pages        map[string]*template.Template // each page with the layout
 	csp          string
 	handler      http.Handler
 	shuttingDown atomic.Bool
@@ -57,15 +60,22 @@ func New(o Options) (*Server, error) {
 	if o.Log == nil || o.Config == nil {
 		return nil, errors.New("http: no logger or no config")
 	}
-	pages, err := template.ParseFS(web.FS, "templates/*.html")
+	if o.Web == nil {
+		o.Web = web.FS
+	}
+	a, err := loadAssets(o.Web)
 	if err != nil {
 		return nil, err
 	}
-	hashes, err := scriptHashes(web.FS, "templates")
+	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path})
 	if err != nil {
 		return nil, err
 	}
-	static, err := fs.Sub(web.FS, "static")
+	hashes, err := scriptHashes(o.Web, "templates")
+	if err != nil {
+		return nil, err
+	}
+	static, err := fs.Sub(o.Web, "static")
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +85,8 @@ func New(o Options) (*Server, error) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.index)
-	mux.Handle("GET /static/", noCache(http.StripPrefix("/static/", http.FileServerFS(static))))
+	mux.HandleFunc("GET /settings", s.settings)
+	mux.Handle("GET /static/", staticFiles(static))
 	mux.HandleFunc("GET /robots.txt", robots)
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /readyz", s.readyz)
@@ -119,6 +130,7 @@ type page struct {
 	Banner   *banner
 	Groups   int
 	Entries  int
+	Files    int
 }
 
 // banner says the latest config didn't load and the page shows the last good one.
@@ -131,7 +143,7 @@ type banner struct {
 func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
 	p := page{Title: title, Site: d.Title, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
-		Groups: len(d.Groups), Entries: len(d.Entries())}
+		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files)}
 	if len(st.Problems) > 0 {
 		// the file's name, not its path - the page shouldn't show where the server keeps its config
 		pr := st.Problems[0]
@@ -142,13 +154,44 @@ func (s *Server) page(title string) page {
 }
 
 func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, s.page("Dashboard"))
+	s.render(w, "index", s.page("Dashboard"))
+}
+
+func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
+	s.render(w, "settings", s.page("Settings"))
+}
+
+// parsePages parses each page template with the layout, as a set of its own - every page defines "content".
+func parsePages(fsys fs.FS, funcs template.FuncMap) (map[string]*template.Template, error) {
+	files, err := fs.Glob(fsys, "templates/*.html")
+	if err != nil {
+		return nil, err
+	}
+	pages := map[string]*template.Template{}
+	for _, f := range files {
+		name := strings.TrimSuffix(path.Base(f), ".html")
+		if name == "layout" {
+			continue
+		}
+		t, err := template.New(name).Funcs(funcs).ParseFS(fsys, "templates/layout.html", f)
+		if err != nil {
+			return nil, err
+		}
+		pages[name] = t
+	}
+	return pages, nil
 }
 
 // render executes into a buffer first, so a template error is a clean 500 rather than half a page.
-func (s *Server) render(w http.ResponseWriter, p page) {
+func (s *Server) render(w http.ResponseWriter, name string, p page) {
 	var b bytes.Buffer
-	if err := s.pages.ExecuteTemplate(&b, "layout", p); err != nil {
+	t, ok := s.pages[name]
+	if !ok {
+		s.opts.Log.Error("render", "error", "no page "+name)
+		http.Error(w, "Something went wrong", http.StatusInternalServerError)
+		return
+	}
+	if err := t.ExecuteTemplate(&b, "layout", p); err != nil {
 		s.opts.Log.Error("render", "error", err.Error())
 		http.Error(w, "Something went wrong", http.StatusInternalServerError)
 		return
@@ -191,14 +234,6 @@ func robots(w http.ResponseWriter, _ *http.Request) {
 func plain(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-}
-
-// noCache: the assets aren't fingerprinted until the build step arrives, so browsers revalidate them.
-func noCache(h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache")
-		h.ServeHTTP(w, r)
-	})
 }
 
 // headers sets the security headers on every response, errors and 404s included, so they hold on any path to the

@@ -8,6 +8,7 @@
 ## Layout
 ```
 cmd/binnacle/        the entry point: wiring only -> internal/cli
+cmd/build/           the asset build: Tailwind's CSS and esbuild's JavaScript, fingerprinted into web/static/dist
 internal/
   cli/               the commands: serve, check, version
   config/            settings from environment variables, checked at start-up
@@ -16,8 +17,10 @@ internal/
   live/              the dashboard being served: reloads the config when it changes, keeps the last good one
   version/           the release and commit stamped in at build time
 web/
-  templates/         the pages (html/template), embedded in the binary
-  static/            CSS and other assets, embedded too
+  templates/         the pages (html/template): layout.html, then one file per page
+  tailwind.css       the styles' source - colours are variables, so the dark theme only redefines them
+  ts/                the page script (TypeScript, bundled by esbuild)
+  static/            fonts, and dist/ - the built CSS and JavaScript (git-ignored), all embedded
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image
@@ -37,6 +40,7 @@ task lint      # formatting, go vet, golangci-lint and a tidy go.mod
 task docs      # links between the docs; every picture has a light and a dark file
 task vuln      # govulncheck, pinned in tools/go.mod
 task secrets   # gitleaks over every commit
+task assets    # the CSS and JavaScript into web/static/dist (task run and task build do it first)
 task build     # bin/binnacle
 task release:snapshot   # the release files in dist/, without publishing
 task run       # serve this checkout on http://localhost:8080 with the example lab (BINNACLE_CONFIG to use another)
@@ -44,6 +48,9 @@ task run       # serve this checkout on http://localhost:8080 with the example l
 
 ## Rules
 - write the test first, and name the acceptance criterion it covers where there is one
+- the tests use a stand-in build (`testWeb` in `internal/http`), so `go test ./...` needs neither `task assets` nor its download - `task check` runs the real build as well
+- styles are Tailwind classes in the templates; the colours, fonts and text sizes are variables in `web/tailwind.css`, and colour is only for meaning - the accent for links and focus, green and red for status
+- the Tailwind CLI is pinned in `cmd/build` with a checksum for each platform; to update it, change the version and copy the new lines from that release's `sha256sums.txt`
 - every inline script in a template is allowed by its hash, which the server works out at start-up; an inline script must be static text, so pass values through `data-` attributes
 - nothing personal in logs: the route, the method and the status, never a query string, typed text or a client's address
 - settings are environment variables, checked at start-up; a bad one stops the start and names the variable

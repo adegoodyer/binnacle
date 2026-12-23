@@ -1,0 +1,51 @@
+{{define "content"}}
+<h1 class="text-2xl font-semibold">Settings</h1>
+<p class="mt-1 text-dim">Kept in this browser only - each device has its own.</p>
+<noscript><p class="mt-4 rounded-lg border border-line bg-sunken px-3.5 py-2.5">These settings need JavaScript.</p></noscript>
+
+<section class="panel mt-6 max-w-2xl divide-y divide-line">
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <h2 class="text-[0.94rem] font-medium" id="theme">Theme</h2>
+    <div class="seg" role="group" aria-labelledby="theme">
+      <button type="button" data-setting="theme" data-value="">System</button>
+      <button type="button" data-setting="theme" data-value="light">Light</button>
+      <button type="button" data-setting="theme" data-value="dark">Dark</button>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <h2 class="text-[0.94rem] font-medium" id="size">Text size</h2>
+    <div class="seg" role="group" aria-labelledby="size">
+      <button type="button" data-setting="size" data-value="s">Small</button>
+      <button type="button" data-setting="size" data-value="">Default</button>
+      <button type="button" data-setting="size" data-value="l">Large</button>
+      <button type="button" data-setting="size" data-value="xl">Larger</button>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <h2 class="text-[0.94rem] font-medium" id="font">Font</h2>
+    <div class="seg" role="group" aria-labelledby="font">
+      <button type="button" data-setting="font" data-value="">Sans</button>
+      <button type="button" data-setting="font" data-value="serif">Serif</button>
+      <button type="button" data-setting="font" data-value="hyperlegible">Hyperlegible</button>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+    <h2 class="text-[0.94rem] font-medium" id="links">Links to other sites open in</h2>
+    <div class="seg" role="group" aria-labelledby="links">
+      <button type="button" data-setting="links" data-value="">This tab</button>
+      <button type="button" data-setting="links" data-value="new">A new tab</button>
+    </div>
+  </div>
+  <div class="px-4 py-3.5">
+    <button type="button" class="cursor-pointer font-ui text-[0.85rem] font-medium text-acc" data-action="reset">Reset to defaults</button>
+  </div>
+</section>
+
+<h2 class="mt-8 text-[1rem] font-semibold">About</h2>
+<dl class="panel mt-3 grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-3.5 text-[0.88rem]">
+  <dt class="text-dim">Release</dt><dd class="font-mono">{{.Version.Release}}</dd>
+  <dt class="text-dim">Commit</dt><dd class="font-mono">{{.Version.Commit}}</dd>
+  <dt class="text-dim">Config loaded</dt><dd class="font-mono">{{.LoadedAt}} - {{.Groups}} group(s), {{.Entries}} entries, {{.Files}} file(s)</dd>
+  <dt class="text-dim">Source</dt><dd><a href="https://github.com/adegoodyer/binnacle">github.com/adegoodyer/binnacle</a></dd>
+</dl>
+{{end}}

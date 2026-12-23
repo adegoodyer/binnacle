@@ -6,3 +6,7 @@
 .DS_Store
 .idea/
 .vscode/
+/.bin/
+web/static/dist/*
+!web/static/dist/.gitkeep
+/.task/

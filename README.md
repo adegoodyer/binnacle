@@ -44,11 +44,14 @@ binnacle is a self-hosted start page for a homelab. It shows your apps in one ta
 binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. The pads, from v0.4, are markdown files in a data directory. Nothing else is stored: what you've opened recently and your theme stay in your browser.
 
 ## Running It
-Until v0.1 there is no image or release to download, so run it from source with Go 1.27 or later:
+Until v0.1 there is no image or release to download, so run it from source with Go 1.27 or later, on Linux or macOS:
 
 ```bash
 git clone https://github.com/adegoodyer/binnacle
 cd binnacle
+
+# the CSS and JavaScript, once - it downloads the Tailwind CLI the first time (no Node needed)
+go run ./cmd/build
 
 # serve the example lab on http://localhost:8080
 BINNACLE_CONFIG=examples/config/binnacle.yaml go run ./cmd/binnacle serve

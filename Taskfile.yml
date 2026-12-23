@@ -18,6 +18,7 @@ tasks:
     cmds:
       - task: lint
       - task: test
+      - task: assets
       - task: docs
       - task: vuln
       - task: secrets
@@ -56,12 +57,21 @@ tasks:
       - mise exec -- goreleaser check
       - mise exec -- goreleaser release --snapshot --clean
 
+  assets:
+    desc: Build the CSS and JavaScript into web/static/dist (Tailwind, downloaded once, and esbuild - no Node)
+    sources: [web/tailwind.css, web/ts/**/*.ts, web/templates/**/*.html, cmd/build/*.go]
+    generates: [web/static/dist/manifest.json]
+    cmds:
+      - go run ./cmd/build
+
   build:
-    desc: Build bin/binnacle
+    desc: Build bin/binnacle, assets included
+    deps: [assets]
     cmds:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/binnacle ./cmd/binnacle
 
   run:
     desc: Serve this checkout on http://localhost:8080 with the example lab (BINNACLE_CONFIG for another config)
+    deps: [assets]
     cmds:
       - BINNACLE_CONFIG="${BINNACLE_CONFIG:-examples/config/binnacle.yaml}" go run -ldflags "{{.LDFLAGS}}" ./cmd/binnacle serve
