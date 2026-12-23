@@ -9,13 +9,15 @@
 ```
 cmd/binnacle/        the entry point: wiring only -> internal/cli
 internal/
-  cli/               the commands (serve, version; check and import from v0.1)
+  cli/               the commands: serve, check, version
   config/            settings from environment variables, checked at start-up
+  dashboard/         the config: loads a file and its includes, checks them, works out every link
   http/              the server: routes, the security headers and CSP, metrics, logging
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template), embedded in the binary
   static/            CSS and other assets, embedded too
+schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 Dockerfile           the container image
 scripts/             the docs check
 tools/               go.mod of its own that pins govulncheck
@@ -44,6 +46,7 @@ task run       # serve this checkout on http://localhost:8080
 - nothing personal in logs: the route, the method and the status, never a query string, typed text or a client's address
 - settings are environment variables, checked at start-up; a bad one stops the start and names the variable
 - results go to standard output, messages to standard error
+- the config's shape lives in the JSON Schema only - a new field goes there first; Go checks what a schema can't
 - test data and examples are made up. Never commit a real hostname, token or config
 
 ## Releasing

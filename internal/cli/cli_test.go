@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -44,5 +45,36 @@ func TestServeRefusesABadVersionFile(t *testing.T) {
 	cmd.SetArgs([]string{"serve"})
 	if err := cmd.Execute(); err == nil || !strings.Contains(errOut.String(), "BINNACLE_VERSION_FILE") {
 		t.Fatalf("want a refusal naming BINNACLE_VERSION_FILE, got %v / %q", err, errOut.String())
+	}
+}
+
+// UAT 1.3: binnacle check accepts a good config and lists every problem in a bad one, exiting 1
+func TestCheckCommand(t *testing.T) {
+	run := func(args ...string) (string, error) {
+		cmd := New(version.Info{Release: "dev", Commit: "unknown"})
+		var out bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetErr(&bytes.Buffer{})
+		cmd.SetArgs(append([]string{"check"}, args...))
+		err := cmd.Execute()
+		return out.String(), err
+	}
+	out, err := run("../dashboard/testdata/good/binnacle.yaml")
+	if err != nil || !strings.Contains(out, "ok: 2 group(s), 4 entries, from 2 file(s)") {
+		t.Fatalf("good config: %q, %v", out, err)
+	}
+
+	bad := t.TempDir() + "/b.yaml"
+	if err := os.WriteFile(bad, []byte("theme: dark\ngroups:\n  - name: A\n    entries:\n      - name: a\n        url: javascript:alert(1)\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run(bad)
+	if err == nil || !strings.Contains(out, "b.yaml:1:") || !strings.Contains(out, "b.yaml:5:") {
+		t.Fatalf("bad config: want both problems and an error, got %q, %v", out, err)
+	}
+
+	t.Setenv("BINNACLE_CONFIG", "")
+	if _, err := run(); err == nil {
+		t.Error("no file and no BINNACLE_CONFIG: want an error")
 	}
 }

@@ -1,0 +1,38 @@
+# a made-up homelab for the tests - never a real one
+title: Example Lab
+footer: "© 2026 Example"
+envs:
+  standard: [dev, staging, prod]
+check:
+  hosts: ["*.example.internal"]
+  interval: 30s
+  timeout: 3s
+search:
+  web: https://search.example.com/?q={q}
+sources:
+  refs:
+    - name: notes
+      path: /data/refs/notes
+      pages: "cheatsheet-*.md"
+      edit: https://git.example.com/notes/blob/main/{path}
+include:
+  - apps.yaml
+groups:
+  - name: Platform
+    entries:
+      - name: Deploys
+        url: https://deploys.example.internal
+        keys: [dep]
+        search: https://deploys.example.internal/apps?search={q}
+        tags: [gitops]
+        links:
+          dashboard: https://graphs.example.internal/d/deploys
+          runbook: https://git.example.com/docs/deploys.md
+      - name: Status Page
+        url: https://status.example.com
+        check: false
+  - name: Apps
+    entries:
+      - name: pantry
+        description: What's in the cupboards
+        url: https://pantry.example.internal

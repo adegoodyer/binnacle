@@ -1,0 +1,14 @@
+# generated entries would go here - groups only
+groups:
+  - name: Apps
+    entries:
+      - name: ledger
+        description: Household accounts
+        envs: standard
+        url: https://ledger.{env}.example.internal
+        override: { prod: https://ledger.example.com }
+        keys: [led]
+        rows:
+          admin: https://ledger.{env}.example.internal/admin
+          database: https://db.example.internal/?server=ledger-{env}
+        check: http://web.ledger-{env}.svc/healthz

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `binnacle check`: checks a config and the files it includes against the JSON Schema (`schema/binnacle.schema.json`) and the rules a schema can't express, and prints every problem with its file and line
 - `binnacle serve`: the server's skeleton - `/healthz`, `/readyz`, `/version` and `/metrics`, a strict Content Security Policy and security headers on every response, logs that record the route and status but nothing you typed, and a clean shutdown on `SIGTERM`
 - `binnacle version`: the release and commit
 - `BINNACLE_VERSION_FILE`: take the release and commit from a file a deploy tool writes, served on `/version` and `/version.json`

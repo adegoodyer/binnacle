@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adegoodyer/binnacle/schema/binnacle.schema.json",
+  "title": "binnacle config",
+  "description": "A binnacle dashboard: its groups of entries, environment sets, status checks, search and note sources. binnacle check validates a file against this schema, then checks what a schema can't (placeholders, duplicate names, includes).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "description": "The page title.", "minLength": 1 },
+    "footer": { "type": "string", "description": "A line in the footer, before the build." },
+    "envs": {
+      "type": "object",
+      "description": "Named sets of environments, each listed in display order - an entry names a set in its envs.",
+      "additionalProperties": { "$ref": "#/$defs/envList" }
+    },
+    "check": {
+      "type": "object",
+      "description": "Status checks, run by the server.",
+      "additionalProperties": false,
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "description": "Host globs checked by default (*.example.internal); entries on other hosts have no status unless they set check.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "interval": { "$ref": "#/$defs/duration", "description": "How often - default 30s, at least 5s." },
+        "timeout": { "$ref": "#/$defs/duration", "description": "How long to wait - default 3s." }
+      }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "web": { "type": "string", "description": "A web search URL with {q}, used when nothing else matches. Leave out to turn web search off." }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "refs": {
+          "type": "array",
+          "description": "Folders of markdown notes, searchable from the palette.",
+          "items": { "$ref": "#/$defs/refSource" }
+        }
+      }
+    },
+    "include": {
+      "type": "array",
+      "description": "More files holding groups, relative to this one. Included files can't include others.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "groups": { "$ref": "#/$defs/groups" }
+  },
+  "$defs": {
+    "includeFile": {
+      "type": "object",
+      "description": "A file named in include: groups only.",
+      "additionalProperties": false,
+      "properties": { "groups": { "$ref": "#/$defs/groups" } }
+    },
+    "groups": {
+      "type": "array",
+      "description": "The page's sections, in order. A group named in two files is one group.",
+      "items": { "$ref": "#/$defs/group" }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "icon": { "type": "string" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "description": "A link, or an app with a link per environment.",
+      "additionalProperties": false,
+      "required": ["name", "url"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "Shown, searched and used to find an icon - unique across the dashboard." },
+        "description": { "type": "string" },
+        "icon": { "type": "string", "description": "An icon's name or file, instead of the one matched from the name." },
+        "url": { "type": "string", "minLength": 1, "description": "The main link - with envs, a pattern using {env}." },
+        "envs": {
+          "description": "The name of a set under envs, or a list - absent means a single link.",
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/envList" }]
+        },
+        "override": {
+          "type": "object",
+          "description": "Links for environments that don't follow the url pattern.",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "rows": {
+          "type": "object",
+          "description": "More kinds of link per environment (admin, database ...), each a pattern using {env}.",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "links": {
+          "type": "object",
+          "description": "Links that aren't per environment (dashboard, runbook, repo ...).",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "keys": {
+          "type": "array",
+          "description": "Palette shortcuts; the first is also the key for search hand-off.",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+        },
+        "search": { "type": "string", "description": "The site's search URL with {q}, for search hand-off." },
+        "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } },
+        "check": {
+          "description": "A URL to check instead of the link (pattern allowed), or false for no check.",
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "const": false }]
+        }
+      }
+    },
+    "envList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+    },
+    "refSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "path": { "type": "string", "minLength": 1 },
+        "pages": { "type": "string", "description": "A glob for the files shown as pages; every file's sections are searchable." },
+        "edit": { "type": "string", "description": "An edit URL with {path}, relative to the folder." }
+      }
+    },
+    "duration": { "type": "string", "pattern": "^[0-9]+(ms|s|m)$" }
+  }
+}

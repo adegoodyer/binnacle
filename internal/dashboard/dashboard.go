@@ -1,0 +1,118 @@
+// Package dashboard loads and checks a binnacle config: the YAML file (and the files it includes) that holds the
+// dashboard's groups of entries, environment sets, status checks, search and note sources.
+//
+// Load checks each file against the JSON Schema (schema/binnacle.schema.json) for its structure, then checks what a
+// schema can't: placeholders, duplicate names and keys, environment sets, links that aren't http(s), includes. Every
+// problem names its file and line, and Load reports all of them, not just the first.
+package dashboard
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Dashboard is a loaded config.
+type Dashboard struct {
+	Title     string
+	Footer    string
+	EnvSets   map[string][]string
+	Check     CheckSettings
+	WebSearch string // a URL with {q}; empty = web search off
+	Refs      []RefSource
+	Groups    []Group
+	Files     []string // the main file first, then its includes
+}
+
+// CheckSettings are the status checks' settings.
+type CheckSettings struct {
+	Hosts    []string // host globs checked by default
+	Interval time.Duration
+	Timeout  time.Duration
+}
+
+// RefSource is a folder of markdown notes.
+type RefSource struct {
+	Name  string `yaml:"name"`
+	Path  string `yaml:"path"`
+	Pages string `yaml:"pages"`
+	Edit  string `yaml:"edit"`
+}
+
+// Group is a section of the page. A group named in two files is one group, in the order first seen.
+type Group struct {
+	Name    string
+	Icon    string
+	Entries []Entry
+}
+
+// Entry is a link, or an app with a link per environment.
+type Entry struct {
+	ID          string // the name as a slug - the key for usage history and status
+	Name        string
+	Description string
+	Icon        string
+	Envs        []string // empty = a single link
+	Rows        []Row    // "open" first, then the entry's rows in the order written
+	Links       []Link   // not per environment, in the order written
+	Keys        []string
+	Tags        []string
+	Search      string // a URL with {q} for search hand-off
+	Check       string // an explicit check URL pattern; empty = the default for the host
+	NoCheck     bool   // check: false
+	File        string
+	Line        int
+}
+
+// Row is one kind of link across an entry's environments.
+type Row struct {
+	Kind string            // "open", "admin", "database" ...
+	URLs map[string]string // env -> URL; a single link's env is ""
+}
+
+// Link is a link that isn't per environment.
+type Link struct {
+	Name, URL string
+}
+
+// CheckURL is the URL to check for env: the explicit check pattern with {env} filled in, or "" when there is none.
+func (e Entry) CheckURL(env string) string {
+	if e.Check == "" || e.NoCheck {
+		return ""
+	}
+	return strings.ReplaceAll(e.Check, "{env}", env)
+}
+
+// Entries is every entry, in page order.
+func (d *Dashboard) Entries() []Entry {
+	var out []Entry
+	for _, g := range d.Groups {
+		out = append(out, g.Entries...)
+	}
+	return out
+}
+
+// Problem is one thing wrong with a config, at a file and line (0 when it is about the whole file).
+type Problem struct {
+	File string
+	Line int
+	Msg  string
+}
+
+func (p Problem) String() string {
+	if p.Line > 0 {
+		return fmt.Sprintf("%s:%d: %s", p.File, p.Line, p.Msg)
+	}
+	return p.File + ": " + p.Msg
+}
+
+// Problems is every problem a load found.
+type Problems []Problem
+
+func (ps Problems) Error() string {
+	lines := make([]string, len(ps))
+	for i, p := range ps {
+		lines[i] = p.String()
+	}
+	return strings.Join(lines, "\n")
+}

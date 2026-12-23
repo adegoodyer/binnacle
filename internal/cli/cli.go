@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/adegoodyer/binnacle/internal/config"
+	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/http"
 	"github.com/adegoodyer/binnacle/internal/version"
 )
@@ -31,7 +32,7 @@ func New(v version.Info) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(serveCmd(v), versionCmd(v))
+	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd())
 	return root
 }
 
@@ -42,6 +43,39 @@ func versionCmd(v version.Info) *cobra.Command {
 		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, _ []string) {
 			fmt.Fprintln(cmd.OutOrStdout(), v.String())
+		},
+	}
+}
+
+func checkCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "check [file]",
+		Short: "Check a config and the files it includes - every problem, with its file and line",
+		Long: `Check a config file - the one named, or BINNACLE_CONFIG - and every file it includes, against the
+schema and the rules a schema can't express. Each problem is printed with its file and line; the exit code is 1
+when there are any.`,
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			path := os.Getenv("BINNACLE_CONFIG")
+			if len(args) == 1 {
+				path = args[0]
+			}
+			if path == "" {
+				err := errors.New("name a config file, or set BINNACLE_CONFIG")
+				fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
+				return err
+			}
+			d, probs := dashboard.Load(path)
+			if probs != nil {
+				for _, p := range probs {
+					fmt.Fprintln(cmd.OutOrStdout(), p)
+				}
+				err := fmt.Errorf("%d problem(s) in %s", len(probs), path)
+				fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "ok: %d group(s), %d entries, from %d file(s)\n", len(d.Groups), len(d.Entries()), len(d.Files))
+			return nil
 		},
 	}
 }

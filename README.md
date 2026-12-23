@@ -12,6 +12,7 @@ binnacle is a self-hosted start page for a homelab. It shows your apps in one ta
 - [Status](#status)
 - [What It Does](#what-it-does)
 - [How It Works](#how-it-works)
+- [The Config](#the-config)
 - [Running It](#running-it)
 - [Settings](#settings)
 - [Security](#security)
@@ -64,6 +65,21 @@ From v0.1 each release has, on its [releases page](https://github.com/adegoodyer
 | `.tar.gz` | Linux and macOS, amd64 and arm64 | add it yourself: `ln -s binnacle bn` next to the binary |
 
 Examples for Docker Compose and Kubernetes come with v0.1.
+
+## The Config
+The dashboard is one YAML file, plus any files it includes. Its format is described by a JSON Schema, [schema/binnacle.schema.json](schema/binnacle.schema.json): unknown fields are errors, so a typo can't quietly drop a link. To have an editor such as VS Code (with the YAML extension) complete and check it as you type, put this first line in the file:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/adegoodyer/binnacle/master/schema/binnacle.schema.json
+```
+
+`binnacle check` checks a config and everything it includes, against the schema and the rules a schema can't express: placeholders, duplicate names and keys, environment sets, links that aren't http or https. It prints every problem with its file and line, and exits 1 when there are any, so it can run in CI:
+
+```bash
+binnacle check binnacle.yaml
+```
+
+A full guide to the format comes with v0.1.
 
 ## Settings
 Settings are environment variables. binnacle refuses to start, and names the variable, when one is wrong.
