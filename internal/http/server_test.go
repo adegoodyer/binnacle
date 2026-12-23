@@ -8,18 +8,31 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
 
+	"github.com/adegoodyer/binnacle/internal/live"
 	"github.com/adegoodyer/binnacle/internal/version"
 	"github.com/adegoodyer/binnacle/web"
 )
 
 func newServer(t *testing.T) (*Server, *bytes.Buffer) {
 	t.Helper()
+	return newServerWith(t, "../dashboard/testdata/good/binnacle.yaml")
+}
+
+func newServerWith(t *testing.T, config string) (*Server, *bytes.Buffer) {
+	t.Helper()
 	var logs bytes.Buffer
-	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: slog.New(slog.NewJSONHandler(&logs, nil))})
+	log := slog.New(slog.NewJSONHandler(&logs, nil))
+	dash, err := live.Open(config, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(Options{Version: version.Info{Release: "v0.0.0-test", Commit: "1a2b3c4d"}, Log: log, Config: dash})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +55,7 @@ func TestEndpoints(t *testing.T) {
 	}{
 		{"/healthz", "ok", 200},
 		{"/readyz", "ok", 200},
-		{"/", "binnacle is running", 200},
+		{"/", "Example Lab", 200},
 		{"/static/app.css", "--page", 200},
 		{"/robots.txt", "Disallow: /", 200},
 		{"/nope", "", 404},
@@ -179,5 +192,34 @@ func TestAbandonedRequest(t *testing.T) {
 	s.Handler().ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx))
 	if !strings.Contains(logs.String(), `"status":499`) || strings.Contains(logs.String(), `"level":"ERROR"`) {
 		t.Errorf("want a 499 at info: %s", logs.String())
+	}
+}
+
+// UAT 1.11 (the app's half): a config that stops loading shows the banner with the first problem, keeps the last
+// good dashboard and sets binnacle_config_valid to 0
+func TestBannerWhenTheConfigStopsLoading(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "binnacle.yaml")
+	if err := os.WriteFile(path, []byte("title: Example Lab\nfooter: \"© 2026 Example\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, _ := newServerWith(t, path)
+	body := get(t, s, "/").Body.String()
+	if strings.Contains(body, "Config not loaded") || !strings.Contains(body, "© 2026 Example") || !strings.Contains(body, "config loaded") {
+		t.Fatalf("before: %s", body)
+	}
+	if err := os.WriteFile(path, []byte("title: Example Lab\ntheme: dark\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.opts.Config.(*live.Config).Reload()
+	body = get(t, s, "/").Body.String()
+	if !strings.Contains(body, "Config not loaded") || !strings.Contains(body, "binnacle.yaml:2") || !strings.Contains(body, "Example Lab") {
+		t.Fatalf("after: %s", body)
+	}
+	// the page names the file, never the folder the server keeps it in
+	if strings.Contains(body, filepath.Dir(path)) {
+		t.Error("the banner shows the config's folder")
+	}
+	if m := get(t, s, "/metrics").Body.String(); !strings.Contains(m, "binnacle_config_valid 0") {
+		t.Error("binnacle_config_valid should be 0")
 	}
 }

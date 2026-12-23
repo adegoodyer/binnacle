@@ -50,8 +50,8 @@ Until v0.1 there is no image or release to download, so run it from source with 
 git clone https://github.com/adegoodyer/binnacle
 cd binnacle
 
-# serve on http://localhost:8080
-go run ./cmd/binnacle serve
+# serve the test config on http://localhost:8080 - examples come with v0.1
+BINNACLE_CONFIG=internal/dashboard/testdata/good/binnacle.yaml go run ./cmd/binnacle serve
 
 cd -
 ```
@@ -86,6 +86,7 @@ Settings are environment variables. binnacle refuses to start, and names the var
 
 | Variable          | Default | Meaning                                            |
 | ----------------- | ------- | -------------------------------------------------- |
+| `BINNACLE_CONFIG` | (required) | the dashboard's YAML file. binnacle won't start if it doesn't load; after that it reloads the file and its includes whenever they change, and keeps the last good version (with a banner saying why) when a change doesn't load. It watches the files' folders, so a Kubernetes ConfigMap mounted as a folder updates it without a restart - don't mount it with `subPath`, which never updates |
 | `BINNACLE_LISTEN` | `:8080` | the address to serve on, as `host:port` or `:port` |
 | `BINNACLE_VERSION_FILE` | (none) | a JSON file, `{"release": "...", "commit": "..."}`, whose values replace the built-in ones - for a deploy tool that records what it deployed. binnacle refuses to start if it is set but can't be read |
 
@@ -94,7 +95,7 @@ Settings are environment variables. binnacle refuses to start, and names the var
 | `/healthz` | `200` while the process is up                                                  |
 | `/readyz`  | `200` when ready for traffic, `503` while shutting down                        |
 | `/version`, `/version.json` | the release and commit, as JSON |
-| `/metrics` | Prometheus metrics: requests by route, durations, the build and the Go runtime |
+| `/metrics` | Prometheus metrics: requests by route, durations, the build, the config (`binnacle_config_valid` is 0 while a change doesn't load) and the Go runtime |
 
 ## Security
 binnacle has no login of its own, because a start page is for one person or one household. Put it behind something that signs you in, such as [Authentik](https://goauthentik.io/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) or a VPN, and don't publish it to the internet without one. Every response carries a strict Content Security Policy (no outside scripts, styles or images) and the usual security headers. The logs record the route and the status, never what you searched for or your address.

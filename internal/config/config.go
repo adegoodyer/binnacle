@@ -12,6 +12,8 @@ import (
 type Config struct {
 	// Listen is the address to serve on, BINNACLE_LISTEN - default ":8080".
 	Listen string
+	// Dashboard is the path of the dashboard's YAML, BINNACLE_CONFIG - required.
+	Dashboard string
 	// VersionFile, BINNACLE_VERSION_FILE, is an optional JSON file ({"release": ..., "commit": ...}) whose values
 	// replace the ones built in - for a deploy tool that records what it deployed. Empty means the built-in ones.
 	VersionFile string
@@ -25,6 +27,10 @@ func Load(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("BINNACLE_LISTEN=%q: %w", v, err)
 		}
 		c.Listen = v
+	}
+	c.Dashboard = getenv("BINNACLE_CONFIG")
+	if c.Dashboard == "" {
+		return Config{}, fmt.Errorf("BINNACLE_CONFIG: required - the path of the dashboard's YAML file")
 	}
 	c.VersionFile = getenv("BINNACLE_VERSION_FILE")
 	return c, nil

@@ -14,3 +14,5 @@ a { color: var(--acc); }
 main { flex: 1; padding: 28px; }
 h1 { color: var(--hl); font-size: 22px; margin: 0 0 8px; }
 footer.page { border-top: 1px solid var(--line); padding: 14px 28px; font: 12px ui-monospace, monospace; color: var(--dim); }
+.banner { margin: 0 0 20px; padding: 11px 14px; border-radius: 10px; border: 1px solid #c81e1e59; background: #c81e1e12; color: var(--hl); }
+.banner code { font-size: 13px; }

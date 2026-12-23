@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -18,6 +19,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/adegoodyer/binnacle/internal/dashboard"
+	"github.com/adegoodyer/binnacle/internal/live"
 	"github.com/adegoodyer/binnacle/internal/version"
 	"github.com/adegoodyer/binnacle/web"
 )
@@ -26,6 +29,14 @@ import (
 type Options struct {
 	Version version.Info
 	Log     *slog.Logger
+	Config  Source
+}
+
+// Source is the dashboard being served and what happened to its config - *live.Config.
+type Source interface {
+	Current() *dashboard.Dashboard
+	Status() live.Status
+	Collectors() []prometheus.Collector
 }
 
 // Server is the app's handler plus the shutdown state /readyz reports.
@@ -43,8 +54,8 @@ type Server struct {
 // New parses the embedded templates, computes the CSP from their inline scripts and builds the routes. It fails
 // rather than serve a page the CSP would break.
 func New(o Options) (*Server, error) {
-	if o.Log == nil {
-		return nil, errors.New("http: no logger")
+	if o.Log == nil || o.Config == nil {
+		return nil, errors.New("http: no logger or no config")
 	}
 	pages, err := template.ParseFS(web.FS, "templates/*.html")
 	if err != nil {
@@ -95,16 +106,43 @@ func (s *Server) metrics() *prometheus.Registry {
 	}, []string{"version", "commit"})
 	build.WithLabelValues(s.opts.Version.Release, s.opts.Version.Commit).Set(1)
 	reg.MustRegister(s.requests, s.duration, build, collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	reg.MustRegister(s.opts.Config.Collectors()...)
 	return reg
 }
 
 type page struct {
-	Title   string
-	Version version.Info
+	Title    string // the browser tab's title
+	Site     string // the dashboard's title
+	Footer   string
+	Version  version.Info
+	LoadedAt string // when the config being shown was loaded
+	Banner   *banner
+	Groups   int
+	Entries  int
+}
+
+// banner says the latest config didn't load and the page shows the last good one.
+type banner struct {
+	First    string // the first problem
+	More     int    // how many others
+	LoadedAt string // when the config being shown was loaded
+}
+
+func (s *Server) page(title string) page {
+	d, st := s.opts.Config.Current(), s.opts.Config.Status()
+	p := page{Title: title, Site: d.Title, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
+		Groups: len(d.Groups), Entries: len(d.Entries())}
+	if len(st.Problems) > 0 {
+		// the file's name, not its path - the page shouldn't show where the server keeps its config
+		pr := st.Problems[0]
+		pr.File = filepath.Base(pr.File)
+		p.Banner = &banner{First: pr.String(), More: len(st.Problems) - 1, LoadedAt: p.LoadedAt}
+	}
+	return p
 }
 
 func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, page{Title: "Dashboard", Version: s.opts.Version})
+	s.render(w, s.page("Dashboard"))
 }
 
 // render executes into a buffer first, so a template error is a clean 500 rather than half a page.

@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} - binnacle</title>
+<title>{{.Title}} - {{.Site}}</title>
 <script>(function(){try{var t=localStorage.getItem("binnacle.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="/">binnacle</a></header>
-<main>{{template "content" .}}</main>
-<footer class="page"><span>binnacle · {{.Version.Release}} · {{.Version.Commit}}</span></footer>
+<header class="top"><a class="brand" href="/">{{.Site}}</a></header>
+<main>
+{{with .Banner}}<div class="banner" role="alert"><b>Config not loaded.</b> <code>{{.First}}</code>{{if .More}} and {{.More}} more{{end}} - showing the last good config, from {{.LoadedAt}}. Run <code>binnacle check</code> on it for the full list.</div>{{end}}
+{{template "content" .}}
+</main>
+<footer class="page"><span>{{if .Footer}}{{.Footer}} · {{end}}binnacle · {{.Version.Release}} · {{.Version.Commit}} · config loaded {{.LoadedAt}}</span></footer>
 </body>
 </html>
 {{end}}

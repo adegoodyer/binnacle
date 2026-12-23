@@ -37,6 +37,7 @@ func TestServeRefusesABadSetting(t *testing.T) {
 
 // A version file that can't be read stops the start, naming the variable - a broken deploy shows at once.
 func TestServeRefusesABadVersionFile(t *testing.T) {
+	t.Setenv("BINNACLE_CONFIG", "../dashboard/testdata/good/binnacle.yaml")
 	t.Setenv("BINNACLE_VERSION_FILE", t.TempDir()+"/missing.json")
 	cmd := New(version.Info{Release: "dev", Commit: "unknown"})
 	var errOut bytes.Buffer
@@ -76,5 +77,26 @@ func TestCheckCommand(t *testing.T) {
 	t.Setenv("BINNACLE_CONFIG", "")
 	if _, err := run(); err == nil {
 		t.Error("no file and no BINNACLE_CONFIG: want an error")
+	}
+}
+
+// UAT 1.2: serve refuses to start without BINNACLE_CONFIG, or with one that doesn't load, naming the problem
+func TestServeNeedsAConfigThatLoads(t *testing.T) {
+	serve := func() (string, error) {
+		cmd := New(version.Info{Release: "dev", Commit: "unknown"})
+		var errOut bytes.Buffer
+		cmd.SetErr(&errOut)
+		cmd.SetOut(&bytes.Buffer{})
+		cmd.SetArgs([]string{"serve"})
+		err := cmd.Execute()
+		return errOut.String(), err
+	}
+	t.Setenv("BINNACLE_CONFIG", "")
+	if out, err := serve(); err == nil || !strings.Contains(out, "BINNACLE_CONFIG") {
+		t.Errorf("no config: %q, %v", out, err)
+	}
+	t.Setenv("BINNACLE_CONFIG", t.TempDir()+"/missing.yaml")
+	if out, err := serve(); err == nil || !strings.Contains(out, "no such file") {
+		t.Errorf("a missing config: %q, %v", out, err)
 	}
 }

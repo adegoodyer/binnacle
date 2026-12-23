@@ -18,6 +18,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/config"
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/http"
+	"github.com/adegoodyer/binnacle/internal/live"
 	"github.com/adegoodyer/binnacle/internal/version"
 )
 
@@ -104,15 +105,28 @@ func serveCmd(v version.Info) *cobra.Command {
 				}
 				v = fv
 			}
+			// no dashboard to fall back on yet, so a config that doesn't load stops the start - with every problem
+			dash, err := live.Open(cfg.Dashboard, log)
+			if err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "binnacle: BINNACLE_CONFIG doesn't load:")
+				fmt.Fprintln(cmd.ErrOrStderr(), err)
+				log.Error("config", "path", cfg.Dashboard, "error", "doesn't load - see binnacle check")
+				return errors.New("BINNACLE_CONFIG doesn't load")
+			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
-			return serve(ctx, cfg, v, log)
+			go func() {
+				if err := dash.Watch(ctx); err != nil {
+					log.Error("config watch stopped - changes need a restart", "error", err.Error())
+				}
+			}()
+			return serve(ctx, cfg, v, log, dash)
 		},
 	}
 }
 
-func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger) error {
-	srv, err := http.New(http.Options{Version: v, Log: log})
+func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config) error {
+	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash})
 	if err != nil {
 		return err
 	}

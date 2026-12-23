@@ -10,12 +10,19 @@ func env(m map[string]string) func(string) string {
 }
 
 func TestLoadDefaults(t *testing.T) {
-	c, err := Load(env(nil))
+	c, err := Load(env(map[string]string{"BINNACLE_CONFIG": "/etc/binnacle/binnacle.yaml"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Listen != ":8080" {
-		t.Errorf("Listen = %q, want :8080", c.Listen)
+	if c.Listen != ":8080" || c.Dashboard != "/etc/binnacle/binnacle.yaml" {
+		t.Errorf("got %+v", c)
+	}
+}
+
+// UAT 1.2: no BINNACLE_CONFIG stops the start, naming it
+func TestLoadNeedsTheConfig(t *testing.T) {
+	if _, err := Load(env(nil)); err == nil || !strings.Contains(err.Error(), "BINNACLE_CONFIG") {
+		t.Fatalf("want an error naming BINNACLE_CONFIG, got %v", err)
 	}
 }
 
@@ -34,7 +41,7 @@ func TestLoadListen(t *testing.T) {
 		{"example.com:8080", false},
 		{":http", false},
 	} {
-		c, err := Load(env(map[string]string{"BINNACLE_LISTEN": tc.value}))
+		c, err := Load(env(map[string]string{"BINNACLE_LISTEN": tc.value, "BINNACLE_CONFIG": "/etc/binnacle/binnacle.yaml"}))
 		if tc.ok && (err != nil || c.Listen != tc.value) {
 			t.Errorf("%q: got %q, %v", tc.value, c.Listen, err)
 		}

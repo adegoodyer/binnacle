@@ -64,4 +64,4 @@ tasks:
   run:
     desc: Serve this checkout on http://localhost:8080
     cmds:
-      - go run -ldflags "{{.LDFLAGS}}" ./cmd/binnacle serve
+      - BINNACLE_CONFIG="${BINNACLE_CONFIG:-internal/dashboard/testdata/good/binnacle.yaml}" go run -ldflags "{{.LDFLAGS}}" ./cmd/binnacle serve

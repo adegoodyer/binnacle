@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `BINNACLE_CONFIG`: `binnacle serve` needs a config that loads, then reloads it whenever it changes - a change that doesn't load keeps the last good config, with a banner on the page and `binnacle_config_valid` at 0
 - `binnacle check`: checks a config and the files it includes against the JSON Schema (`schema/binnacle.schema.json`) and the rules a schema can't express, and prints every problem with its file and line
 - `binnacle serve`: the server's skeleton - `/healthz`, `/readyz`, `/version` and `/metrics`, a strict Content Security Policy and security headers on every response, logs that record the route and status but nothing you typed, and a clean shutdown on `SIGTERM`
 - `binnacle version`: the release and commit

@@ -13,6 +13,7 @@ internal/
   config/            settings from environment variables, checked at start-up
   dashboard/         the config: loads a file and its includes, checks them, works out every link
   http/              the server: routes, the security headers and CSP, metrics, logging
+  live/              the dashboard being served: reloads the config when it changes, keeps the last good one
   version/           the release and commit stamped in at build time
 web/
   templates/         the pages (html/template), embedded in the binary
@@ -37,7 +38,7 @@ task vuln      # govulncheck, pinned in tools/go.mod
 task secrets   # gitleaks over every commit
 task build     # bin/binnacle
 task release:snapshot   # the release files in dist/, without publishing
-task run       # serve this checkout on http://localhost:8080
+task run       # serve this checkout on http://localhost:8080 with the test config (BINNACLE_CONFIG to use another)
 ```
 
 ## Rules
