@@ -14,6 +14,7 @@ internal/
   cli/               the commands: serve, check, icons, version
   config/            settings from environment variables, checked at start-up
   dashboard/         the config: loads a file and its includes, checks them, works out every link
+  homer/             binnacle import homer: a Homer config.yml as a binnacle config
   http/              the server: routes, the security headers and CSP, metrics, logging
   icons/             finds each entry's icon: built in, from icons_dir, or a glyph
   search/            the matcher and ranking, shared with bn: qr's query rules, the usage boost

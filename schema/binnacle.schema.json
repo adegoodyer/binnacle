@@ -108,6 +108,11 @@
           "description": "Links that aren't per environment (dashboard, runbook, repo ...).",
           "additionalProperties": { "type": "string", "minLength": 1 }
         },
+        "keywords": {
+          "type": "array",
+          "description": "Words the palette finds the entry by, as well as its name and description - never shown on the page.",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "keys": {
           "type": "array",
           "description": "Palette shortcuts; the first is also the key for search hand-off.",

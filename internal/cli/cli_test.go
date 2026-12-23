@@ -122,3 +122,28 @@ func TestIconsCommand(t *testing.T) {
 		t.Errorf("icons github = %q", out.String())
 	}
 }
+
+// binnacle import homer: the config on stdout, the notes on stderr
+func TestImportHomerCommand(t *testing.T) {
+	var out, errOut bytes.Buffer
+	cmd := New(version.Info{})
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	cmd.SetArgs([]string{"import", "homer", "../../examples/homer/config.yml"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err, errOut.String())
+	}
+	if !strings.HasPrefix(out.String(), "# yaml-language-server: $schema=") || strings.Contains(out.String(), "note:") {
+		t.Errorf("stdout should be only the config:\n%s", out.String())
+	}
+	if !strings.Contains(errOut.String(), "imported 3 group(s) and 8 entries") || !strings.Contains(errOut.String(), "note: theme: left out") {
+		t.Errorf("stderr: %s", errOut.String())
+	}
+	cmd = New(version.Info{})
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	cmd.SetArgs([]string{"import", "homer", "no-such-file.yml"})
+	if err := cmd.Execute(); err == nil {
+		t.Error("a missing file should fail")
+	}
+}

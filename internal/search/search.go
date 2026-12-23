@@ -5,8 +5,8 @@
 //   - 'word matches fuzzily: its letters in order, with anything between
 //   - !word excludes; ^word must start a field and word$ end one
 //
-// A result's score is how well it matched - words in its name, key, environment or kind of link count more than
-// words in its description, tags or host, and a word that starts a word counts more - plus a boost from how much
+// A result's score is how well it matched - words in its name, key, keywords, environment or kind of link count more
+// than words in its description, tags or host, and a word that starts a word counts more - plus a boost from how much
 // this device has used it, decayed so that what was used this week outranks what was used last month.
 package search
 
@@ -79,6 +79,9 @@ func Index(d *dashboard.Dashboard) []Doc {
 		base := []field{{lower(e.Name), strong}}
 		for _, k := range e.Keys {
 			base = append(base, field{lower(k), strong})
+		}
+		for _, k := range e.Keywords {
+			base = append(base, field{lower(k), label}) // chosen to find it by, so above a word in the description
 		}
 		if e.Description != "" {
 			base = append(base, field{lower(e.Description), weak})

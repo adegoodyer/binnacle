@@ -91,6 +91,16 @@ Each entry gets an icon, all of them served by binnacle itself so the page never
 - **`icon:`** on an entry picks one by name or file name when the entry's name doesn't match, and `icon: link` or `icon: doc` picks a plain glyph
 - **no match**: a link glyph, or a document glyph when the URL ends in `.md`, `.pdf` or `.txt`
 
+### Moving From Homer
+`binnacle import homer` turns a Homer `config.yml` into a binnacle config, written to stdout, with a line on stderr for everything it couldn't carry over:
+
+```bash
+binnacle import homer config.yml > binnacle.yaml
+binnacle check binnacle.yaml
+```
+
+Homer's groups become groups, its items single-link entries and its top links a "Links" group. Each item's tag becomes a tag and its keywords `keywords:`, which the search finds but the page never shows. A logo from the dashboard-icons set becomes the matching built-in icon. binnacle never loads an icon from another site, so any other logo is noted beside its entry for you to put in `icons_dir`. Homer's theme, colours, message and Font Awesome icons have no equivalent and are left out. Try it on [examples/homer/config.yml](examples/homer/config.yml).
+
 ### Search
 Press Ctrl+K, or `/` anywhere outside a text field, to open the search palette. It finds the dashboard's links as you type, with the rules of fzf's exact mode:
 

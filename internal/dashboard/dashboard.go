@@ -61,6 +61,7 @@ type Entry struct {
 	Rows        []Row      // "open" first, then the entry's rows in the order written
 	Links       []Link     // not per environment, in the order written
 	Keys        []string
+	Keywords    []string // searched, never shown
 	Tags        []string
 	Search      string // a URL with {q} for search hand-off
 	Check       string // an explicit check URL pattern; empty = the default for the host

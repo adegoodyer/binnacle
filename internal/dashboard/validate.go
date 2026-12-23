@@ -65,7 +65,7 @@ func (v *validator) entry(file string, line int, re rawEntry) (Entry, bool) {
 	at := fmt.Sprintf("%s:%d", file, line)
 	e := Entry{
 		ID: slug(re.Name), Name: re.Name, Description: re.Description, Icon: re.Icon,
-		Keys: re.Keys, Tags: re.Tags, Search: re.Search, Check: re.Check.URL, NoCheck: re.Check.Off,
+		Keys: re.Keys, Keywords: re.Keywords, Tags: re.Tags, Search: re.Search, Check: re.Check.URL, NoCheck: re.Check.Off,
 		File: file, Line: line,
 	}
 	label := fmt.Sprintf("entry %q", re.Name)

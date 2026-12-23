@@ -44,6 +44,8 @@ groups:
         description: GitOps deployments
         url: https://deploys.example.internal
         keys: [dep]
+        # words the palette finds it by, never shown - "argo" finds Deploys
+        keywords: [argo, cd, sync]
         search: https://deploys.example.internal/applications?search={q}
         tags: [gitops]
         links:

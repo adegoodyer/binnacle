@@ -70,6 +70,7 @@ func TestMatching(t *testing.T) {
 		{"example.internal deploys", "Deploys", nil},  // the host
 		{"^gra", "Graphs", nil},                       // starts a field
 		{"monitoring", "Graphs", []string{"Deploys"}}, // a tag
+		{"argo", "Deploys", nil},                      // a keyword, never shown
 	} {
 		rs := Search(docs, tc.q, nil, now, 50)
 		got := labels(rs)
@@ -137,10 +138,15 @@ func TestLongQuery(t *testing.T) {
 		big = append(big, docs...)
 	}
 	q := strings.Repeat("'a ", MaxQuery/3)
-	start := time.Now()
-	Search(big, q, nil, time.Now(), 50)
-	if took := time.Since(start); took > 30*time.Millisecond {
-		t.Errorf("a %d-character fuzzy query took %v", len(q), took)
+	// the best of five, so a busy machine running other tests at the same time doesn't fail it
+	best := time.Hour
+	for i := 0; i < 5; i++ {
+		start := time.Now()
+		Search(big, q, nil, time.Now(), 50)
+		best = min(best, time.Since(start))
+	}
+	if budget := 30 * time.Millisecond * raceSlowdown; best > budget {
+		t.Errorf("a %d-character fuzzy query took %v, over %v", len(q), best, budget)
 	}
 }
 

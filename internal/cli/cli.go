@@ -18,6 +18,7 @@ import (
 
 	"github.com/adegoodyer/binnacle/internal/config"
 	"github.com/adegoodyer/binnacle/internal/dashboard"
+	"github.com/adegoodyer/binnacle/internal/homer"
 	"github.com/adegoodyer/binnacle/internal/http"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
@@ -36,7 +37,7 @@ func New(v version.Info) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd(), iconsCmd())
+	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd(), iconsCmd(), importCmd())
 	return root
 }
 
@@ -82,6 +83,69 @@ when there are any.`,
 			return nil
 		},
 	}
+}
+
+func importCmd() *cobra.Command {
+	imp := &cobra.Command{
+		Use:   "import",
+		Short: "Make a binnacle config from another dashboard's",
+	}
+	imp.AddCommand(&cobra.Command{
+		Use:   "homer <config.yml>",
+		Short: "Write a binnacle config from a Homer config to stdout",
+		Long: `Read a Homer config.yml and write the same dashboard as a binnacle config to stdout: Homer's groups as
+groups, its items as single-link entries, its top links as a "Links" group, each item's tag and keywords as tags,
+its subtitle as the description and a logo from the dashboard-icons set as the matching built-in icon.
+
+What binnacle has no place for - the theme, colours, message, Font Awesome icons and logos from other sites - is
+left out, and each thing left out is listed on stderr, so
+
+  binnacle import homer config.yml > binnacle.yaml
+
+keeps only the config in the file. The output is loaded as binnacle check would before it is written, so it
+always passes.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			fail := func(err error) error {
+				fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
+				return err
+			}
+			src, err := os.ReadFile(args[0])
+			if err != nil {
+				return fail(err)
+			}
+			set, _, err := icons.Open(nil, "")
+			if err != nil {
+				return fail(err)
+			}
+			res, err := homer.Convert(src, set)
+			if err != nil {
+				return fail(fmt.Errorf("%s: %w", args[0], err))
+			}
+			// load what is about to be written, so a config check would refuse never leaves here
+			tmp, err := os.CreateTemp("", "binnacle-import-*.yaml")
+			if err != nil {
+				return fail(err)
+			}
+			defer func() { _ = os.Remove(tmp.Name()) }()
+			if _, err := tmp.Write(res.YAML); err != nil {
+				return fail(err)
+			}
+			_ = tmp.Close()
+			if _, probs := dashboard.Load(tmp.Name()); probs != nil {
+				return fail(fmt.Errorf("the imported config doesn't load - please report this:\n%v", probs))
+			}
+			if _, err := cmd.OutOrStdout().Write(res.YAML); err != nil {
+				return err
+			}
+			for _, n := range res.Notes {
+				fmt.Fprintln(cmd.ErrOrStderr(), "note:", n)
+			}
+			fmt.Fprintf(cmd.ErrOrStderr(), "imported %d group(s) and %d entries, %d note(s)\n", res.Groups, res.Entries, len(res.Notes))
+			return nil
+		},
+	})
+	return imp
 }
 
 func iconsCmd() *cobra.Command {

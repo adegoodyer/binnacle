@@ -93,6 +93,7 @@ type rawEntry struct {
 	Rows        pairs      `yaml:"rows"`
 	Links       pairs      `yaml:"links"`
 	Keys        []string   `yaml:"keys"`
+	Keywords    []string   `yaml:"keywords"`
 	Tags        []string   `yaml:"tags"`
 	Search      string     `yaml:"search"`
 	Check       checkField `yaml:"check"`

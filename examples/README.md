@@ -6,6 +6,7 @@ A made-up homelab, "Example Lab", to try binnacle with and to copy as a start fo
 | [config/binnacle.yaml](config/binnacle.yaml) | the config: an environment set, status checks, web search, a notes source and the platform's groups - each setting commented |
 | [config/apps.yaml](config/apps.yaml) | the lab's own apps, included by the main file - three apps with environments, extra rows and links |
 | [icons/](icons/) | an icon of the lab's own, for ledger - the config's `icons_dir`, mounted beside the config in Compose and as a second ConfigMap on Kubernetes |
+| [homer/config.yml](homer/config.yml) | a Homer config of the same lab, for trying `binnacle import homer` |
 | [refs/](refs/) | two cheat sheets, for the notes feature (from v0.3) |
 | [compose.yaml](compose.yaml) | the lab with Docker Compose |
 | [kustomization.yaml](kustomization.yaml) and [kubernetes/](kubernetes/) | the lab on Kubernetes, with git-sync keeping the notes up to date |

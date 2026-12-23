@@ -1,0 +1,63 @@
+# An example Homer config (Homer: github.com/bastienwirtz/homer) for trying binnacle import homer - every name and
+# host here is made up. binnacle import homer examples/homer/config.yml writes the same dashboard as a binnacle config.
+title: "Example Lab"
+subtitle: "Everything in one place"
+footer: '<p>Example Lab · <a href="https://git.example.com/lab">source</a></p>'
+columns: "3"
+theme: default
+colors:
+  light:
+    highlight-primary: "#3367d6"
+message:
+  style: "is-info"
+  title: "Welcome"
+  content: "Maintenance on Sunday"
+
+links:
+  - name: "Lab notes"
+    icon: "fas fa-book"
+    url: "https://git.example.com/lab/docs"
+    target: "_blank"
+  - name: "DNS provider"
+    icon: "fas fa-globe"
+    url: "https://dns.example.com"
+
+services:
+  - name: "Platform"
+    icon: "fas fa-cloud"
+    items:
+      - name: "Argo CD"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/argo-cd.png"
+        subtitle: "GitOps deployments"
+        tag: "gitops"
+        keywords: "deploy cd, sync"
+        url: "https://argocd.example.internal"
+        target: "_blank"
+      - name: "Images"
+        logo: "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/harbor.png"
+        subtitle: "Container images and scans"
+        keywords: "registry"
+        url: "https://registry.example.internal"
+      - name: "Grafana"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg"
+        subtitle: "Platform dashboards"
+        url: "https://grafana.example.internal"
+      - name: "Status"
+        type: "Ping"
+        icon: "fas fa-heartbeat"
+        url: "https://status.example.internal"
+  - name: "Apps"
+    icon: "fas fa-cubes"
+    items:
+      - name: "ledger"
+        logo: "https://ledger.example.internal/icon.png"
+        subtitle: "Household accounts"
+        tag: "app"
+        url: "https://ledger.example.internal"
+      - name: "Grafana"
+        subtitle: "The apps' dashboards"
+        url: "https://grafana.apps.example.internal"
+      - name: "Old wiki"
+        url: "#"
+      - subtitle: "An item with no name"
+        url: "https://nameless.example.internal"

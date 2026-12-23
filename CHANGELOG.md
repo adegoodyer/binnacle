@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- `binnacle import homer <config.yml>`: writes the same dashboard as a binnacle config - groups, items as entries, the top links as a "Links" group, each item's tag as a tag and its keywords as keywords, its subtitle as the description and a dashboard-icons logo as the built-in icon - listing on stderr everything it leaves out, and always passing `binnacle check`
+- `keywords:` on an entry: words the palette finds it by, never shown on the page
 - the search palette: Ctrl+K, or `/` outside a text field, opens it on any page, as does the search field in the top bar. Results update as you type and are grouped by kind; Enter opens the selected one where Settings says links open and Ctrl+Enter in a new tab; `@` narrows to links; an empty query lists the links you opened last. A query whose first word is an entry's key offers that site's own search - Tab, or choose the row - and with `search.web` set the web search is offered too, and is what Enter opens when nothing matched
 - search: `POST /search` finds the dashboard's links with qr's rules - each word anywhere, in any order, all required; `'word` fuzzy, `!word` excluded, `^word` and `word$` anchored - ranked by where the words match and by this device's usage, which halves every week; `binnacle_search_duration_seconds`
 - Settings: Clear usage history, which empties the recently used row and stops search ranking by it
