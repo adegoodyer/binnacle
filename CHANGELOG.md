@@ -8,6 +8,9 @@
 - metrics for the notes: `binnacle_refs_files` and `binnacle_refs_indexed_timestamp_seconds`
 - pages, scripts, styles and SVG icons are sent compressed (gzip) to browsers that accept it, with nothing to set up in your proxy
 
+### Changed
+- the dark theme has more depth: the page, panels, headings, top bar and buttons each have their own shade, with firmer lines and brighter text
+
 ### Fixed
 - the Kubernetes example's git-sync container never fetched anything, because git refuses a folder that another user owns. It now uses a folder of its own
 - a search request over 64 KB is refused with a message that says so. It used to say the request was not valid JSON
