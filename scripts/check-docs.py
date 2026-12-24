@@ -40,12 +40,20 @@ for f in files:
         for theme, link in zip(("dark", "light"), links):
             file = (f.parent / link).resolve()
             shown.add(file)
-            if not file.exists() or not re.search(rf"-{theme}\.(svg|png)$", file.name):
+            if not file.exists() or not re.search(rf"-{theme}\.(svg|png|gif)$", file.name):
                 problems.append(f"{f.relative_to(ROOT)}: {link} isn't a picture for the {theme} theme")
         if len(links) != 2 or 'alt=""' in picture or "alt=" not in picture:
             problems.append(f"{f.relative_to(ROOT)}: a picture needs a dark file, a light one and a description")
+    # one that looks the same in both themes, such as a recording of a terminal
+    for tag in re.findall(r"<img [^>]*>", re.sub(r"<picture>.*?</picture>", "", prose(f), flags=re.S)):
+        link = re.search(r'src="([^"]+)"', tag)
+        if link and not link[1].startswith("http"):
+            file = (f.parent / link[1]).resolve()
+            shown.add(file)
+            if not file.exists() or not re.search(r'alt="[^"]', tag):
+                problems.append(f"{f.relative_to(ROOT)}: {link[1]} is missing, or has no description")
 if images.exists():
-    problems += [f"docs/images/{i.name} isn't used anywhere" for i in sorted(images.glob("*.*")) if i.suffix in (".svg", ".png") and i.resolve() not in shown]
+    problems += [f"docs/images/{i.name} isn't used anywhere" for i in sorted(images.glob("*.*")) if i.suffix in (".svg", ".png", ".gif") and i.resolve() not in shown]
 
 print("\n".join(problems) or f"docs ok: {len(files)} files")
 sys.exit(bool(problems))

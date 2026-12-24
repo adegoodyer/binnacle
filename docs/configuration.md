@@ -255,10 +255,13 @@ Ctrl+K, or `/` outside a text field, opens the search on any page. It follows th
 | `page$` | something that ends with "page" |
 | `@argo` | links only |
 | `#git undo` | notes only, by their headings and every line under them |
+| `! shopping` | pads only, by their names and every line in them. The space matters: `!shopping` leaves out anything with that word. `!` on its own lists every pad |
 
 It looks at names, descriptions, keys, keywords, tags, environments and host names. What you open often and recently comes first. That history stays in your browser, and Settings can clear it.
 
 With notes set up, a search with no prefix shows the links first and up to six notes after them. A note's result shows its best line. Tab steps through the other lines that match, Enter opens the note at the line shown and Ctrl+Enter copies its command.
+
+Up to three [pads](self-hosting.md#settings) come after the notes, when binnacle has a folder to keep them in. They work in the same way as notes, except that Enter opens the pad with the caret at the end of the line shown.
 
 An entry can also hand a search to its own site. Give it a key and a `search:` address, and typing the key, a space and some words offers "Search Argo CD for …":
 

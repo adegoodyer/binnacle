@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
+	"github.com/adegoodyer/binnacle/internal/pads"
 	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/render"
 	"github.com/adegoodyer/binnacle/internal/search"
@@ -25,6 +27,7 @@ const (
 	maxUsage      = 200      // usage entries the page sends; more are ignored
 	maxResults    = 50
 	maxNotes      = 6 // notes shown under the links, for a query with no prefix
+	maxPadsShown  = 3 // and pads under the notes
 	maxRecent     = 8 // results for an empty query: the recently used list
 )
 
@@ -45,12 +48,13 @@ type searchResult struct {
 	Where string     `json:"where"`
 	Icon  icons.Icon `json:"icon"`
 	State string     `json:"state,omitempty"` // up, down or checking; empty when it has no status
-	// a note's matching lines, in order, and which of them is the best
+	// a note's or a pad's matching lines, in order, and which of them is the best
 	Lines []noteLine `json:"lines,omitempty"`
 	Best  int        `json:"best,omitempty"`
 }
 
-// noteLine is a line of a note that matched: where it is, what it says and what copying it gives.
+// noteLine is a line of a note or a pad that matched: where it is, what it says and what copying it gives. A pad found
+// by its name shows its first line, with 0 for where: it opens at the top.
 type noteLine struct {
 	Line int    `json:"line"`
 	Text string `json:"text"`
@@ -128,7 +132,7 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	res := searchResponse{Results: []searchResult{}}
 	switch kind {
 	case "pads":
-		res.Note = "binnacle can't search pads yet - they arrive in a later release"
+		s.searchPads(&res, q, usage, maxResults)
 		writeJSON(w, res)
 		return
 	case "refs":
@@ -151,9 +155,14 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		}
 		res.Results = append(res.Results, r)
 	}
-	// one letter would match nearly every note
-	if kind == "" && len(d.Refs) > 0 && s.opts.Notes != nil && utf8.RuneCountInString(strings.TrimSpace(q)) > 1 {
-		s.searchRefs(&res, d, q, usage, maxNotes)
+	// one letter would match nearly every note and pad
+	if kind == "" && utf8.RuneCountInString(strings.TrimSpace(q)) > 1 {
+		if len(d.Refs) > 0 && s.opts.Notes != nil {
+			s.searchRefs(&res, d, q, usage, maxNotes)
+		}
+		if s.opts.Pads != nil && search.Looking(q) {
+			s.searchPads(&res, q, usage, maxPadsShown)
+		}
 	}
 	res.Handoff = findHandoff(d, q)
 	// a prefix asks for one kind of result, so the web isn't offered with one
@@ -185,6 +194,38 @@ func (s *Server) searchRefs(res *searchResponse, d *dashboard.Dashboard, q strin
 	}
 }
 
+// searchPads adds the pads that match, read from their folder each time, so a pad is found as soon as it is saved.
+func (s *Server) searchPads(res *searchResponse, q string, usage map[string]search.Usage, limit int) {
+	if s.opts.Pads == nil {
+		res.Note = "no pads are set up - BINNACLE_DATA_DIR names the folder to keep them in"
+		return
+	}
+	list, err := s.opts.Pads.List()
+	if err != nil {
+		s.opts.Log.Error("pads", "error", err.Error())
+		res.Note = "binnacle couldn't read the pads - its logs say why"
+		return
+	}
+	slices.SortStableFunc(list, func(a, b pads.Pad) int { return b.Modified.Compare(a.Modified) })
+	files := make([]*refs.File, len(list))
+	for i, p := range list {
+		files[i] = search.Pad(p.Name, p.Text)
+	}
+	for _, r := range search.Pads(files, q, usage, time.Now(), limit) {
+		out := searchResult{RID: r.RID, Kind: "pad", Label: []string{r.File.Path}, URL: "/pads/" + r.File.Path}
+		for i, l := range r.Matches {
+			if l == r.Line {
+				out.Best = i
+			}
+			out.Lines = append(out.Lines, noteLine{Line: l, Text: shown(r.File, l), Copy: render.Copy(r.File, l)})
+		}
+		if len(out.Lines) == 0 && r.Text != "" {
+			out.Lines = []noteLine{{Text: cut(r.Text), Copy: r.Text}}
+		}
+		res.Results = append(res.Results, out)
+	}
+}
+
 var listMark = regexp.MustCompile(`^([-*+>]|#{1,6}|[0-9]+[.)])\s+(\[[ xX]\]\s+)?`)
 
 // shown is a line as the palette shows it: outside code without its list or heading mark, and never very long.
@@ -193,6 +234,10 @@ func shown(f *refs.File, line int) string {
 	if !f.Code[line-1] {
 		l = listMark.ReplaceAllString(l, "")
 	}
+	return cut(l)
+}
+
+func cut(l string) string {
 	if r := []rune(l); len(r) > 240 {
 		return string(r[:240]) + "..."
 	}

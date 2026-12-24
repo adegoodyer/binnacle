@@ -16,8 +16,8 @@
   <div class="pad-h"><h1>{{.Name}}</h1><span class="pad-said" id="pad-said" role="status">Saved</span>
     <span class="pad-tools"><span class="seg" role="group" aria-label="View"><button type="button" data-pad="edit" aria-pressed="true">Edit</button><button type="button" data-pad="preview" aria-pressed="false">Preview</button></span>
     <button type="button" class="btn" data-pad="delete">Delete</button></span></div>
-  <textarea id="pad-text" class="pad-text" aria-label="{{.Name}}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type or paste anything. It saves by itself.">
-{{.Text}}</textarea>
+  <div class="pad-edit"><textarea id="pad-text" class="pad-text" aria-label="{{.Name}}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type or paste anything. It saves by itself.">
+{{.Text}}</textarea></div>
   <article id="pad-preview" class="prose" hidden></article>
   <div id="pad-clash" class="pad-clash" hidden>
     <p class="clash" role="alert"><b>This pad was changed somewhere else while you were typing.</b> Nothing is lost: pick the version to keep, or copy what you need from the other first.</p>

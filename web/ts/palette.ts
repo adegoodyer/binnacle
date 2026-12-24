@@ -3,8 +3,8 @@
 // the selected result where Settings says links open, and Ctrl+Enter always in a new tab. Tab hands the query to an
 // entry's own search when its first word is that entry's key ("argo hub" + Tab is "Search Argo CD for hub"), and
 // otherwise moves to the next result. With search.web set, the web search is offered too, and is what Enter opens
-// when nothing else matched. A note's result has the lines that matched: Tab steps through them, Enter opens the note at
-// the one shown and Ctrl+Enter copies its command.
+// when nothing else matched. A note's or a pad's result has the lines that matched: Tab steps through them, Enter opens it
+// at the one shown and Ctrl+Enter copies that line or its command.
 
 import { copy, say } from "./copy";
 import { recordRid, renderRecent, usageForSearch } from "./dashboard";
@@ -19,7 +19,7 @@ type Response = { results: Result[]; handoff?: Handoff; web?: string; note?: str
 // a row of the palette: what it shows and what Enter does with it
 type Row = { id: string; rid?: string; url: string; build: (el: HTMLElement) => void; note?: NoteRow };
 
-// a note's row: its matching lines, the one shown, and how to show another
+// a note's or a pad's row: its matching lines, the one shown, and how to show another
 type NoteRow = { lines: Line[]; at: number; show: () => void };
 
 const PAUSE = 80;
@@ -179,8 +179,13 @@ function render(res: Response): void {
   }
   const notes = res.results.filter((r) => r.kind === "ref");
   if (notes.length > 0) {
-    addGroup("Notes", notes.map((r) => noteRow(r)));
+    addGroup("Notes", notes.map((r) => noteRow(r, glyph("#"))));
   }
+  const pads = res.results.filter((r) => r.kind === "pad");
+  if (pads.length > 0) {
+    addGroup("Pads", pads.map((r) => noteRow(r, pencil())));
+  }
+  const found = links.length + notes.length + pads.length;
   // the hand-off on offer, as a row too, so a phone (with no Tab key) can choose it; Enter only opens it when chosen
   if (candidate) {
     const h = candidate;
@@ -193,7 +198,7 @@ function render(res: Response): void {
         build: (el) => {
           el.append(icon(h.icon), main(`Search ${h.name} for “${h.rest}”`, where(url)));
           const side = document.createElement("div");
-          side.className = "side desk-only";
+          side.className = "p-side desk-only";
           const k = document.createElement("kbd");
           k.className = "kbd";
           k.textContent = "Tab";
@@ -212,7 +217,7 @@ function render(res: Response): void {
         url,
         build: (el) => {
           const g = glyph("↗");
-          el.append(g, main(`Search the web for “${q}”`, links.length + notes.length ? where(url) : "Enter searches the web"));
+          el.append(g, main(`Search the web for “${q}”`, found ? where(url) : "Enter searches the web"));
         },
       },
     ]);
@@ -220,11 +225,11 @@ function render(res: Response): void {
 
   let msg = res.error ?? res.note ?? "";
   if (!msg && rows.length === 0) {
-    msg = q === "" ? "Links you open show here." : q === "#" ? "Type a few words to search the notes." : "No matches.";
+    msg = q === "" ? "Links you open show here." : q === "#" ? "Type a few words to search the notes." : q === "!" ? "There are no pads yet." : "No matches.";
   }
   note.textContent = msg;
-  // Enter's default: the first link or note, or with none the web search (UAT 1.21), never the offered hand-off
-  select(links.length + notes.length === 0 && !token && res.web ? webAt : 0);
+  // Enter's default: the first link, note or pad, or with none the web search (UAT 1.21), never the offered hand-off
+  select(found === 0 && !token && res.web ? webAt : 0);
 }
 
 function linkRow(r: Result): Row {
@@ -234,7 +239,7 @@ function linkRow(r: Result): Row {
     url: r.url,
     build: (el) => {
       const side = document.createElement("div");
-      side.className = "side";
+      side.className = "p-side";
       if (r.state) {
         const dot = document.createElement("span");
         dot.className = `dot ${r.state}`;
@@ -247,7 +252,7 @@ function linkRow(r: Result): Row {
   };
 }
 
-function noteRow(r: Result): Row {
+function noteRow(r: Result, sign: HTMLElement): Row {
   const lines = r.lines ?? [];
   const best = document.createElement("div");
   best.className = "best";
@@ -258,7 +263,7 @@ function noteRow(r: Result): Row {
     at: r.best ?? 0,
     show: () => {
       const text = document.createElement("span");
-      mark(text, lines[n.at]?.text ?? "", words());
+      mark(text, lines[n.at]?.text ?? "Empty", lines.length ? words() : []);
       best.replaceChildren(text);
       of.textContent = `${n.at + 1} of ${lines.length}`;
     },
@@ -271,16 +276,18 @@ function noteRow(r: Result): Row {
     build: (el) => {
       const m = main(r.label[r.label.length - 1], "", true);
       m.querySelector(".s")?.remove();
-      const file = document.createElement("span");
-      file.className = "file";
-      mark(file, r.where, words());
-      m.querySelector(".t")?.append(" · ", file);
+      if (r.where) {
+        const file = document.createElement("span");
+        file.className = "file";
+        mark(file, r.where, words());
+        m.querySelector(".t")?.append(" · ", file);
+      }
       n.show();
       m.append(best);
-      el.append(glyph("#"), m);
+      el.append(sign, m);
       if (lines.length > 1) {
         const side = document.createElement("div");
-        side.className = "side desk-only of-side";
+        side.className = "p-side desk-only of-side";
         const k = document.createElement("kbd");
         k.className = "kbd";
         k.textContent = "Tab";
@@ -416,6 +423,17 @@ function glyph(ch: string): HTMLElement {
   return g;
 }
 
+// pencil is the icon of the top bar's pads button.
+function pencil(): HTMLElement {
+  const g = glyph("");
+  const svg = document.querySelector('header a[href="/pads"] svg')?.cloneNode(true) as Element | undefined;
+  if (svg) {
+    svg.removeAttribute("class");
+    g.append(svg);
+  }
+  return g;
+}
+
 function where(url: string): string {
   try {
     const u = new URL(url);
@@ -497,7 +515,7 @@ async function enter(ctrl: boolean): Promise<void> {
   }
   const row = rows[selected];
   if (row) {
-    activate(selected, !ctrl ? "open" : row.note ? "copy" : "tab");
+    activate(selected, !ctrl ? "open" : row.note?.lines.length ? "copy" : "tab");
   }
 }
 
@@ -519,8 +537,8 @@ function activate(i: number, how: "open" | "tab" | "copy"): void {
     });
     return;
   }
-  const url = line ? `${row.url}#L${line.line}` : row.url;
-  // a note is binnacle's own page, so the setting for links to other sites doesn't apply to it
+  const url = line?.line ? `${row.url}#L${line.line}` : row.url;
+  // notes and pads are binnacle's own pages, so the setting for links to other sites doesn't apply to them
   if (how === "tab" || (!row.note && opensInNewTab())) {
     window.open(url, "_blank", "noopener");
   } else if (new URL(url, window.location.href).href === window.location.href) {

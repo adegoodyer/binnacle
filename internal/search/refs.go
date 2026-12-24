@@ -11,9 +11,9 @@ import (
 	"github.com/adegoodyer/binnacle/internal/refs"
 )
 
-// Ref is a section of a note that matched.
+// Ref is a section of a note, or a whole pad, that matched.
 type Ref struct {
-	RID     string // "ref:notes/git.md#Undo"
+	RID     string // "ref:notes/git.md#Undo", or "pad:scratch"
 	File    *refs.File
 	Section refs.Section
 	Line    int    // the best line's number, counted from 1; the heading's when no line under it matched
@@ -134,6 +134,9 @@ func matchFile(f *refs.File, terms []term, usage map[string]Usage, now time.Time
 }
 
 func (r *Ref) rid() string {
+	if r.File.Source == "" { // every note has one
+		return "pad:" + r.File.Path
+	}
 	return "ref:" + r.File.Source + "/" + r.File.Path + "#" + r.Section.Heading
 }
 

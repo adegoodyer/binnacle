@@ -148,3 +148,76 @@ func TestNoPads(t *testing.T) {
 		t.Error("the top bar links to pads")
 	}
 }
+
+// UAT 4.6: "!" lists the pads and narrows to them, an ordinary search shows a few under the rest, and X.16 again:
+// neither the query nor what it finds reaches the logs.
+func TestSearchPads(t *testing.T) {
+	s, logs := newPadServer(t)
+	for name, text := range map[string]string{
+		"scratch": "", "upgrade": "first look\nkubectl drain hush-node # careful\nthen `talosctl hush-cmd` on it",
+		"a": "common", "b": "common", "c": "common", "d": "common",
+	} {
+		if name != "scratch" {
+			if _, err := s.opts.Pads.Create(name, text); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	find := func(q string) []searchResult {
+		t.Helper()
+		w, res := postSearch(t, s, "application/json", `{"q":"`+q+`"}`)
+		if w.Code != 200 || res.Error != "" {
+			t.Fatalf("%q: %d %+v", q, w.Code, res)
+		}
+		return res.Results
+	}
+	if got := find("!"); len(got) != 6 {
+		t.Errorf("! on its own lists every pad: %+v", got)
+	}
+	got := find("! hush")
+	if len(got) != 1 || got[0].Kind != "pad" || got[0].URL != "/pads/upgrade" || got[0].RID != "pad:upgrade" || len(got[0].Lines) != 2 {
+		t.Fatalf("lines inside: %+v", got)
+	}
+	if l := got[0].Lines; l[0].Line != 2 || l[0].Copy != "kubectl drain hush-node # careful" || l[1].Copy != "talosctl hush-cmd" {
+		t.Errorf("what is copied: %+v", l)
+	}
+	if got := find("! upgr"); len(got) != 1 || len(got[0].Lines) != 1 || got[0].Lines[0].Line != 0 || got[0].Lines[0].Text != "first look" {
+		t.Errorf("by name: %+v", got)
+	}
+	if got := find("! scratch"); len(got) != 1 || got[0].Lines != nil {
+		t.Errorf("an empty pad: %+v", got)
+	}
+	if got := find("common"); len(got) != maxPadsShown || got[0].Kind != "pad" {
+		t.Errorf("with no prefix: %+v", got)
+	}
+	for _, q := range []string{"u", "@hush", "#hush", "!hush"} {
+		for _, r := range find(q) {
+			if r.Kind == "pad" {
+				t.Errorf("%q shows a pad: %+v", q, r)
+			}
+		}
+	}
+	if strings.Contains(logs.String(), "hush") || strings.Contains(logs.String(), "upgrade") {
+		t.Errorf("a search is in the logs: %s", logs)
+	}
+	if b := get(t, s, "/").Body.String(); !strings.Contains(b, `placeholder="Search links, notes and pads"`) || !strings.Contains(b, "<code>!</code> pads") {
+		t.Error("the palette doesn't say that it finds pads")
+	}
+}
+
+func BenchmarkSearchFullPads(b *testing.B) {
+	store, err := pads.Open(b.TempDir())
+	if err != nil {
+		b.Fatal(err)
+	}
+	text := strings.Repeat("kubectl get pods -n demo and some more words\n", pads.MaxSize/45)
+	for i := range pads.MaxPads - 1 {
+		if _, err := store.Create("pad-"+string(rune('a'+i)), text); err != nil {
+			b.Fatal(err)
+		}
+	}
+	s := &Server{opts: Options{Pads: store}}
+	for b.Loop() {
+		s.searchPads(&searchResponse{}, "demo words", nil, maxPadsShown)
+	}
+}

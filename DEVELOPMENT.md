@@ -30,7 +30,7 @@ web/
 schema/              the config's JSON Schema - embedded for binnacle check, published for editors
 examples/            a made-up homelab: a commented config, notes, Compose and Kubernetes - the tests load it too
 Dockerfile           the container image
-scripts/             the docs check, and the README's screenshots
+scripts/             the docs check, and what makes the README's pictures
 tools/               go.mod of its own that pins govulncheck
 .goreleaser.yaml     the release: tarballs, Linux packages with the bn symlink, checksums
 .github/workflows/   CI, Vulnerabilities (daily), Release and Image (on a v* tag)
@@ -73,8 +73,16 @@ task run       # serve this checkout on http://localhost:8080 with the example l
 
 `task release:snapshot` builds the same files into `dist/` without publishing anything, and CI runs it on every push, so a broken release config shows before a tag does. A pull request or a push to `master` builds the image too, without pushing it.
 
-## The README's Screenshots
-`task screenshots` takes them again, in Docker, after a change to how the page looks. They show the example lab, with a stand-in server answering its status checks, so nothing real is ever in them. The docs check fails when the light or the dark one is missing.
+## The README's Pictures
+`task screenshots` makes them all again in about a minute, after a change to how the page looks. It needs only Docker. Everything comes from the example lab, with a stand-in server answering its status checks, so nothing real is ever in them.
+
+| Files in `docs/images` | Made by |
+| ---------------------- | ------- |
+| `dashboard-*.png`, `phone-*.png` | `scripts/screenshots.mjs`, which opens the lab in a browser with Playwright |
+| `search-*.gif` | the same script, which takes a picture after each key; ffmpeg joins them into a GIF |
+| `check.gif` | `scripts/check.tape`, a recording script for [VHS](https://github.com/charmbracelet/vhs), which types the commands into a real terminal |
+
+All but `check.gif` come in a light and a dark version, and GitHub shows the one that matches the reader's theme. The docs check fails when one is missing or has no description.
 
 ## Changing the Built-in Icons
 The built-in icons are SVG files from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), committed in `web/static/icons` so a build never needs the network for them. To add or remove one, edit `web/icons.txt` (one name per line, as dashboard-icons names its files) and run:

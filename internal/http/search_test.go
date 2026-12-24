@@ -86,7 +86,7 @@ func TestSearchExtras(t *testing.T) {
 		t.Errorf("@ narrows to links, without the web: %+v", res)
 	}
 	for _, q := range []string{"! scratch", "!"} {
-		if _, res := postSearch(t, s, "application/json", `{"q":"`+q+`"}`); len(res.Results) != 0 || !strings.Contains(res.Note, "later release") {
+		if _, res := postSearch(t, s, "application/json", `{"q":"`+q+`"}`); len(res.Results) != 0 || !strings.Contains(res.Note, "no pads") {
 			t.Errorf("%q: %+v", q, res)
 		}
 	}

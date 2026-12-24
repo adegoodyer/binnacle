@@ -7,13 +7,14 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/binnacle.svg)](https://pkg.go.dev/github.com/adegoodyer/binnacle)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads and a terminal version of the search come in later releases.
+binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads, for text you need for an hour or a day, arrive in the next release, and a terminal version of the search follows.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="The Example Lab dashboard: a line saying that one link is down, lists of links under headings with their versions, a table of apps with the state and version of dev, staging and prod, and a sidebar counting what is up and down">
+  <img src="docs/images/dashboard-light.png" alt="The Example Lab dashboard: a line saying that one link is down, lists of links under headings with their versions, and a table of three apps with a button for dev, staging and prod that shows whether each is live or down and its version">
 </picture>
 
+- [A Quick Look](#a-quick-look)
 - [Status](#status)
 - [What It Does](#what-it-does)
 - [Trying It](#trying-it)
@@ -23,15 +24,39 @@ binnacle is a self-hosted start page for a homelab. It shows your apps in one ta
 - [Contributing](#contributing)
 - [Licence](#licence)
 
+## A Quick Look
+These pictures show the made-up lab from [examples/](examples/README.md), so none of the names or addresses are real. Scratch pads are in them already, but arrive with v0.4, the next release.
+
+### Finding Something
+Press **Ctrl+K** on any page and type a few letters of what you want. Here `led stag` finds the staging copy of an app called ledger. Starting with `#` searches your notes and `!` your scratch pads, and Ctrl+Enter copies the command that was found without opening anything.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.gif">
+  <img src="docs/images/search-light.gif" alt="The search in use: led stag finds the staging link of an app, #undo commit finds a git command in a note and copies it, and ! drain node finds a line in a scratch pad and opens the pad there">
+</picture>
+
+### On a Phone
+The same page fits a phone, and your browser can install it as an app. A pad typed on one device is there on the others.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
+  <img src="docs/images/phone-light.png" alt="Three phone screens: the dashboard with its status counts and lists, the search with the links of one app, and a scratch pad holding a checklist and two commands">
+</picture>
+
+### Checking a Change
+The dashboard is a YAML file. `binnacle check` reports every mistake in it with its file and line, so a wrong name is found before it is on the page. If a broken file does get through, the running dashboard keeps the last good one and says so at the top.
+
+<img src="docs/images/check.gif" alt="A terminal: binnacle check lists three problems with their line numbers, and after they are fixed it says ok, 5 groups and 12 entries from 2 files">
+
 ## Status
-binnacle is young. The dashboard and the notes are finished and in daily use, and the next releases add the rest in this order:
+binnacle is young. The dashboard and the notes are finished and in daily use. The releases in bold are out, and the others follow in this order:
 
 | Release | Adds |
 | ------- | ---- |
 | **v0.1** | the dashboard: apps by environment, grouped lists, status checks, the Ctrl+K search over links, an installable app that opens offline, `binnacle check` and `binnacle import homer` |
 | **v0.2** | running versions, a line at the top that says what is down, a new look |
 | **v0.3** | notes: a folder of markdown (such as a git repository of cheat sheets) in the search, a page for each note, every command with a copy button |
-| v0.4 | scratch pads: a few named pads for throwaway text, saved on the server so every device sees them |
+| v0.4 (next) | scratch pads: a few named pads for throwaway text, saved on the server so every device sees them, and found by the search |
 | v0.5 | `bn`: the same search in the terminal |
 | v0.6 | `bn pad`: read and add to the pads from the terminal |
 
@@ -46,6 +71,7 @@ Until 1.0 a minor release may change the config's format. The [changelog](CHANGE
 | versions            | the version that runs, beside a link or on each environment's button, read from an address you give, such as Grafana's `/api/health` ([Versions](docs/configuration.md#versions)) |
 | Ctrl+K              | one search over every link; words match exactly in any order and a leading `'` makes a word fuzzy. Type a site's key, a space and Tab to search that site instead (`argo myapp`, then Tab) |
 | notes               | a folder of markdown files in the same search, down to the matching line. Enter opens the note there and Ctrl+Enter copies the command; start with `#` to search only notes ([Notes](docs/configuration.md#notes)) |
+| scratch pads (v0.4) | up to 20 named pads that save as you type. When two devices change the same pad you see both versions and choose, and a deleted pad can be brought back. They need a folder to be kept in ([Settings](docs/self-hosting.md#settings)) |
 | config in git       | the whole dashboard is one YAML file (plus any files it includes), checked by `binnacle check` and reloaded when it changes, with no restart                                                          |
 | one binary          | no database and no external services; the templates and assets are inside the binary                                                                                                                  |
 
@@ -68,7 +94,7 @@ Coming from [Homer](https://github.com/bastienwirtz/homer)? `binnacle import hom
 - [examples/](examples/README.md) has the made-up lab to copy from
 
 ## How It Works
-binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. Nothing is stored on the server: what you've opened recently and your theme stay in your browser.
+binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. What you've opened recently and your theme stay in your browser. The only thing kept on the server is your scratch pads, as plain markdown files.
 
 ## Security
 binnacle has no login of its own, because a start page is for one person or one household. Put it behind something that signs you in, such as [Authentik](https://goauthentik.io/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) or a VPN, and don't publish it to the internet without one. Every response carries a strict Content Security Policy (no outside scripts, styles or images) and the usual security headers. The logs record the route and the status, never what you searched for or your address.

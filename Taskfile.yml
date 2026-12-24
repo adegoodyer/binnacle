@@ -5,6 +5,7 @@ vars:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
   COMMIT:
     sh: git rev-parse --short=8 HEAD 2>/dev/null || echo unknown
+  VHS: ghcr.io/charmbracelet/vhs:v2.0.0 # records the README's terminal, and has ffmpeg for the search demo
   LDFLAGS: -X main.release={{.RELEASE}} -X main.commit={{.COMMIT}}
 
 tasks:
@@ -52,11 +53,29 @@ tasks:
       - mise exec -- gitleaks git --redact --no-banner .
 
   screenshots:
-    desc: Take the README's screenshots of the example lab again, light and dark (needs Docker)
+    desc: Make the README's pictures and recordings again (needs Docker)
+    deps: [screenshots:browser, screenshots:terminal]
+
+  screenshots:binary:
+    internal: true
+    run: once
     deps: [assets]
     cmds:
-      - CGO_ENABLED=0 GOOS=linux go build -o .bin/binnacle-screenshots ./cmd/binnacle
-      - docker run --rm -v "$PWD:/src" -w /tmp mcr.microsoft.com/playwright:v1.66.1-noble sh -c 'npm install --silent --no-audit --no-fund playwright@1.66.1 && cp /src/scripts/screenshots.mjs . && node screenshots.mjs && chown '"$(id -u):$(id -g)"' /src/docs/images/*.png'
+      - CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.commit={{.COMMIT}}" -o .bin/binnacle-screenshots ./cmd/binnacle
+
+  screenshots:browser:
+    internal: true
+    deps: [screenshots:binary]
+    cmds:
+      - docker run --rm -v "$PWD:/src" -w /tmp mcr.microsoft.com/playwright:v1.66.1-noble sh -c 'npm install --silent --no-audit --no-fund playwright@1.66.1 && cp /src/scripts/screenshots.mjs . && node screenshots.mjs && chown -R '"$(id -u):$(id -g)"' /src/docs/images /src/.bin/demo-light /src/.bin/demo-dark'
+      - for: [light, dark]
+        cmd: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src/.bin/demo-{{.ITEM}} --entrypoint ffmpeg {{.VHS}} -loglevel error -y -f concat -i frames.txt -vf "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" -fps_mode vfr /src/docs/images/search-{{.ITEM}}.gif
+
+  screenshots:terminal:
+    internal: true
+    deps: [screenshots:binary]
+    cmds:
+      - docker run --rm -v "$PWD:/src" -w /src --entrypoint sh {{.VHS}} -c 'cp .bin/binnacle-screenshots /usr/local/bin/binnacle && cp -r examples /lab && vhs -q scripts/check.tape && chown '"$(id -u):$(id -g)"' docs/images/check.gif'
 
   release:snapshot:
     desc: Build the release archives and packages into dist/ without publishing

@@ -152,7 +152,53 @@ class Editor {
       onCopy(e);
       this.click((e.target as Element).closest<HTMLElement>("[data-pad]")?.dataset.pad);
     });
+    window.addEventListener("hashchange", () => this.goTo());
     this.pickUp();
+    this.goTo();
+  }
+
+  // goTo shows the line that a search result opened the pad at, "#L12", with the caret at its end.
+  private goTo(): void {
+    const n = Number(/^#L(\d+)$/.exec(window.location.hash)?.[1] ?? 0);
+    const lines = this.text.value.split("\n");
+    const line = lines[n - 1];
+    if (line === undefined || this.theirs) {
+      return;
+    }
+    if (this.text.hidden) {
+      void this.view("edit");
+    }
+    const start = lines.slice(0, n - 1).reduce((sum, l) => sum + l.length + 1, 0);
+    this.text.focus({ preventScroll: true });
+    this.text.setSelectionRange(start + line.length, start + line.length);
+    // a textarea doesn't say where a line is, so a copy of it, wrapped the same way, is measured
+    const style = getComputedStyle(this.text);
+    const copy = document.createElement("div");
+    copy.className = "pad-copy";
+    copy.setAttribute("aria-hidden", "true");
+    copy.style.width = `${this.text.clientWidth}px`;
+    copy.style.padding = style.padding;
+    copy.style.font = style.font;
+    const at = document.createElement("span");
+    at.textContent = line || " ";
+    copy.append(lines.slice(0, n - 1).map((l) => l + "\n").join(""), at);
+    const box = this.text.parentElement as HTMLElement;
+    box.append(copy);
+    const { offsetTop: top, offsetHeight: height } = at;
+    copy.remove();
+    this.text.scrollTop = Math.max(0, top - this.text.clientHeight / 3);
+    const mark = document.createElement("div");
+    mark.className = "pad-mark";
+    mark.style.top = `${top - this.text.scrollTop}px`;
+    mark.style.height = `${height}px`;
+    box.querySelector(".pad-mark")?.remove();
+    box.append(mark);
+    mark.scrollIntoView({ block: "center" });
+    const done = (): void => mark.remove();
+    window.setTimeout(done, 4000);
+    this.text.addEventListener("input", done, { once: true });
+    // its own scroll, just asked for, arrives a moment later and isn't the reader's
+    window.setTimeout(() => this.text.addEventListener("scroll", done, { once: true }), 200);
   }
 
   private dirty(): boolean {
