@@ -58,11 +58,9 @@ These fields sit at the top level. All are optional.
 | `envs` | named sets of environments ([An App With Environments](#an-app-with-environments)) |
 | `check` | which links are checked, and how often ([Status Checks](#status-checks)) |
 | `search` | `search.web` is a web search used when nothing on the dashboard matches ([Search](#search)) |
-| `sources` | `sources.refs` lists folders of markdown notes. They are searched along with your links and each has a page |
+| `sources` | `sources.refs` lists folders of markdown notes. They are searched along with your links and each has a page ([Notes](#notes)) |
 | `include` | more files that hold groups ([Splitting It Into Files](#splitting-it-into-files)) |
 | `groups` | the dashboard itself |
-
-A notes folder in `sources.refs` has a `name`, a `path`, `pages` (a pattern for the files shown as pages, such as `cheatsheet-*.md`) and `edit` (a link for editing a file, with `{path}` where its path goes). Every markdown file in the folder has a page, at `/refs/<name>/<file>`, and `/refs` lists the ones that match `pages`. Pictures kept in the folder show on the page; one on another site becomes a link, because binnacle loads nothing from elsewhere.
 
 ## Groups
 A group is a section of the page with a heading. It has a `name`, its `entries` and optionally an `icon` shown beside the heading. Groups appear in the order they are written, and the sidebar lists them.
@@ -218,6 +216,32 @@ These addresses work without signing in on a standard install. binnacle sends no
 - an image tag such as `sha-fd0562f9` is shown without its `sha-`, and a full commit hash by its first eight characters
 - the version is read as often as the status, without following redirects, and up to 64 KB of the answer
 - nothing is shown when it can't be read, or while the link is down, because the last version read may no longer be the one that runs. An environment's button gives the reason instead, such as `HTTP 503`
+
+## Notes
+binnacle can search a folder of markdown files beside your links: cheat sheets, runbooks or any notes you keep. It reads the files and never changes them.
+
+```yaml
+title: Example Lab
+sources:
+  refs:
+    - name: notes
+      path: /data/refs/notes
+      pages: "cheatsheet-*.md"
+      edit: https://git.example.com/lab/notes/src/branch/main/{path}
+```
+
+| Field | What it does |
+| ----- | ------------ |
+| `name` | a short name for the folder. It is part of each note's address |
+| `path` | the folder, as binnacle sees it. In a container that is the path inside the container |
+| `pages` | which files the list at `/refs` shows, such as `cheatsheet-*.md`. The other files are still searched and still have a page |
+| `edit` | the address for editing a file, with `{path}` where its path goes. It adds an edit link to each note |
+
+Every markdown file in the folder has a page at `/refs/<name>/<file>`, with a copy button on each command. Pictures kept in the folder show on the page. One on another site becomes a link, because binnacle loads nothing from elsewhere.
+
+binnacle notices when a file changes, with no restart. To keep the folder in step with a git repository, run something beside binnacle that fetches it: the [Kubernetes example](../examples/kubernetes/deployment.yaml) uses git-sync. Settings shows how many files were read and when they last changed.
+
+Everyone who can open your dashboard can read every note in the folder, so keep passwords and keys out of it. [Search](#search) explains how to find a note and copy from it.
 
 ## Search
 Ctrl+K, or `/` outside a text field, opens the search on any page. It follows the rules of [fzf](https://github.com/junegunn/fzf)'s exact mode:

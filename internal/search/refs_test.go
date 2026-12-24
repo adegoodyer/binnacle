@@ -27,7 +27,10 @@ func TestRefs(t *testing.T) {
 	for name, body := range map[string]string{
 		"git/worktrees.md": "# Git worktrees\nintro\n## Rebase onto master\nRebase the branch before merging.\n```bash\n# rebase, from the worktree\ncd .worktrees/<name>\ngit fetch\ngit rebase origin/master\n```\n## Remove\n```bash\ngit worktree remove <path>\n```\n",
 		"git/history.md":   "# Git history\n## Rebase\n```bash\ngit rebase -i HEAD~3\n```\n",
-		"kubectl.md":       "# kubectl\n## Restart\n```bash\nkubectl rollout restart deployment/web\n```\n",
+		// a title that matches best has no command, and the contents only repeat it
+		"git/stash.md": "# Git Stash\n- [Git Stash](#git-stash)\n  - [Commands](#commands)\n## Commands\n```bash\ngit stash push\n```\n",
+		"prose.md":     "# Naming hosts\nName a host after its job.\n",
+		"kubectl.md":   "# kubectl\n## Restart\n```bash\nkubectl rollout restart deployment/web\n```\n",
 	} {
 		p := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -43,6 +46,8 @@ func TestRefs(t *testing.T) {
 		"worktree rebase":         "Rebase onto master | git rebase origin/master", // UAT 3.5: the page's words count too
 		"REBASE master":           "Rebase onto master | git rebase origin/master",
 		"rebase !master":          "Rebase | git rebase -i HEAD~3",
+		"git stash":               "Commands | git stash push",
+		"naming hosts":            "Naming hosts | # Naming hosts",
 		"rollout":                 "Restart | kubectl rollout restart deployment/web",
 		"^kubectl web$":           "Restart | kubectl rollout restart deployment/web",
 		"restart 'kbctlrlt":       "Restart | kubectl rollout restart deployment/web",

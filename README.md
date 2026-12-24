@@ -7,7 +7,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/binnacle.svg)](https://pkg.go.dev/github.com/adegoodyer/binnacle)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it. Your notes, scratch pads and a terminal version of the search come in later releases.
+binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads and a terminal version of the search come in later releases.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -24,13 +24,13 @@ binnacle is a self-hosted start page for a homelab. It shows your apps in one ta
 - [Licence](#licence)
 
 ## Status
-binnacle is young. The dashboard is finished and in daily use, and the next releases add the rest in this order:
+binnacle is young. The dashboard and the notes are finished and in daily use, and the next releases add the rest in this order:
 
 | Release | Adds |
 | ------- | ---- |
 | **v0.1** | the dashboard: apps by environment, grouped lists, status checks, the Ctrl+K search over links, an installable app that opens offline, `binnacle check` and `binnacle import homer` |
 | **v0.2** | running versions, a line at the top that says what is down, a new look |
-| v0.3 | notes: a folder of markdown (such as a git repository of cheat sheets) in the search, every command with a copy button |
+| **v0.3** | notes: a folder of markdown (such as a git repository of cheat sheets) in the search, a page for each note, every command with a copy button |
 | v0.4 | scratch pads: a few named pads for throwaway text, saved on the server so every device sees them |
 | v0.5 | `bn`: the same search in the terminal |
 | v0.6 | `bn pad`: read and add to the pads from the terminal |
@@ -45,6 +45,7 @@ Until 1.0 a minor release may change the config's format. The [changelog](CHANGE
 | status              | a dot for each environment and service you choose to check, from plain HTTP requests made by the server: no API tokens and no widgets                                                                 |
 | versions            | the version that runs, beside a link or on each environment's button, read from an address you give, such as Grafana's `/api/health` ([Versions](docs/configuration.md#versions)) |
 | Ctrl+K              | one search over every link; words match exactly in any order and a leading `'` makes a word fuzzy. Type a site's key, a space and Tab to search that site instead (`argo myapp`, then Tab) |
+| notes               | a folder of markdown files in the same search, down to the matching line. Enter opens the note there and Ctrl+Enter copies the command; start with `#` to search only notes ([Notes](docs/configuration.md#notes)) |
 | config in git       | the whole dashboard is one YAML file (plus any files it includes), checked by `binnacle check` and reloaded when it changes, with no restart                                                          |
 | one binary          | no database and no external services; the templates and assets are inside the binary                                                                                                                  |
 
@@ -57,12 +58,12 @@ cd binnacle
 docker compose -f examples/compose.yaml up
 ```
 
-Its links show as down because the addresses are invented. Press Ctrl+C to stop it. While it runs, edit `examples/config/binnacle.yaml` and reload the page to see the change.
+Its links show as down because the addresses are invented. Press Ctrl+K and type `#undo` to search its two cheat sheets. Press Ctrl+C to stop it. While it runs, edit `examples/config/binnacle.yaml` and reload the page to see the change.
 
 Coming from [Homer](https://github.com/bastienwirtz/homer)? `binnacle import homer config.yml` turns its config into one for binnacle.
 
 ## Running It for Real
-- [Configuration](docs/configuration.md) explains the dashboard's file: groups, environments, icons, status checks and search
+- [Configuration](docs/configuration.md) explains the dashboard's file: groups, environments, icons, status checks, notes and search
 - [Self-Hosting](docs/self-hosting.md) covers Docker, Kubernetes and Linux packages, putting a login in front, watching it and upgrading
 - [examples/](examples/README.md) has the made-up lab to copy from
 

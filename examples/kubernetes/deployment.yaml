@@ -1,4 +1,4 @@
-# binnacle, and git-sync beside it keeping a git repository of markdown notes up to date for the palette (from v0.3).
+# binnacle, and git-sync beside it keeping a git repository of markdown notes up to date for the search.
 # Both run as non-root with read-only root filesystems, which the namespace's restricted Pod Security level requires.
 apiVersion: apps/v1
 kind: Deployment
@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: binnacle
-          image: ghcr.io/adegoodyer/binnacle:0.2   # follows the fixes to 0.2 - or pin one, such as :0.2.0
+          image: ghcr.io/adegoodyer/binnacle:0.3   # follows the fixes to 0.3 - or pin one, such as :0.3.0
           args: ["serve"]
           env:
             - name: BINNACLE_CONFIG

@@ -58,7 +58,7 @@ Open http://localhost:8080 while the second command runs, and press Ctrl+C to st
 - **The config** is a ConfigMap mounted as a folder. An edit reaches the pod in about a minute and binnacle reloads it with no restart. Don't mount it with `subPath`, because Kubernetes never updates that kind of mount
 - **Your icons** go in a second ConfigMap mounted beside the first, because a ConfigMap can't hold a folder
 - **Status checks** leave from the pod. If your cluster uses NetworkPolicies, allow the pod out to each address it checks and into each service that is checked
-- **The notes container** (`git-sync`) in the example prepares for v0.3, when notes become searchable. Until you have a repository of notes to give it, take it out
+- **Your notes** are fetched by a second container, `git-sync`, which checks a git repository every minute. Give it your own repository, or take it out along with `sources` in the config if you have no notes. The example's 128 MB memory limit is enough for about 2,000 notes (they take around 70 MB), so raise it if you have many more
 
 ## A Linux Package or Binary
 Every release has packages and archives on the [releases page](https://github.com/adegoodyer/binnacle/releases). Download the one for your system:
@@ -108,9 +108,9 @@ If you collect metrics, the one to alert on is `binnacle_config_valid`. It is 1 
 Logs are JSON lines on standard output: each request's route, status and duration, and any change in a checked site's status. They never hold what you searched for or your address.
 
 ## Upgrading
-Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate. Until version 1.0, a new minor version such as 0.3 may change the config's format, and the changelog will say so.
+Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate. Until version 1.0, a new minor version such as 0.4 may change the config's format, and the changelog will say so.
 
-The image has three kinds of tag. `0.2.0` never changes, `0.2` follows the fixes to 0.2, and `latest` follows every release.
+The image has three kinds of tag. `0.3.0` never changes, `0.3` follows the fixes to 0.3, and `latest` follows every release.
 
 Run the new version's `binnacle check` on your config before you switch:
 
@@ -124,8 +124,8 @@ Run it from the folder that holds `config/` and `icons/`. It prints `ok` when th
 Releases are built by this repository's GitHub Actions and signed there. With the [GitHub CLI](https://cli.github.com) you can prove that a file or image came from them:
 
 ```bash
-gh attestation verify binnacle_0.2.0_linux_amd64.tar.gz -R adegoodyer/binnacle
-gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.2.0 -R adegoodyer/binnacle
+gh attestation verify binnacle_0.3.0_linux_amd64.tar.gz -R adegoodyer/binnacle
+gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.3.0 -R adegoodyer/binnacle
 ```
 
 Each ends with a line saying that verification succeeded. If one fails, don't run what you downloaded.

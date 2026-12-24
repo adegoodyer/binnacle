@@ -63,6 +63,9 @@ func Refs(ix *refs.Index, q string, usage map[string]Usage, now time.Time, limit
 		r.Line, r.Matches, bonus = bestLine(r.File, r.Section, pageFields(r.File), terms)
 		r.Text = strings.TrimSpace(r.File.Lines[r.Line-1])
 		r.Score += bonus
+		if !copies(r.File, r.Line) {
+			r.Score -= noCommand
+		}
 	}
 	best()
 	if limit > 0 && len(out) > limit {
@@ -180,6 +183,10 @@ func matchSection(f *refs.File, sec refs.Section, page []field, terms []term) (f
 // copy than its comment that matches two.
 const isCommand = 1.6
 
+// noCommand is what a section loses when its best line has nothing to copy, so that a page's title doesn't come before
+// the commands under it. It is less than a matched heading is worth, so notes that are only prose are still found.
+const noCommand = 2.0
+
 // maxMatches is the most lines of one section that Tab steps through.
 const maxMatches = 20
 
@@ -204,6 +211,9 @@ func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, 
 	var lines []int // those with the most words so far
 	words := 0
 	for i := from; i < to; i++ {
+		if isContents(f.Low[i]) {
+			continue
+		}
 		s, n := 0.0, 0
 		for k, t := range terms {
 			if t.not {
@@ -239,6 +249,21 @@ func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, 
 		matches = matches[at : at+maxMatches]
 	}
 	return line, matches, most / 2
+}
+
+// isContents says whether a line is from a page's own table of contents, "- [Undo](#undo)", which only repeats a heading.
+func isContents(l string) bool {
+	l = strings.TrimLeft(l, " \t-*+0123456789.")
+	return strings.HasPrefix(l, "[") && strings.Contains(l, "](#") && strings.HasSuffix(strings.TrimSpace(l), ")")
+}
+
+// copies says whether a line has a command to copy: one in a code block, or a single `code span`.
+func copies(f *refs.File, line int) bool {
+	l := f.Low[line-1]
+	if f.Code[line-1] {
+		return !isComment(l)
+	}
+	return strings.Count(l, "`") == 2
 }
 
 func isComment(l string) bool { return strings.HasPrefix(strings.TrimSpace(l), "#") }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+Your notes, beside your links. Give binnacle a folder of markdown and Ctrl+K searches it, down to the command you want to copy. A config written for 0.2 works unchanged.
+
 ### Added
 - **notes in the search**: Ctrl+K finds your notes as well as your links, from the markdown folders in `sources.refs`. Each result shows its best line; Tab steps through the others, Enter opens the note at that line and Ctrl+Enter copies the command. Start with `#` to search only the notes
 - **a page for every note**: `/refs`, and the book button at the top, lists the files that match `pages`. A note's page has its contents at the side, coloured code, an edit link and the commit it came from
@@ -18,6 +21,11 @@
 - Enter pressed before the search results have arrived waits for them. It used to do nothing, or open a result of the previous query
 - the Kubernetes example's git-sync container never fetched anything, because git refuses a folder that another user owns. It now uses a folder of its own
 - a search request over 64 KB is refused with a message that says so. It used to say the request was not valid JSON
+
+### Upgrading
+Change the image tag to `0.3`, or install the new package. To add notes, put a folder of markdown where binnacle can read it and name it under `sources.refs`; the [configuration guide](https://github.com/adegoodyer/binnacle/blob/v0.3.0/docs/configuration.md#notes) shows how.
+
+If your 0.2 config already has `sources.refs`, which 0.2 accepted and ignored, those notes become searchable as soon as you upgrade. Everyone who can open your dashboard can read them.
 
 ## [0.2.0] - 2026-12-24
 Running versions on the dashboard, a line that says what is down and a new look. A config written for 0.1 works unchanged.

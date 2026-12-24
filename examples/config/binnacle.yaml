@@ -28,7 +28,7 @@ check:
 search:
   web: https://duckduckgo.com/?q={q}
 
-# markdown notes, searchable from the palette (from v0.3) - the Compose and Kubernetes examples mount ../refs here
+# markdown notes, searched along with the links - the Compose and Kubernetes examples mount ../refs here
 sources:
   refs:
     - name: notes
