@@ -9,6 +9,7 @@
 - pages, scripts, styles and SVG icons are sent compressed (gzip) to browsers that accept it, with nothing to set up in your proxy
 
 ### Fixed
+- the Kubernetes example's git-sync container never fetched anything, because git refuses a folder that another user owns. It now uses a folder of its own
 - a search request over 64 KB is refused with a message that says so. It used to say the request was not valid JSON
 
 ## [0.2.0] - 2026-12-24

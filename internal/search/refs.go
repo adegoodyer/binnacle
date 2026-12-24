@@ -1,8 +1,11 @@
 package search
 
 import (
+	"runtime"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/adegoodyer/binnacle/internal/refs"
@@ -31,29 +34,103 @@ func Refs(ix *refs.Index, q string, usage map[string]Usage, now time.Time, limit
 	if positive == 0 {
 		return nil
 	}
-	var out []Ref
+	var files []*refs.File
 	for _, src := range ix.Sources {
-		for _, f := range src.Files {
-			page := []field{{lower(f.Title), label}, {lower(f.Path), label}}
-			for _, sec := range f.Sections {
-				quality, ok := matchSection(f, sec, page, terms)
-				if !ok {
-					continue
-				}
-				r := Ref{RID: "ref:" + f.Source + "/" + f.Path + "#" + sec.Heading, File: f, Section: sec}
-				bonus := 0.0
-				r.Line, bonus = bestLine(f, sec, page, terms)
-				r.Text = strings.TrimSpace(f.Lines[r.Line-1])
-				r.Score = quality + bonus + Boost(usage[r.RID], now)
-				out = append(out, r)
-			}
-		}
+		files = append(files, src.Files...)
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Score > out[j].Score })
+	// the files are shared out between the processors, each keeping its part's order
+	parts := make([][]Ref, min(runtime.GOMAXPROCS(0), 1+len(files)/500))
+	var wg sync.WaitGroup
+	for n := range parts {
+		wg.Go(func() {
+			for _, f := range files[len(files)*n/len(parts) : len(files)*(n+1)/len(parts)] {
+				parts[n] = append(parts[n], matchFile(f, terms, usage, now)...)
+			}
+		})
+	}
+	wg.Wait()
+	out := slices.Concat(parts...)
+	best := func() { sort.SliceStable(out, func(i, j int) bool { return out[i].Score > out[j].Score }) }
+	// finding the best line is the slow part, so only the sections with a chance of being shown get one
+	if limit > 0 {
+		out = top(out, 4*limit)
+	}
+	for i := range out {
+		r := &out[i]
+		bonus := 0.0
+		r.RID = r.rid()
+		r.Line, bonus = bestLine(r.File, r.Section, pageFields(r.File), terms)
+		r.Text = strings.TrimSpace(r.File.Lines[r.Line-1])
+		r.Score += bonus
+	}
+	best()
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
 	return out
+}
+
+// top keeps the n refs with the highest scores, in the order they came.
+func top(rs []Ref, n int) []Ref {
+	if len(rs) <= n {
+		return rs
+	}
+	scores := make([]float64, len(rs))
+	for i, r := range rs {
+		scores[i] = r.Score
+	}
+	slices.Sort(scores)
+	least := scores[len(scores)-n]
+	above := 0
+	for _, r := range rs {
+		if r.Score > least {
+			above++
+		}
+	}
+	level := n - above // how many of those that tie for the last places fit
+	out := make([]Ref, 0, n)
+	for _, r := range rs {
+		if r.Score > least {
+			out = append(out, r)
+		} else if r.Score == least && level > 0 {
+			out = append(out, r)
+			level--
+		}
+	}
+	return out
+}
+
+func pageFields(f *refs.File) []field {
+	return []field{{f.LowTitle, label}, {f.LowPath, label}}
+}
+
+// matchFile is the file's sections that match every term, without their best lines.
+func matchFile(f *refs.File, terms []term, usage map[string]Usage, now time.Time) []Ref {
+	page := pageFields(f)
+	whole := f.LowText(0, len(f.Low))
+	for _, t := range terms {
+		// a word that is nowhere in the file rules out all its sections at once
+		if !t.not && !t.fuzzy && !strings.Contains(page[0].text, t.text) && !strings.Contains(page[1].text, t.text) && !strings.Contains(whole, t.text) {
+			return nil
+		}
+	}
+	var out []Ref
+	for _, sec := range f.Sections {
+		quality, ok := matchSection(f, sec, page, terms)
+		if !ok {
+			continue
+		}
+		r := Ref{File: f, Section: sec, Score: quality}
+		if len(usage) > 0 {
+			r.Score += Boost(usage[r.rid()], now)
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+func (r *Ref) rid() string {
+	return "ref:" + r.File.Source + "/" + r.File.Path + "#" + r.Section.Heading
 }
 
 // body is the lines under a section's heading, as indexes into the file's lines.
@@ -66,7 +143,7 @@ func body(sec refs.Section) (int, int) {
 }
 
 func matchSection(f *refs.File, sec refs.Section, page []field, terms []term) (float64, bool) {
-	head := field{lower(sec.Heading), strong}
+	head := field{sec.LowHeading, strong}
 	from, to := body(sec)
 	total := 0.0
 	for _, t := range terms {
@@ -74,12 +151,14 @@ func matchSection(f *refs.File, sec refs.Section, page []field, terms []term) (f
 		for _, p := range page {
 			best = max(best, score(p, t))
 		}
-		// a line can't score more than this, so stop looking once there is one that does or the heading beats it
-		const most = weak * 1.5 * 1.3
-		for i := from; i < to && best < most; i++ {
-			best = max(best, score(field{f.Low[i], weak}, t))
-			if t.not && best > 0 {
-				break
+		// a line with the word at the start of a word: stop looking once there is one, or the heading beats it
+		const most = weak * 1.5
+		if best < most && (t.fuzzy || strings.Contains(f.LowText(from, to), t.text)) {
+			for i := from; i < to && best < most; i++ {
+				best = max(best, score(field{f.Low[i], weak}, t))
+				if t.not && best > 0 {
+					break
+				}
 			}
 		}
 		if t.not {

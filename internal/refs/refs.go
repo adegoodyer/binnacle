@@ -44,15 +44,28 @@ type File struct {
 	Page     bool   // whether it matches the source's pages: pattern
 	Lines    []string
 	Low      []string // Lines in lower case, for searching
-	Code     []bool   // whether each line is inside a fenced code block
+	LowTitle string
+	LowPath  string
+	low      string // the same as one string, which is much quicker to look through
+	at       []int  // where each line starts in low, and the end
+	Code     []bool // whether each line is inside a fenced code block
 	Sections []Section
 }
 
 // Section is a heading and the lines under it, up to the next heading of any level.
 type Section struct {
 	Heading    string // empty for the text before a file's first heading
+	LowHeading string // Heading in lower case
 	Level      int    // 1 to 6; 0 for the text before the first heading
 	Start, End int    // the lines, counted from 1, both included
+}
+
+// LowText is the lines from one index up to but not including another, in lower case, as one string.
+func (f *File) LowText(from, to int) string {
+	if from >= to {
+		return ""
+	}
+	return f.low[f.at[from] : f.at[to]-1]
 }
 
 // Pages are the source's files to list as pages.
@@ -165,7 +178,14 @@ var (
 func parse(p, text string) *File {
 	text = strings.TrimPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "\ufeff")
 	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
-	f := &File{Path: p, Lines: lines, Low: strings.Split(strings.ToLower(strings.TrimSuffix(text, "\n")), "\n"), Code: make([]bool, len(lines))}
+	low := strings.ToLower(strings.TrimSuffix(text, "\n"))
+	f := &File{Path: p, Lines: lines, Low: strings.Split(low, "\n"), low: low, Code: make([]bool, len(lines))}
+	for i, n := 0, 0; i <= len(f.Low); i++ {
+		f.at = append(f.at, n)
+		if i < len(f.Low) {
+			n += len(f.Low[i]) + 1
+		}
+	}
 	cur := Section{Start: 1}
 	end := func(last int) {
 		// the text before the first heading is a section only when there is some
@@ -197,7 +217,7 @@ func parse(p, text string) *File {
 		}
 		end(i)
 		text := plain(m[2])
-		cur = Section{Heading: text, Level: len(m[1]), Start: i + 1}
+		cur = Section{Heading: text, LowHeading: strings.ToLower(text), Level: len(m[1]), Start: i + 1}
 		if f.Title == "" && cur.Level == 1 {
 			f.Title = text
 		}
@@ -206,6 +226,7 @@ func parse(p, text string) *File {
 	if f.Title == "" {
 		f.Title = strings.TrimSuffix(path.Base(p), path.Ext(p))
 	}
+	f.LowTitle, f.LowPath = strings.ToLower(f.Title), strings.ToLower(p)
 	return f
 }
 

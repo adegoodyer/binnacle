@@ -62,8 +62,9 @@ spec:
           args:
             - --repo=https://git.example.com/lab/notes.git
             - --ref=main
-            - --root=/data/refs
-            - --link=notes
+            # a folder git-sync makes itself: git refuses to use one another user owns, as the volume's own folder is
+            - --root=/data/refs/git
+            - --link=/data/refs/notes
             - --period=60s
           securityContext:
             runAsUser: 65533
