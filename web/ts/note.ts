@@ -1,22 +1,6 @@
 // A note's page: the copy buttons, and the line that a link's #L<n> points at.
 
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // browsers give no clipboard to a page served over plain http, as many homelabs are: the old way still works there
-    const t = document.createElement("textarea");
-    t.value = text;
-    t.setAttribute("readonly", "");
-    t.className = "sr-only";
-    document.body.append(t);
-    t.select();
-    const ok = document.execCommand("copy");
-    t.remove();
-    return ok;
-  }
-}
+import { copy } from "./copy";
 
 function onCopy(e: MouseEvent): void {
   const b = (e.target as Element | null)?.closest<HTMLButtonElement>("button[data-copy]");

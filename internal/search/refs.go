@@ -18,6 +18,7 @@ type Ref struct {
 	Section refs.Section
 	Line    int    // the best line's number, counted from 1; the heading's when no line under it matched
 	Text    string // that line
+	Matches []int  // every line with as many of the words, the best one included, in order
 	Score   float64
 }
 
@@ -59,7 +60,7 @@ func Refs(ix *refs.Index, q string, usage map[string]Usage, now time.Time, limit
 		r := &out[i]
 		bonus := 0.0
 		r.RID = r.rid()
-		r.Line, bonus = bestLine(r.File, r.Section, pageFields(r.File), terms)
+		r.Line, r.Matches, bonus = bestLine(r.File, r.Section, pageFields(r.File), terms)
 		r.Text = strings.TrimSpace(r.File.Lines[r.Line-1])
 		r.Score += bonus
 	}
@@ -179,10 +180,16 @@ func matchSection(f *refs.File, sec refs.Section, page []field, terms []term) (f
 // copy than its comment that matches two.
 const isCommand = 1.6
 
+// maxMatches is the most lines of one section that Tab steps through.
+const maxMatches = 20
+
 // bestLine is the line under the heading that matches the most words, with commands preferred, and a bonus for how
 // well it matches. A word the page is about says little about a line in it, so it counts for half: in the page about
 // worktrees, "worktree rebase" means the line with the rebase.
-func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, float64) {
+//
+// The other lines with as many of the words are returned too, in order. By qr's rule a heading or a comment stands for
+// the first command under it, so a match is usually a line worth copying.
+func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, []int, float64) {
 	line, most := sec.Start, 0.0
 	worth := make([]float64, len(terms))
 	for i, t := range terms {
@@ -194,19 +201,66 @@ func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, 
 		}
 	}
 	from, to := body(sec)
+	var lines []int // those with the most words so far
+	words := 0
 	for i := from; i < to; i++ {
-		s := 0.0
-		for n, t := range terms {
-			if !t.not {
-				s += worth[n] * score(field{f.Low[i], weak}, t)
+		s, n := 0.0, 0
+		for k, t := range terms {
+			if t.not {
+				continue
+			}
+			if v := score(field{f.Low[i], weak}, t); v > 0 {
+				s += worth[k] * v
+				n++
 			}
 		}
-		if s > 0 && f.Code[i] && !strings.HasPrefix(strings.TrimSpace(f.Low[i]), "#") {
+		if s > 0 && f.Code[i] && !isComment(f.Low[i]) {
 			s += isCommand
 		}
 		if s > most {
 			line, most = i+1, s
 		}
+		if n > words {
+			words, lines = n, lines[:0]
+		}
+		if n > 0 && n == words {
+			lines = append(lines, i+1)
+		}
 	}
-	return line, most / 2
+	line = command(f, sec, line)
+	matches := []int{line}
+	for _, l := range lines {
+		matches = append(matches, command(f, sec, l))
+	}
+	slices.Sort(matches)
+	matches = slices.Compact(matches)
+	if len(matches) > maxMatches { // keep the best line among them
+		at := max(0, min(slices.Index(matches, line)-maxMatches/2, len(matches)-maxMatches))
+		matches = matches[at : at+maxMatches]
+	}
+	return line, matches, most / 2
+}
+
+func isComment(l string) bool { return strings.HasPrefix(strings.TrimSpace(l), "#") }
+
+// command is the line that a line stands for: the first command of the section for its heading, the command under it
+// for a comment in a code block, and otherwise the line itself.
+func command(f *refs.File, sec refs.Section, line int) int {
+	_, to := body(sec)
+	heading := sec.Level > 0 && line == sec.Start
+	if !heading && (!f.Code[line-1] || !isComment(f.Low[line-1])) {
+		return line
+	}
+	for i := line; i < to; i++ {
+		if !f.Code[i] {
+			if heading {
+				continue
+			}
+			break
+		}
+		if strings.TrimSpace(f.Low[i]) != "" && !isComment(f.Low[i]) {
+			return i + 1
+		}
+	}
+	return line
 }

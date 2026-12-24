@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/refs"
+	"github.com/adegoodyer/binnacle/internal/render"
 	"github.com/adegoodyer/binnacle/internal/search"
 )
 
@@ -22,6 +24,7 @@ const (
 	maxSearchBody = 64 << 10 // a query and 200 usage entries with long names fit in about half of it
 	maxUsage      = 200      // usage entries the page sends; more are ignored
 	maxResults    = 50
+	maxNotes      = 6 // notes shown under the links, for a query with no prefix
 	maxRecent     = 8 // results for an empty query: the recently used list
 )
 
@@ -42,7 +45,16 @@ type searchResult struct {
 	Where string     `json:"where"`
 	Icon  icons.Icon `json:"icon"`
 	State string     `json:"state,omitempty"` // up, down or checking; empty when it has no status
-	Text  string     `json:"text,omitempty"`  // a note's best matching line
+	// a note's matching lines, in order, and which of them is the best
+	Lines []noteLine `json:"lines,omitempty"`
+	Best  int        `json:"best,omitempty"`
+}
+
+// noteLine is a line of a note that matched: where it is, what it says and what copying it gives.
+type noteLine struct {
+	Line int    `json:"line"`
+	Text string `json:"text"`
+	Copy string `json:"copy"`
 }
 
 // handoff is an entry whose own search the query can be handed to: the query's first word is its key, and Tab
@@ -120,7 +132,7 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, res)
 		return
 	case "refs":
-		s.searchRefs(&res, d, q, usage)
+		s.searchRefs(&res, d, q, usage, maxResults)
 		writeJSON(w, res)
 		return
 	}
@@ -139,6 +151,10 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		}
 		res.Results = append(res.Results, r)
 	}
+	// one letter would match nearly every note
+	if kind == "" && len(d.Refs) > 0 && s.opts.Notes != nil && utf8.RuneCountInString(strings.TrimSpace(q)) > 1 {
+		s.searchRefs(&res, d, q, usage, maxNotes)
+	}
 	res.Handoff = findHandoff(d, q)
 	// a prefix asks for one kind of result, so the web isn't offered with one
 	if d.WebSearch != "" && strings.TrimSpace(q) != "" && kind == "" {
@@ -147,20 +163,40 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, res)
 }
 
-// searchRefs answers a "#" query from the notes.
-func (s *Server) searchRefs(res *searchResponse, d *dashboard.Dashboard, q string, usage map[string]search.Usage) {
+// searchRefs adds the notes that match.
+func (s *Server) searchRefs(res *searchResponse, d *dashboard.Dashboard, q string, usage map[string]search.Usage, limit int) {
 	if len(d.Refs) == 0 || s.opts.Notes == nil {
 		res.Note = "no notes are set up - sources.refs in the config names their folders"
 		return
 	}
-	for _, r := range search.Refs(s.opts.Notes.Current(), q, usage, time.Now(), maxResults) {
+	for _, r := range search.Refs(s.opts.Notes.Current(), q, usage, time.Now(), limit) {
 		label := []string{r.File.Title}
 		if h := r.Section.Heading; h != "" && h != r.File.Title {
 			label = append(label, h)
 		}
-		res.Results = append(res.Results, searchResult{RID: r.RID, Kind: "ref", Label: label, Text: r.Text,
-			URL: refURL(r.File) + "#L" + strconv.Itoa(r.Line), Where: r.File.Source + "/" + r.File.Path + ":" + strconv.Itoa(r.Line)})
+		out := searchResult{RID: r.RID, Kind: "ref", Label: label, URL: refURL(r.File), Where: r.File.Path}
+		for i, l := range r.Matches {
+			if l == r.Line {
+				out.Best = i
+			}
+			out.Lines = append(out.Lines, noteLine{Line: l, Text: shown(r.File, l), Copy: render.Copy(r.File, l)})
+		}
+		res.Results = append(res.Results, out)
 	}
+}
+
+var listMark = regexp.MustCompile(`^([-*+>]|#{1,6}|[0-9]+[.)])\s+(\[[ xX]\]\s+)?`)
+
+// shown is a line as the palette shows it: outside code without its list or heading mark, and never very long.
+func shown(f *refs.File, line int) string {
+	l := strings.TrimSpace(f.Lines[line-1])
+	if !f.Code[line-1] {
+		l = listMark.ReplaceAllString(l, "")
+	}
+	if r := []rune(l); len(r) > 240 {
+		return string(r[:240]) + "..."
+	}
+	return l
 }
 
 // refURL is a note's page.

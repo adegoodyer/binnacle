@@ -369,6 +369,17 @@
   .p-row.sel .s { color: var(--c-body); }
   .p-row .side { display: flex; align-items: center; gap: 0.375rem; }
   .p-ico { display: inline-flex; flex: none; }
+  /* a note's matching line, marked as its page marks it */
+  .p-row .best { display: flex; gap: 0.45rem; margin-top: 0.1rem; font: 400 0.8rem var(--font-mono); color: var(--c-body); }
+  .p-row .best::before { flex: none; font-size: 0.6rem; line-height: 1.25rem; color: var(--c-acc); content: "\25B6"; }
+  .p-row .best > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .p-row .t .file { font: 400 0.8rem var(--font-mono); color: var(--c-dim); }
+  .p-row.sel .t .file { color: var(--c-body); }
+  .p-row .of { font: 400 0.72rem var(--f-ui); color: var(--c-dim); white-space: nowrap; }
+  .p-row.sel .of { color: var(--c-body); }
+  .p-row:not(.sel) .of-side { display: none; }
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; z-index: 20; max-width: calc(100vw - 2rem); overflow: hidden; transform: translateX(-50%); padding: 0.5rem 0.9rem; border: 1px solid var(--c-line-firm); border-radius: 0.56rem; background: var(--c-raised); box-shadow: var(--shadow); font: 500 0.85rem var(--f-ui); color: var(--c-hl); white-space: nowrap; text-overflow: ellipsis; }
+  .toast:empty { display: none; }
   .p-note { padding: 0 1.125rem; font: 400 0.82rem var(--f-ui); color: var(--c-dim); }
   .p-note:not(:empty) { padding-bottom: 0.625rem; }
   .p-foot { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; padding: 0.625rem 1rem; border-top: 1px solid var(--c-line); background: var(--c-sunken); font: 400 0.75rem var(--f-ui); color: var(--c-dim); }

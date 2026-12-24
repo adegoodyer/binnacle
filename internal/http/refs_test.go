@@ -45,12 +45,26 @@ func TestSearchingNotes(t *testing.T) {
 		t.Fatalf("nothing found: %+v", res)
 	}
 	r := res.Results[0]
-	if r.Kind != "ref" || strings.Join(r.Label, " · ") != "Git · Undo" || r.Text != "git reset --soft HEAD~1" ||
-		r.URL != "/refs/notes/cheatsheet-git.md#L16" || r.Where != "notes/cheatsheet-git.md:16" {
+	if r.Kind != "ref" || strings.Join(r.Label, " · ") != "Git · Undo" || r.URL != "/refs/notes/cheatsheet-git.md" || r.Where != "cheatsheet-git.md" ||
+		r.Lines[r.Best] != (noteLine{Line: 16, Text: "git reset --soft HEAD~1", Copy: "git reset --soft HEAD~1"}) {
 		t.Errorf("first result: %+v", r)
 	}
-	if _, res := postSearch(t, s, "application/json", `{"q":"git reset"}`); len(res.Results) != 0 {
-		t.Errorf("notes came back without the #: %+v", res)
+	// with no prefix the links come first and a few notes follow; "@" leaves them out
+	if _, res := postSearch(t, s, "application/json", `{"q":"git"}`); len(res.Results) < 2 || res.Results[0].Kind != "link" || res.Results[1].Kind != "ref" || len(res.Results) > 1+maxNotes {
+		t.Errorf("git: %+v", res.Results)
+	}
+	if _, res := postSearch(t, s, "application/json", `{"q":"@git"}`); len(res.Results) != 1 {
+		t.Errorf("@git: %+v", res.Results)
+	}
+	if _, res := postSearch(t, s, "application/json", `{"q":"g"}`); len(res.Results) != 1 {
+		t.Errorf("one letter: %+v", res.Results)
+	}
+	if _, res := postSearch(t, s, "application/json", `{"q":"#reflog lists"}`); len(res.Results) == 0 || !strings.HasPrefix(res.Results[0].Lines[0].Text, "`git reflog` lists where") || res.Results[0].Lines[0].Copy != "git reflog" {
+		t.Errorf("a list item: %+v", res.Results)
+	}
+	// a comment stands for the command under it
+	if _, res := postSearch(t, s, "application/json", `{"q":"#merged branch remote"}`); len(res.Results) == 0 || res.Results[0].Lines[res.Results[0].Best].Copy != "git branch -d <branch>" {
+		t.Errorf("a comment: %+v", res.Results)
 	}
 	if body := get(t, s, "/metrics").Body.String(); !strings.Contains(body, `binnacle_refs_files{source="notes"} 3`) {
 		t.Error("the metrics don't count the notes")

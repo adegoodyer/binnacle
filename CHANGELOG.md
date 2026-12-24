@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- **notes in the search (in progress)**: `POST /search` answers a query starting with `#` from the markdown folders in `sources.refs`, by heading, with the best line under it. The palette follows before the release
+- **notes in the search**: Ctrl+K finds your notes as well as your links, from the markdown folders in `sources.refs`. Each result shows its best line; Tab steps through the others, Enter opens the note at that line and Ctrl+Enter copies the command. Start with `#` to search only the notes
 - **a page for every note**: `/refs`, and the book button at the top, lists the files that match `pages`. A note's page has its contents at the side, coloured code, an edit link and the commit it came from
 - **copy buttons**: every command in a shell block copies on its own, without its trailing comment. A command that runs over several lines is copied whole, as is a block in any other language, and a line with one `code span` copies the span
 - pictures beside your notes are shown, and links between notes open the other note's page. A picture on another site becomes a link to it, so a page never loads anything from elsewhere
@@ -15,6 +15,7 @@
 - the dark theme has more depth: the page, panels, headings, top bar and buttons each have their own shade, with firmer lines and brighter text
 
 ### Fixed
+- Enter pressed before the search results have arrived waits for them. It used to do nothing, or open a result of the previous query
 - the Kubernetes example's git-sync container never fetched anything, because git refuses a folder that another user owns. It now uses a folder of its own
 - a search request over 64 KB is refused with a message that says so. It used to say the request was not valid JSON
 

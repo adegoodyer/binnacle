@@ -28,7 +28,7 @@
     </button>{{end}}
     <span class="flex-1"></span>
     <span id="offline-mark" class="offline-mark" role="status" hidden>Offline</span>
-    <button class="search-field" type="button" data-action="palette" aria-keyshortcuts="Control+K /"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search links</span><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></button>
+    <button class="search-field" type="button" data-action="palette" aria-keyshortcuts="Control+K /"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search links{{if .Dash.Refs}} and notes{{end}}</span><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></button>
     <nav class="flex items-center gap-1">
       <button class="icon-btn search-icon" type="button" data-action="palette" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[1.1rem]" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       {{if .Dash.Refs}}<a class="icon-btn" href="/refs" aria-label="Notes" title="Notes">
@@ -58,13 +58,14 @@
   <div class="p-input">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <span class="token" id="p-token" hidden></span>
-    <input id="p-q" type="text" role="combobox" aria-expanded="true" aria-controls="p-list" aria-autocomplete="list" aria-label="Search links" autocomplete="off" spellcheck="false" placeholder="Search links">
+    <input id="p-q" type="text" role="combobox" aria-expanded="true" aria-controls="p-list" aria-autocomplete="list" aria-label="Search links{{if .Dash.Refs}} and notes{{end}}" autocomplete="off" spellcheck="false" placeholder="Search links{{if .Dash.Refs}} and notes{{end}}">
     <kbd class="kbd">Esc</kbd>
   </div>
   <div class="p-body" id="p-list" role="listbox" aria-label="Results"></div>
   <p class="p-note" id="p-note" role="status"></p>
-  <div class="p-foot"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span class="desk-only"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">↵</kbd> new tab</span><span><kbd class="kbd">Tab</kbd> next · search a site</span><span class="sp"><code>@</code> links only</span></div>
+  <div class="p-foot"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span class="desk-only"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">↵</kbd> new tab{{if .Dash.Refs}} · copy{{end}}</span><span><kbd class="kbd">Tab</kbd> next · search a site</span><span class="sp"><code>@</code> links{{if .Dash.Refs}} · <code>#</code> notes{{else}} only{{end}}</span></div>
 </dialog>
+<p id="toast" class="toast" role="status"></p>
 </body>
 </html>
 {{end}}

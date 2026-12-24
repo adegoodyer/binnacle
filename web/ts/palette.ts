@@ -3,18 +3,24 @@
 // the selected result where Settings says links open, and Ctrl+Enter always in a new tab. Tab hands the query to an
 // entry's own search when its first word is that entry's key ("argo hub" + Tab is "Search Argo CD for hub"), and
 // otherwise moves to the next result. With search.web set, the web search is offered too, and is what Enter opens
-// when nothing else matched.
+// when nothing else matched. A note's result has the lines that matched: Tab steps through them, Enter opens the note at
+// the one shown and Ctrl+Enter copies its command.
 
+import { copy, say } from "./copy";
 import { recordRid, renderRecent, usageForSearch } from "./dashboard";
 import { opensInNewTab } from "./settings";
 
 type Icon = { Src?: string; Dark?: string; Glyph?: string };
-type Result = { rid: string; kind: string; label: string[]; url: string; where: string; icon: Icon; state?: string };
+type Line = { line: number; text: string; copy: string };
+type Result = { rid: string; kind: string; label: string[]; url: string; where: string; icon: Icon; state?: string; lines?: Line[]; best?: number };
 type Handoff = { rid: string; name: string; icon: Icon; template: string; rest: string };
 type Response = { results: Result[]; handoff?: Handoff; web?: string; note?: string; error?: string };
 
 // a row of the palette: what it shows and what Enter does with it
-type Row = { id: string; rid?: string; url: string; build: (el: HTMLElement) => void };
+type Row = { id: string; rid?: string; url: string; build: (el: HTMLElement) => void; note?: NoteRow };
+
+// a note's row: its matching lines, the one shown, and how to show another
+type NoteRow = { lines: Line[]; at: number; show: () => void };
 
 const PAUSE = 80;
 
@@ -32,6 +38,7 @@ let tokenKey = ""; // the key it was taken with, which Backspace puts back
 let timer = 0;
 let seq = 0;
 let inflight: AbortController | undefined;
+let waiting = false; // what is typed has no answer yet, so the rows are for an older query
 
 export function initPalette(): void {
   const d = document.getElementById("palette");
@@ -71,7 +78,7 @@ export function initPalette(): void {
     const el = (e.target as Element).closest<HTMLElement>("[role=option]");
     if (el) {
       e.preventDefault();
-      activate(Number(el.dataset.i), e.ctrlKey || e.metaKey);
+      activate(Number(el.dataset.i), e.ctrlKey || e.metaKey ? "tab" : "open");
     }
   });
   // a click on the backdrop, outside the box, closes it
@@ -100,12 +107,15 @@ function query(): string {
 }
 
 function schedule(): void {
+  waiting = true;
   window.clearTimeout(timer);
   timer = window.setTimeout(run, PAUSE);
 }
 
 async function run(): Promise<void> {
   const mine = ++seq;
+  waiting = true;
+  window.clearTimeout(timer);
   inflight?.abort();
   inflight = new AbortController();
   let res: Response;
@@ -126,6 +136,7 @@ async function run(): Promise<void> {
   if (mine !== seq) {
     return; // a newer query has been sent
   }
+  waiting = false;
   render(res);
 }
 
@@ -166,6 +177,10 @@ function render(res: Response): void {
   if (links.length > 0) {
     addGroup(q === "" && !token ? "Recently used" : "Links", links.map((r) => linkRow(r)));
   }
+  const notes = res.results.filter((r) => r.kind === "ref");
+  if (notes.length > 0) {
+    addGroup("Notes", notes.map((r) => noteRow(r)));
+  }
   // the hand-off on offer, as a row too, so a phone (with no Tab key) can choose it; Enter only opens it when chosen
   if (candidate) {
     const h = candidate;
@@ -197,7 +212,7 @@ function render(res: Response): void {
         url,
         build: (el) => {
           const g = glyph("↗");
-          el.append(g, main(`Search the web for “${q}”`, links.length ? where(url) : "Enter searches the web"));
+          el.append(g, main(`Search the web for “${q}”`, links.length + notes.length ? where(url) : "Enter searches the web"));
         },
       },
     ]);
@@ -205,11 +220,11 @@ function render(res: Response): void {
 
   let msg = res.error ?? res.note ?? "";
   if (!msg && rows.length === 0) {
-    msg = q === "" ? "Links you open show here." : "No matches.";
+    msg = q === "" ? "Links you open show here." : q === "#" ? "Type a few words to search the notes." : "No matches.";
   }
   note.textContent = msg;
-  // Enter's default: the first link, or with none the web search (UAT 1.21), never the offered hand-off
-  select(links.length === 0 && !token && res.web ? webAt : 0);
+  // Enter's default: the first link or note, or with none the web search (UAT 1.21), never the offered hand-off
+  select(links.length + notes.length === 0 && !token && res.web ? webAt : 0);
 }
 
 function linkRow(r: Result): Row {
@@ -230,6 +245,61 @@ function linkRow(r: Result): Row {
       el.append(icon(r.icon), main(r.label.join(" · "), r.where, true), side);
     },
   };
+}
+
+function noteRow(r: Result): Row {
+  const lines = r.lines ?? [];
+  const best = document.createElement("div");
+  best.className = "best";
+  const of = document.createElement("span");
+  of.className = "of";
+  const n: NoteRow = {
+    lines,
+    at: r.best ?? 0,
+    show: () => {
+      const text = document.createElement("span");
+      mark(text, lines[n.at]?.text ?? "", words());
+      best.replaceChildren(text);
+      of.textContent = `${n.at + 1} of ${lines.length}`;
+    },
+  };
+  return {
+    id: r.rid,
+    rid: r.rid,
+    url: r.url,
+    note: n,
+    build: (el) => {
+      const m = main(r.label[r.label.length - 1], "", true);
+      m.querySelector(".s")?.remove();
+      const file = document.createElement("span");
+      file.className = "file";
+      mark(file, r.where, words());
+      m.querySelector(".t")?.append(" · ", file);
+      n.show();
+      m.append(best);
+      el.append(glyph("#"), m);
+      if (lines.length > 1) {
+        const side = document.createElement("div");
+        side.className = "side desk-only of-side";
+        const k = document.createElement("kbd");
+        k.className = "kbd";
+        k.textContent = "Tab";
+        side.append(of, k);
+        el.append(side);
+      }
+    },
+  };
+}
+
+// step moves through the selected note's lines, and says whether there was another in that direction.
+function step(by: number): boolean {
+  const n = rows[selected]?.note;
+  if (!n || !n.lines[n.at + by]) {
+    return false;
+  }
+  n.at += by;
+  n.show();
+  return true;
 }
 
 function addGroup(name: string, items: Row[]): void {
@@ -384,9 +454,7 @@ function onKey(e: KeyboardEvent): void {
       break;
     case "Enter":
       e.preventDefault();
-      if (rows.length > 0) {
-        activate(selected, e.ctrlKey || e.metaKey);
-      }
+      void enter(e.ctrlKey || e.metaKey);
       break;
     case "Tab":
       if (candidate && !e.shiftKey) {
@@ -397,6 +465,8 @@ function onKey(e: KeyboardEvent): void {
         setToken(h);
         input.value = h.rest;
         run();
+      } else if (step(e.shiftKey ? -1 : 1)) {
+        e.preventDefault();
       } else if (rows.length > 1) {
         e.preventDefault();
         select(selected + (e.shiftKey ? -1 : 1));
@@ -416,7 +486,22 @@ function onKey(e: KeyboardEvent): void {
   }
 }
 
-function activate(i: number, newTab: boolean): void {
+// enter acts on the selected row. Pressed before the answer to what was typed, it waits for it: the rows still showing
+// are for something else.
+async function enter(ctrl: boolean): Promise<void> {
+  if (waiting) {
+    await run();
+    if (waiting || !dialog.open) {
+      return; // typed on, or closed, meanwhile
+    }
+  }
+  const row = rows[selected];
+  if (row) {
+    activate(selected, !ctrl ? "open" : row.note ? "copy" : "tab");
+  }
+}
+
+function activate(i: number, how: "open" | "tab" | "copy"): void {
   const row = rows[i];
   if (!row) {
     return;
@@ -426,9 +511,21 @@ function activate(i: number, newTab: boolean): void {
     renderRecent();
   }
   dialog.close();
-  if (newTab || opensInNewTab()) {
-    window.open(row.url, "_blank", "noopener");
+  const line = row.note?.lines[row.note.at];
+  if (how === "copy") {
+    const text = line?.copy ?? "";
+    void copy(text).then((ok) => {
+      say(ok ? `Copied: ${text.split("\n")[0]}` : "The browser didn't allow the copy");
+    });
+    return;
+  }
+  const url = line ? `${row.url}#L${line.line}` : row.url;
+  // a note is binnacle's own page, so the setting for links to other sites doesn't apply to it
+  if (how === "tab" || (!row.note && opensInNewTab())) {
+    window.open(url, "_blank", "noopener");
+  } else if (new URL(url, window.location.href).href === window.location.href) {
+    window.dispatchEvent(new HashChangeEvent("hashchange")); // already there: show the line again
   } else {
-    window.location.assign(row.url);
+    window.location.assign(url);
   }
 }

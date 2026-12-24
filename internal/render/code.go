@@ -9,6 +9,8 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
+
+	"github.com/adegoodyer/binnacle/internal/refs"
 )
 
 // maxHighlight is the most code coloured in one block. A longer one is a dump, and is shown plain.
@@ -60,6 +62,44 @@ func copyButton(text, class string) string {
 }
 
 var heredoc = regexp.MustCompile(`<<-?\s*["']?([A-Za-z_][A-Za-z0-9_]*)["']?`)
+
+// Copy is what copying one line of a note gives: a command as its copy button has it, the one `code span` of any other
+// line, or the line itself.
+func Copy(f *refs.File, line int) string {
+	i := line - 1
+	if i < 0 || i >= len(f.Lines) {
+		return ""
+	}
+	if !f.Code[i] {
+		if m := span.FindAllStringSubmatch(f.Lines[i], 2); len(m) == 1 {
+			return m[0][1]
+		}
+		return strings.TrimSpace(f.Lines[i])
+	}
+	from, to := i, i+1
+	for from > 0 && f.Code[from-1] {
+		from--
+	}
+	for to < len(f.Lines) && f.Code[to] {
+		to++
+	}
+	lang := ""
+	if from > 0 {
+		lang, _, _ = strings.Cut(strings.TrimLeft(f.Lines[from-1], " \t`~"), " ")
+	}
+	if slices.Contains(shells, strings.ToLower(lang)) {
+		// a later line of a command over several lines belongs to its first
+		all := commands(f.Lines[from:to])
+		for n := i - from; n >= 0; n-- {
+			if c := all[n]; c != "" && (n == i-from || strings.Count(c, "\n") >= i-from-n) {
+				return c
+			}
+		}
+	}
+	return strings.TrimSpace(f.Lines[i])
+}
+
+var span = regexp.MustCompile("`([^`]+)`")
 
 // commands is what each line's copy button copies, by qr's rule: the line without its trailing comment, and nothing
 // for a blank line or a comment. A command that runs over several lines - a \ at the end, or a here-document - is

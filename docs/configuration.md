@@ -58,7 +58,7 @@ These fields sit at the top level. All are optional.
 | `envs` | named sets of environments ([An App With Environments](#an-app-with-environments)) |
 | `check` | which links are checked, and how often ([Status Checks](#status-checks)) |
 | `search` | `search.web` is a web search used when nothing on the dashboard matches ([Search](#search)) |
-| `sources` | `sources.refs` lists folders of markdown notes. The fields are accepted now and the notes become searchable in v0.3 |
+| `sources` | `sources.refs` lists folders of markdown notes. They are searched along with your links and each has a page |
 | `include` | more files that hold groups ([Splitting It Into Files](#splitting-it-into-files)) |
 | `groups` | the dashboard itself |
 
@@ -229,9 +229,12 @@ Ctrl+K, or `/` outside a text field, opens the search on any page. It follows th
 | `ledger !prod` | ledger's links, leaving out any with "prod" |
 | `^gra` | something that starts with "gra" |
 | `page$` | something that ends with "page" |
-| `@argo` | links only. This will matter once notes and pads are searched too |
+| `@argo` | links only |
+| `#git undo` | notes only, by their headings and every line under them |
 
 It looks at names, descriptions, keys, keywords, tags, environments and host names. What you open often and recently comes first. That history stays in your browser, and Settings can clear it.
+
+With notes set up, a search with no prefix shows the links first and up to six notes after them. A note's result shows its best line. Tab steps through the other lines that match, Enter opens the note at the line shown and Ctrl+Enter copies its command.
 
 An entry can also hand a search to its own site. Give it a key and a `search:` address, and typing the key, a space and some words offers "Search Argo CD for …":
 

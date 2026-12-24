@@ -127,6 +127,15 @@ func TestCopy(t *testing.T) {
 	hasNot(t, body, `data-copy="a"`)
 }
 
+func TestCopyOneLine(t *testing.T) {
+	f := note1(t, "a.md", "run `git gc` now\n`a` or `b`\n```bash\n# x\nhelm a \\\n  --b\nls  # c\n```\n```yaml\n  k: v # w\n```\n")
+	for line, want := range map[int]string{1: "git gc", 2: "`a` or `b`", 5: "helm a \\\n  --b", 6: "helm a \\\n  --b", 7: "ls", 10: "k: v # w", 0: "", 99: ""} {
+		if got := Copy(f, line); got != want {
+			t.Errorf("line %d copies %q, want %q", line, got, want)
+		}
+	}
+}
+
 func TestLinesHeadingsAndLinks(t *testing.T) {
 	p, err := Note(note1(t, "git/a.md", "# Git\n\n## Undo & redo\n```bash\n# last\ngit reset <ref>\n```\n- one\n- two\n\n## Undo & redo\n[a](undo.md#the-last-one) [b](../git/undo.md) [c](run.sh) [d](#undo--redo) [e](https://x.example.com) [f](../../etc/passwd)\n\n![far](https://img.example.com/a.png)\n\n| a | b |\n|---|:-:|\n| 1 | 2 |\n"), links)
 	if err != nil {
