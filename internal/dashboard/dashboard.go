@@ -65,10 +65,10 @@ type Entry struct {
 	Keys        []string
 	Keywords    []string // searched, never shown
 	Tags        []string
-	Search      string // a URL with {q} for search hand-off
-	Check       string // an explicit check URL pattern; empty = the default for the host
-	NoCheck     bool   // check: false
-	Version     string // a URL pattern that answers with the running version, "" = not shown
+	Search      string        // a URL with {q} for search hand-off
+	Check       string        // an explicit check URL pattern; empty = the default for the host
+	NoCheck     bool          // check: false
+	Version     VersionSource // where the running version is read from; its URL is a pattern, "" = not shown
 	File        string
 	Line        int
 }
@@ -92,12 +92,19 @@ func (e Entry) CheckURL(env string) string {
 	return strings.ReplaceAll(e.Check, "{env}", env)
 }
 
-// VersionURL is where env's running version is read from, or "" when the entry doesn't have it.
-func (e Entry) VersionURL(env string) string {
-	if e.Version == "" || e.URL(env) == "" {
-		return ""
+// VersionSource is where a running version is read from: a URL that answers with JSON, and the path of the field
+// that holds it, such as data.version. No field means release or version.
+type VersionSource struct {
+	URL   string `yaml:"url"`
+	Field string `yaml:"field"`
+}
+
+// VersionSource is where env's running version is read from, with no URL when the entry doesn't have it.
+func (e Entry) VersionSource(env string) VersionSource {
+	if e.Version.URL == "" || e.URL(env) == "" {
+		return VersionSource{}
 	}
-	return strings.ReplaceAll(e.Version, "{env}", env)
+	return VersionSource{URL: strings.ReplaceAll(e.Version.URL, "{env}", env), Field: e.Version.Field}
 }
 
 // Entries is every entry, in page order.

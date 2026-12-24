@@ -86,20 +86,20 @@ type rawGroup struct {
 }
 
 type rawEntry struct {
-	Name        string     `yaml:"name"`
-	Description string     `yaml:"description"`
-	Icon        string     `yaml:"icon"`
-	URL         string     `yaml:"url"`
-	Envs        envsField  `yaml:"envs"`
-	Override    pairs      `yaml:"override"`
-	Rows        pairs      `yaml:"rows"`
-	Links       pairs      `yaml:"links"`
-	Keys        []string   `yaml:"keys"`
-	Keywords    []string   `yaml:"keywords"`
-	Tags        []string   `yaml:"tags"`
-	Search      string     `yaml:"search"`
-	Check       checkField `yaml:"check"`
-	Version     string     `yaml:"version"`
+	Name        string       `yaml:"name"`
+	Description string       `yaml:"description"`
+	Icon        string       `yaml:"icon"`
+	URL         string       `yaml:"url"`
+	Envs        envsField    `yaml:"envs"`
+	Override    pairs        `yaml:"override"`
+	Rows        pairs        `yaml:"rows"`
+	Links       pairs        `yaml:"links"`
+	Keys        []string     `yaml:"keys"`
+	Keywords    []string     `yaml:"keywords"`
+	Tags        []string     `yaml:"tags"`
+	Search      string       `yaml:"search"`
+	Check       checkField   `yaml:"check"`
+	Version     versionField `yaml:"version"`
 }
 
 // envsField is a set's name or a list of environments.
@@ -127,6 +127,16 @@ func (f *checkField) UnmarshalYAML(n *yaml.Node) error {
 		return nil
 	}
 	return n.Decode(&f.URL)
+}
+
+// versionField is a URL, or a URL and the field that holds the version.
+type versionField VersionSource
+
+func (f *versionField) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		return n.Decode(&f.URL)
+	}
+	return n.Decode((*VersionSource)(f))
 }
 
 // pairs is a mapping in the order written - rows and links show in that order.

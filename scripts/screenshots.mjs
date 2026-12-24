@@ -5,11 +5,11 @@ import { spawn } from "node:child_process";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const releases = { ledger: ["8c1f04de", "v2.4.0", "v2.3.1"], pantry: ["51b7a90c", "v0.9.0", "v0.9.0"], garden: ["", "", "v1.0.2"] };
+const releases = { ledger: ["8c1f04de", "v2.4.0", "v2.3.1"], pantry: ["51b7a90c", "v0.9.0", "v0.9.0"], garden: ["", "", "v1.0.2"], graphs: ["", "", "13.4.0"], logs: ["", "", "3.7.11"], secrets: ["", "", "2.2.2"] };
 http.createServer((q, r) => {
   const [, app, env] = q.url.match(/^\/version\/([a-z]+)-?([a-z]*)/) ?? [];
   r.writeHead(q.url.includes("pantry-staging") ? 503 : 200);
-  r.end(app ? JSON.stringify({ release: releases[app][{ dev: 0, staging: 1 }[env] ?? 2] }) : "");
+  r.end(app ? JSON.stringify({ version: releases[app][{ dev: 0, staging: 1 }[env] ?? 2] }) : "");
 }).listen(9000);
 cpSync("/src/examples", "/tmp/lab", { recursive: true });
 for (const f of ["binnacle.yaml", "apps.yaml"]) {

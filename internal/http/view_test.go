@@ -25,8 +25,8 @@ func (f fakeStatuses) Check(url string, _ bool) (string, string, time.Time) {
 	return StateChecking, "", time.Time{}
 }
 
-func (f fakeStatuses) Version(url string) string {
-	return map[string]string{"http://web.ledger-prod.svc/version.json": "v0.6.0", "http://web.ledger-staging.svc/version.json": "v0.7.0"}[url]
+func (f fakeStatuses) Version(src dashboard.VersionSource) string {
+	return map[string]string{"https://deploys.example.internal/api/version data.version": "3.6.7", "http://web.ledger-prod.svc/version.json": "v0.6.0", "http://web.ledger-staging.svc/version.json": "v0.7.0"}[strings.TrimSpace(src.URL+" "+src.Field)]
 }
 
 func loadGood(t *testing.T) *dashboard.Dashboard {
@@ -280,5 +280,21 @@ func TestShortWhy(t *testing.T) {
 		if got := shortWhy(why); got != want {
 			t.Errorf("%q: got %q, want %q", why, got, want)
 		}
+	}
+}
+
+// a single link shows its version beside the dot, on the page and in the polled update, and none while it is down
+func TestSingleLinkVersion(t *testing.T) {
+	const want = `<span id="st-deploys-v" class="ver" hx-swap-oob="true" title="3.6.7">3.6.7</span>`
+	s, _ := newServer(t)
+	s.opts.Status = statuses
+	for _, path := range []string{"/", "/status?ids=deploys"} {
+		if body := get(t, s, path).Body.String(); !strings.Contains(body, want) {
+			t.Errorf("%s: no version on the row", path)
+		}
+	}
+	s.opts.Status = fakeStatuses{"https://deploys.example.internal": StateDown}
+	if body := get(t, s, "/").Body.String(); !strings.Contains(body, `<span id="st-deploys-v" class="ver" hx-swap-oob="true"></span>`) {
+		t.Error("a link that is down still shows a version")
 	}
 }

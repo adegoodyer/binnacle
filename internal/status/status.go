@@ -62,7 +62,7 @@ type Checker struct {
 
 	mu       sync.RWMutex
 	results  map[string]Result
-	versions map[string]string // by version URL; none while it can't be read
+	versions map[dashboard.VersionSource]string // none while it can't be read
 
 	checks   *prometheus.CounterVec
 	duration prometheus.Histogram
@@ -85,7 +85,7 @@ func New(src Source, log *slog.Logger, release string) *Checker {
 			// no Jar, so a cookie a site sets is never stored or sent back
 		},
 		agent:   "binnacle/" + release + " (status check)",
-		results: map[string]Result{}, versions: map[string]string{},
+		results: map[string]Result{}, versions: map[dashboard.VersionSource]string{},
 		checks: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "binnacle_status_checks_total", Help: "Status checks by result: the status class (2xx ... 5xx) or error.",
 		}, []string{"result"}),
@@ -285,7 +285,7 @@ func (c *Checker) record(target string, r Result) {
 }
 
 // prune forgets URLs the config no longer checks.
-func (c *Checker) prune(targets, versions []string) {
+func (c *Checker) prune(targets []string, versions []dashboard.VersionSource) {
 	keep := make(map[string]bool, len(targets))
 	for _, t := range targets {
 		keep[t] = true

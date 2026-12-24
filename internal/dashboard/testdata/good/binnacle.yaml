@@ -27,6 +27,7 @@ groups:
         keys: [dep]
         search: https://deploys.example.internal/apps?search={q}
         tags: [gitops]
+        version: { url: https://deploys.example.internal/api/version, field: data.version }
         links:
           dashboard: https://graphs.example.internal/d/deploys
           runbook: https://git.example.com/docs/deploys.md

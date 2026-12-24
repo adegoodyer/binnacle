@@ -65,6 +65,7 @@ groups:
         icon: hashicorp-vault
         description: The vault for passwords and keys
         url: https://secrets.example.internal
+        version: https://secrets.example.internal/version
         tags: [security]
   - name: Observability
     entries:
@@ -72,6 +73,8 @@ groups:
         icon: grafana
         description: Dashboards
         url: https://graphs.example.internal
+        # the running version, read from release or version in a JSON answer, or from the field named
+        version: { url: https://graphs.example.internal/api/health, field: version }
         keys: [gr]
         search: https://graphs.example.internal/dashboards?query={q}
         tags: [monitoring]
@@ -79,6 +82,7 @@ groups:
         icon: loki
         description: Every pod's logs
         url: https://logs.example.internal
+        version: https://logs.example.internal/version
         tags: [monitoring]
   - name: Storage
     entries:

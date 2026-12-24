@@ -82,7 +82,7 @@ An entry is a link, or an app with a link for each environment. Only `name` and 
 | `keywords` | words the search finds the entry by, never shown on the page |
 | `keys` | short names for the search. An app's first key is shown beside its name. Every key must be different |
 | `search` | the site's own search address, with `{q}` where the words go. It needs a key ([Search](#search)) |
-| `version` | an address that answers with the running version as JSON, shown on each environment's button ([Versions](#versions)) |
+| `version` | an address that answers with the running version as JSON, shown on each environment's button, or beside a single link's dot ([Versions](#versions)) |
 | `check` | the address to check instead of the link, or `false` for no check ([Status Checks](#status-checks)) |
 | `envs`, `override`, `rows`, `links` | for an app with environments, next |
 
@@ -168,13 +168,16 @@ A check is a plain GET request. It sends no cookies, doesn't follow redirects an
 **A site behind a login proxy needs its own `check:`.** The proxy answers every request with a redirect to its login page, even when the app behind it is down, so the public address always looks up. Give binnacle the app's own address instead, such as a Kubernetes Service: `http://<service>.<namespace>.svc/healthz`.
 
 ### Versions
-An app with environments can show which version runs in each. Give it a `version:` address that answers with JSON, holding the version in `release` or `version`:
+binnacle can show which version of something is running. Give its entry a `version:` address that answers with JSON, holding the version in `release` or `version`:
 
 ```yaml
 title: Example Lab
 groups:
   - name: Apps
     entries:
+      - name: Grafana
+        url: https://grafana.example.internal
+        version: https://grafana.example.internal/api/health
       - name: ledger
         envs: [staging, prod]
         url: https://ledger.{env}.example.internal
@@ -182,7 +185,39 @@ groups:
         version: http://web.ledger-{env}.svc/version.json
 ```
 
-If the address answers `{"release": "v0.6.0"}`, the button reads "Live" with `v0.6.0` under it. An image tag such as `sha-fd0562f9` is shown without its `sha-`, and a full commit hash by its first eight characters. The version is read as often as the status, with the same limits. While the link is down, the button shows the reason instead, such as `HTTP 503`, because the last version read may no longer be the one that runs. `version` needs `envs`.
+A single link shows its version beside the dot. An app with environments shows one under "Live" on each environment's button.
+
+If the version is somewhere else in the answer, name its `field`, with a dot between the names. Prometheus answers `{"status": "success", "data": {"version": "3.17.0"}}`, so its field is `data.version`:
+
+```yaml
+title: Example Lab
+groups:
+  - name: Observability
+    entries:
+      - name: Prometheus
+        url: https://prometheus.example.internal
+        version:
+          url: https://prometheus.example.internal/api/v1/status/buildinfo
+          field: data.version
+```
+
+These addresses work without signing in on a standard install. binnacle sends no password or token, so software that asks for one can't show its version:
+
+| Software | Address | Field |
+| -------- | ------- | ----- |
+| Alertmanager | `/api/v2/status` | `versionInfo.version` |
+| Argo CD | `/api/version` | not needed |
+| Grafana | `/api/health` | not needed |
+| Jellyfin | `/System/Info/Public` | not needed |
+| Loki | `/loki/api/v1/status/buildinfo` | not needed |
+| Prometheus and Thanos Query | `/api/v1/status/buildinfo` | `data.version` |
+| Tempo | `/api/status/buildinfo` | not needed |
+| Vault | `/v1/sys/health?standbyok=true` | not needed |
+
+- capital letters don't matter in a field's name
+- an image tag such as `sha-fd0562f9` is shown without its `sha-`, and a full commit hash by its first eight characters
+- the version is read as often as the status, without following redirects, and up to 64 KB of the answer
+- nothing is shown when it can't be read, or while the link is down, because the last version read may no longer be the one that runs. An environment's button gives the reason instead, such as `HTTP 503`
 
 ## Search
 Ctrl+K, or `/` outside a text field, opens the search on any page. It follows the rules of [fzf](https://github.com/junegunn/fzf)'s exact mode:

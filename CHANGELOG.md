@@ -7,7 +7,7 @@
 - a line at the top of the dashboard that says whether everything is up, or names what is down and links to it
 - a button beside the name puts the side menu away; the browser remembers. The menu marks the section you are reading
 - `subtitle` in the config: a short line under the title at the top of the page. `binnacle import homer` fills it from Homer's
-- `version` on an entry with environments: each environment's button shows the version that runs there
+- `version` on an entry shows the version that runs, beside a single link or on each environment's button. `field` says where it is in the answer
 - a link's status dot pulses, slowly when it is up and fast when it is down; a device set to reduce motion keeps the dots still
 
 ### Changed

@@ -65,7 +65,7 @@ func (v *validator) entry(file string, line int, re rawEntry) (Entry, bool) {
 	at := fmt.Sprintf("%s:%d", file, line)
 	e := Entry{
 		ID: slug(re.Name), Name: re.Name, Description: re.Description, Icon: re.Icon,
-		Keys: re.Keys, Keywords: re.Keywords, Tags: re.Tags, Search: re.Search, Check: re.Check.URL, NoCheck: re.Check.Off, Version: re.Version,
+		Keys: re.Keys, Keywords: re.Keywords, Tags: re.Tags, Search: re.Search, Check: re.Check.URL, NoCheck: re.Check.Off, Version: VersionSource(re.Version),
 		File: file, Line: line,
 	}
 	label := fmt.Sprintf("entry %q", re.Name)
@@ -134,11 +134,8 @@ func (v *validator) entry(file string, line int, re rawEntry) (Entry, bool) {
 	if re.Check.URL != "" {
 		v.l.template(file, line, label+" check", re.Check.URL, "env", hasEnvs)
 	}
-	if re.Version != "" {
-		v.l.template(file, line, label+" version", re.Version, "env", hasEnvs)
-		if !hasEnvs {
-			v.l.add(file, line, "%s: version needs envs - it is shown on an environment's button", label)
-		}
+	if re.Version.URL != "" {
+		v.l.template(file, line, label+" version", re.Version.URL, "env", hasEnvs)
 	}
 	if len(v.l.problems) > before {
 		return Entry{}, false

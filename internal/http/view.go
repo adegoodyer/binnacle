@@ -25,7 +25,7 @@ const (
 // every checked link shows as checking.
 type Statuses interface {
 	Check(url string, strict bool) (state, detail string, at time.Time)
-	Version(url string) string // the running version read from url, "" when there is none
+	Version(src dashboard.VersionSource) string // the running version read from src, "" when there is none
 }
 
 // dashView is what the dashboard page shows: the sidebar, then each group as an apps table, a list or both.
@@ -90,13 +90,14 @@ type cell struct {
 	Subs []dashboard.Link
 }
 
-// note is the second line of an environment's button: the running version, or why the link is down.
+// note is the small text with a status: the running version, or on an environment's button why it is down.
 type note struct{ ID, Text string }
 
 type itemRow struct {
 	ID, Name, Description, URL string
 	Image                      icons.Icon
 	Dot                        *dot
+	Note                       *note // the running version beside the dot; nil = the entry has no version
 	Links                      []dashboard.Link
 }
 
@@ -130,6 +131,7 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			if len(e.Envs) == 0 {
 				it := itemRow{ID: e.ID, Name: e.Name, Description: e.Description, URL: e.URL(""), Image: e.Image, Links: e.Links}
 				it.Dot = v.dot(d, st, e, "", states)
+				it.Note = versionNote(st, e, it.Dot)
 				if v.keep(e, states) {
 					gv.Items = append(gv.Items, it)
 				}
@@ -258,16 +260,30 @@ func statusID(e dashboard.Entry, env string) string {
 
 // noteFor is what stands under the state on env's button: why it is down, or else the version it runs.
 func noteFor(st Statuses, e dashboard.Entry, env string, d *dot) *note {
-	url := e.VersionURL(env)
-	if url == "" && d == nil {
+	src := e.VersionSource(env)
+	if src.URL == "" && d == nil {
 		return nil
 	}
 	n := &note{ID: statusID(e, env) + "-v"}
 	switch {
 	case d != nil && d.State == StateDown:
 		n.Text = shortWhy(d.Why)
-	case url != "" && st != nil:
-		n.Text = st.Version(url)
+	case src.URL != "" && st != nil:
+		n.Text = st.Version(src)
+	}
+	return n
+}
+
+// versionNote is the version a single link's row shows beside its dot. It is empty while the link is down: the row
+// says "down" there instead, and the last version read may not be the one that runs.
+func versionNote(st Statuses, e dashboard.Entry, d *dot) *note {
+	src := e.VersionSource("")
+	if src.URL == "" {
+		return nil
+	}
+	n := &note{ID: statusID(e, "") + "-v"}
+	if st != nil && (d == nil || d.State != StateDown) {
+		n.Text = st.Version(src)
 	}
 	return n
 }

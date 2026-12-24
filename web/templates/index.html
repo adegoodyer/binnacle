@@ -55,7 +55,7 @@
 {{/* the polled update: the sidebar's counts and the statuses of the entries the page shows, each swapped in by id */}}
 {{define "status-part"}}{{with .View}}{{$only := .Only}}
 {{template "status-nav" .}}{{template "overview" .}}
-{{range .Groups}}{{range .Apps}}{{if index $only .ID}}{{range .Cells}}{{template "st" .Dot}}{{template "sl" .Dot}}{{template "note" .Note}}{{end}}{{end}}{{end}}{{range .Items}}{{if index $only .ID}}{{template "st" .Dot}}{{template "dl" .Dot}}{{end}}{{end}}{{end}}
+{{range .Groups}}{{range .Apps}}{{if index $only .ID}}{{range .Cells}}{{template "st" .Dot}}{{template "sl" .Dot}}{{template "note" .Note}}{{end}}{{end}}{{end}}{{range .Items}}{{if index $only .ID}}{{template "st" .Dot}}{{template "dl" .Dot}}{{template "ver" .Note}}{{end}}{{end}}{{end}}
 {{end}}{{end}}
 
 {{/* a group: its apps as a table, a column per environment, then its other entries as a list */}}
@@ -86,7 +86,7 @@
   {{end}}
   {{if .Items}}
   <div class="list{{if .Apps}} after-apps{{end}}">
-    {{range .Items}}{{$it := .}}<div class="li"><a class="row" href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "st" .Dot}}</a>{{if .Links}}
+    {{range .Items}}{{$it := .}}<div class="li"><a class="row" href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "ver" .Note}}{{template "st" .Dot}}</a>{{if .Links}}
       <div class="li-links">{{range .Links}}<a href="{{.URL}}" data-rid="{{$it.ID}}||{{.Name}}" data-label="{{$it.Name}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}</div>
     {{end}}
   </div>
@@ -104,4 +104,5 @@
 {{define "dl"}}{{with .}}<span id="{{.ID}}-dl" class="down-label" hx-swap-oob="true">{{if eq .State "down"}}down{{end}}</span>{{end}}{{end}}
 {{/* on an environment's button the state is the label, and under it the running version or why it is down */}}
 {{define "sl"}}{{with .}}<span id="{{.ID}}-dl" class="state" hx-swap-oob="true">{{if eq .State "up"}}Live{{else if eq .State "down"}}Down{{else}}Checking{{end}}</span>{{end}}{{end}}
+{{define "ver"}}{{with .}}<span id="{{.ID}}" class="ver" hx-swap-oob="true"{{with .Text}} title="{{.}}"{{end}}>{{.Text}}</span>{{end}}{{end}}
 {{define "note"}}{{with .}}<span id="{{.ID}}" class="note" hx-swap-oob="true"{{with .Text}} title="{{.}}"{{end}}>{{.Text}}</span>{{end}}{{end}}

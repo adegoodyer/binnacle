@@ -242,6 +242,9 @@
   .list .row { display: flex; align-items: center; gap: 0.7rem; padding: 0.56rem 0.875rem; color: var(--c-body); text-decoration: none; outline-offset: -2px; }
   .li:hover, .list .row:focus-visible, table.apps tbody tr:hover > * { background: var(--c-acc-bg); }
   .list .row .t { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 0.5rem; }
+  /* the running version, beside the dot */
+  .ver { flex: none; max-width: 9rem; overflow: hidden; font: 400 0.72rem var(--font-mono); color: var(--c-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .ver:empty { display: none; }
   .list .row b { font: 500 0.875rem var(--f-ui); color: var(--c-hl); white-space: nowrap; }
   .list .row small { overflow: hidden; font-size: 0.78rem; color: var(--c-dim); white-space: nowrap; text-overflow: ellipsis; }
 }
