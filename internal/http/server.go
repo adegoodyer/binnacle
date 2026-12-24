@@ -98,6 +98,9 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("GET /settings", s.settings)
 	mux.HandleFunc("GET /licences", s.licences)
+	mux.HandleFunc("GET /refs", s.noteList)
+	mux.HandleFunc("GET /refs/{source}/{path...}", s.notePage)
+	mux.HandleFunc("GET /refs/{source}/raw/{path...}", s.noteImage)
 	mux.HandleFunc("GET /status", s.statusPart)
 	mux.HandleFunc("GET /privacy", s.privacy)
 	mux.HandleFunc("GET /offline", s.offline)
@@ -171,12 +174,14 @@ type page struct {
 	Entries   int
 	Files     int
 	Dash      *dashboard.Dashboard
-	Code      int          // an error page's status
-	Message   string       // an error page's explanation
-	FileNames []string     // the config's files, by name only - Settings > about
-	View      *dashView    // the dashboard page's groups, sidebar and filter
-	Notes     []noteSource // Settings > about
-	Icons     int          // how many built-in icons there are, for /licences
+	Code      int           // an error page's status
+	Message   string        // an error page's explanation
+	FileNames []string      // the config's files, by name only - Settings > about
+	View      *dashView     // the dashboard page's groups, sidebar and filter
+	Notes     []noteSource  // Settings > about
+	Note      *noteView     // a note's page
+	Folders   []notesFolder // the list of notes
+	Icons     int           // how many built-in icons there are, for /licences
 }
 
 // noteSource is a folder of notes as Settings shows it.
@@ -225,7 +230,7 @@ func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
 		for _, rs := range p.Dash.Refs {
 			n := noteSource{Name: rs.Name}
 			if src := read[rs.Name]; src != nil {
-				n.Files, n.Commit, n.At = len(src.Files), src.Commit[:min(8, len(src.Commit))], src.IndexedAt.Format("2 Jan 15:04")
+				n.Files, n.Commit, n.At = len(src.Files), shortCommit(src.Commit), src.IndexedAt.Format(noteTime)
 			}
 			p.Notes = append(p.Notes, n)
 		}

@@ -1,0 +1,11 @@
+{{define "content"}}
+<h1 class="text-2xl font-semibold">Notes</h1>
+{{range .Folders}}<section class="sec mt-5"><div class="panel">
+  <div class="sec-h"><h2>{{.Name}}</h2><span class="n">{{if .Missing}}not read yet{{else}}{{len .Pages}} pages · {{.Files}} notes{{with .Commit}} · commit {{.}}{{end}}{{end}}</span></div>
+  {{if .Missing}}<p class="px-3.5 py-3">binnacle can't read this folder yet. Its logs say why.</p>
+  {{else if .Pages}}<nav class="notes" aria-label="{{.Name}}">{{range .Pages}}<a href="{{.URL}}">{{.Title}}<small>{{.Path}}</small></a>{{end}}</nav>
+  {{else}}<p class="px-3.5 py-3">No note matches this folder's <code>pages</code> pattern.</p>{{end}}
+</div></section>
+{{else}}<p class="mt-3 max-w-prose">No notes are set up. <code>sources.refs</code> in the config names folders of markdown files, and each file gets a page here.</p>
+{{end}}
+{{end}}

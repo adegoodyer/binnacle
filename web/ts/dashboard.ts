@@ -193,7 +193,7 @@ export function onKey(e: KeyboardEvent): void {
 // markSection marks, in the side menu, the section being read: the last one whose top has passed under the top bar.
 export function markSection(): void {
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".sections-nav a"));
-  const places = links.map((a) => document.getElementById(a.hash.slice(1)));
+  const places = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
   let queued = false;
   const mark = () => {
     queued = false;

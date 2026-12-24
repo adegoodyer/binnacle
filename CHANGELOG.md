@@ -3,7 +3,10 @@
 ## [Unreleased]
 
 ### Added
-- **notes in the search (in progress)**: `POST /search` answers a query starting with `#` from the markdown folders in `sources.refs`, by heading, with the best line under it. The palette and the pages for reading a note follow before the release
+- **notes in the search (in progress)**: `POST /search` answers a query starting with `#` from the markdown folders in `sources.refs`, by heading, with the best line under it. The palette follows before the release
+- **a page for every note**: `/refs`, and the book button at the top, lists the files that match `pages`. A note's page has its contents at the side, coloured code, an edit link and the commit it came from
+- **copy buttons**: every command in a shell block copies on its own, without its trailing comment. A command that runs over several lines is copied whole, as is a block in any other language, and a line with one `code span` copies the span
+- pictures beside your notes are shown, and links between notes open the other note's page. A picture on another site becomes a link to it, so a page never loads anything from elsewhere
 - Settings shows each notes folder: its files, commit and when it last changed
 - metrics for the notes: `binnacle_refs_files` and `binnacle_refs_indexed_timestamp_seconds`
 - pages, scripts, styles and SVG icons are sent compressed (gzip) to browsers that accept it, with nothing to set up in your proxy

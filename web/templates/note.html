@@ -1,0 +1,18 @@
+{{define "content"}}{{with .Note}}
+<svg width="0" height="0" class="absolute" aria-hidden="true"><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v8.5A1.5 1.5 0 0 0 5 15h.5"/></symbol></svg>
+<p class="sr-only" role="status" id="copied"></p>
+<div class="layout">
+<aside id="side" class="side toc" aria-label="On this page">
+  {{if .TOC}}<h2 class="side-h">On this page</h2>
+  <nav class="sections-nav" aria-label="On this page">{{range .TOC}}<a href="#{{.ID}}" class="l{{.Level}}">{{.Text}}</a>{{end}}</nav>{{end}}
+  <h2 class="side-h">Source</h2>
+  <nav aria-label="Notes"><a href="/refs"><span>{{.Source}}</span><span class="n">{{.Pages}} pages</span></a></nav>
+</aside>
+<div class="min-w-0">
+<p class="crumbs"><a href="/refs">Notes</a> / {{.Source}} / {{.Path}}</p>
+<div class="doc-h"><h1>{{.Title}}</h1><p class="meta">{{with .Commit}}<span>commit {{.}}</span>{{end}}<span>last changed here {{.At}}</span>{{with .Edit}}<a href="{{.}}">Edit{{with $.Note.EditOn}} on {{.}}{{end}}</a>{{end}}</p></div>
+{{if .TOC}}<details class="toc-small panel"><summary>On this page</summary><nav aria-label="On this page, small screen">{{range .TOC}}<a href="#{{.ID}}" class="l{{.Level}}">{{.Text}}</a>{{end}}</nav></details>{{end}}
+<article id="note" class="panel prose">{{.HTML}}</article>
+</div>
+</div>
+{{end}}{{end}}

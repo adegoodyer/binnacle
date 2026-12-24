@@ -1,5 +1,6 @@
 import { clearUsage, markSection, onKey, recordUse, renderRecent, startPolling, syncPulses } from "./dashboard";
 import { initOffline } from "./offline";
+import { initNote } from "./note";
 import { initPalette } from "./palette";
 import { ATTRS, load, save, type Settings } from "./settings";
 
@@ -104,6 +105,7 @@ startPolling();
 syncPulses();
 markSection();
 initPalette();
+initNote();
 initOffline();
 // coming back to the tab (links open in a new one) shows what was just opened
 document.addEventListener("visibilitychange", () => {

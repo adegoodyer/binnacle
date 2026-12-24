@@ -62,7 +62,7 @@ These fields sit at the top level. All are optional.
 | `include` | more files that hold groups ([Splitting It Into Files](#splitting-it-into-files)) |
 | `groups` | the dashboard itself |
 
-A notes folder in `sources.refs` has a `name`, a `path`, `pages` (a pattern for the files shown as pages, such as `cheatsheet-*.md`) and `edit` (a link for editing a file, with `{path}` where its path goes).
+A notes folder in `sources.refs` has a `name`, a `path`, `pages` (a pattern for the files shown as pages, such as `cheatsheet-*.md`) and `edit` (a link for editing a file, with `{path}` where its path goes). Every markdown file in the folder has a page, at `/refs/<name>/<file>`, and `/refs` lists the ones that match `pages`. Pictures kept in the folder show on the page; one on another site becomes a link, because binnacle loads nothing from elsewhere.
 
 ## Groups
 A group is a section of the page with a heading. It has a `name`, its `entries` and optionally an `icon` shown beside the heading. Groups appear in the order they are written, and the sidebar lists them.

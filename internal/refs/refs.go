@@ -68,6 +68,15 @@ func (f *File) LowText(from, to int) string {
 	return f.low[f.at[from] : f.at[to]-1]
 }
 
+// File is the note at a path, nil when there is none.
+func (s *Source) File(p string) *File {
+	i := sort.Search(len(s.Files), func(i int) bool { return s.Files[i].Path >= p })
+	if i < len(s.Files) && s.Files[i].Path == p {
+		return s.Files[i]
+	}
+	return nil
+}
+
 // Pages are the source's files to list as pages.
 func (s *Source) Pages() []*File {
 	var out []*File
