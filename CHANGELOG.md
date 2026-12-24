@@ -7,12 +7,15 @@
 - a line at the top of the dashboard that says whether everything is up, or names what is down and links to it
 - a button beside the name puts the side menu away; the browser remembers. The menu marks the section you are reading
 - `subtitle` in the config: a short line under the title at the top of the page. `binnacle import homer` fills it from Homer's
+- `version` on an entry with environments: each environment's button shows the version that runs there
 - a link's status dot pulses, slowly when it is up and fast when it is down; a device set to reduce motion keeps the dots still
 
 ### Changed
 - the look has more depth: panels with a heading and a soft shadow, icons on plates, each environment's link as a button, tinted when it is down
 - the search field sits at the right of the top bar
 - on a phone, a row's links take less room
+- the light theme has more depth: the top bar, page, headings and panels each have their own shade
+- an environment's button says "Live", "Down" or "Checking" rather than "Open", and why when it is down
 
 ### Fixed
 - icons drawn in one dark colour, such as Memos and Ollama, can be seen in the dark theme

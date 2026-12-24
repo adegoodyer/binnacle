@@ -7,6 +7,8 @@ groups:
         description: Household accounts
         envs: standard
         url: https://ledger.{env}.example.internal
+        # answers with JSON such as {"release": "v0.6.0"} - shown on each environment's button
+        version: https://ledger.{env}.example.internal/version.json
         override: { prod: https://ledger.example.com }
         keys: [led]
         tags: [apps]
@@ -20,6 +22,7 @@ groups:
         description: What's in the cupboards
         envs: standard
         url: https://pantry.{env}.example.internal
+        version: https://pantry.{env}.example.internal/version.json
         keys: [pan]
         tags: [apps]
         links:
@@ -28,4 +31,5 @@ groups:
         description: When to sow and water
         envs: [prod]
         url: https://garden.example.internal
+        version: https://garden.example.internal/version.json
         tags: [apps]

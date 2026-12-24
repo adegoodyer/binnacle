@@ -25,6 +25,10 @@ func (f fakeStatuses) Check(url string, _ bool) (string, string, time.Time) {
 	return StateChecking, "", time.Time{}
 }
 
+func (f fakeStatuses) Version(url string) string {
+	return map[string]string{"http://web.ledger-prod.svc/version.json": "v0.6.0", "http://web.ledger-staging.svc/version.json": "v0.7.0"}[url]
+}
+
 func loadGood(t *testing.T) *dashboard.Dashboard {
 	t.Helper()
 	d, probs := dashboard.Load("../dashboard/testdata/good/binnacle.yaml")
@@ -161,7 +165,10 @@ func TestDashboardPage(t *testing.T) {
 		`href="#g-apps">Apps<span class="n">2</span>`, `href="/?tag=gitops"`,
 		`<tr data-row tabindex="-1">`, `<th scope="col">staging</th>`,
 		`data-rid="ledger|staging|admin"`, `data-rid="pantry"`,
-		`<span id="st-ledger--staging" class="st" hx-swap-oob="true"><span class="dot down" role="img" aria-label="down" title="down - HTTP 503 at 14:02:03"></span></span>Open<span id="st-ledger--staging-dl" class="down-label" hx-swap-oob="true">down</span>`,
+		`<span id="st-ledger--staging" class="st" hx-swap-oob="true"><span class="dot down" role="img" aria-label="down" title="down - HTTP 503 at 14:02:03"></span></span><span id="st-ledger--staging-dl" class="state" hx-swap-oob="true">Down</span>`,
+		// down: why, not a version that may no longer be what runs; up: the version
+		`<span id="st-ledger--staging-v" class="note" hx-swap-oob="true" title="HTTP 503">HTTP 503</span>`,
+		`<span id="st-ledger--prod-v" class="note" hx-swap-oob="true" title="v0.6.0">v0.6.0</span>`,
 		`<span id="st-deploys-dl" class="down-label" hx-swap-oob="true"></span>`,
 		`hx-get="/status" hx-trigger="poll" hx-include="#status-ids" hx-swap="none" data-every="15"`,
 		`<input type="hidden" id="status-ids" name="ids" value="deploys status-page ledger pantry">`,
@@ -204,7 +211,7 @@ func TestStatusPart(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<nav id="status-nav" class="status-nav"`, `class="bad on" href="/" aria-current="true">`, // the filter stays on
-		`id="st-ledger--dev"`, `id="st-ledger--staging"`, `id="st-ledger--prod"`, `id="st-ledger--staging-dl" class="down-label" hx-swap-oob="true">down</span>`,
+		`id="st-ledger--dev"`, `id="st-ledger--staging"`, `id="st-ledger--prod"`, `id="st-ledger--staging-dl" class="state" hx-swap-oob="true">Down</span><span id="st-ledger--staging-v" class="note" hx-swap-oob="true" title="HTTP 503">HTTP 503</span>`,
 	} {
 		if !strings.Contains(part, want) {
 			t.Errorf("the update lacks %s", want)
@@ -260,6 +267,18 @@ func TestSubtitle(t *testing.T) {
 		}
 		if b := get(t, without, path).Body.String(); strings.Contains(b, "b-sub") {
 			t.Errorf("%s: an empty subtitle shows", path)
+		}
+	}
+}
+
+// A button is narrow on a phone, so a reason is shortened there.
+func TestShortWhy(t *testing.T) {
+	for why, want := range map[string]string{
+		"HTTP 503": "HTTP 503", "timed out after 3s": "timed out", "connection refused": "refused",
+		"no such host": "no host", "certificate not trusted": "bad cert",
+	} {
+		if got := shortWhy(why); got != want {
+			t.Errorf("%q: got %q, want %q", why, got, want)
 		}
 	}
 }

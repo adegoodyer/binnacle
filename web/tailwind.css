@@ -24,19 +24,21 @@
 
 /* the colours - light by default, dark when the system asks for it (unless set to light) or when set to dark */
 :root {
-  --c-page: #f6f7f8; --c-surface: #ffffff; --c-sunken: #f1f3f4; --c-raised: #ffffff;
-  --c-line: #e4e7ea; --c-line-firm: #d3d8dc;
-  --c-hl: #111a1f; --c-body: #3b474e; --c-dim: #5f6b73;
-  --c-acc: #0a7868; --c-acc-bg: rgb(10 120 104 / 0.08); --c-on-acc: #ffffff;
-  --c-ok: #16865f; --c-bad: #c81e1e; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
-  --c-glow: rgb(10 120 104 / 0.10); --shadow: 0 1px 2px rgb(17 26 31 / 0.05), 0 6px 20px -8px rgb(17 26 31 / 0.14);
+  /* four steps, darkest first: the bar, the page, a panel's heading, the panel - so each stands on the one behind it */
+  --c-bar: #cfdadd; --c-page: #e1e8ea; --c-surface: #fdfefe; --c-sunken: #edf2f3; --c-raised: #ffffff; --c-btn: #f1f5f6; --c-field: #fdfefe;
+  --c-line: #d6dfe2; --c-line-firm: #b9c6cb;
+  --c-hl: #111a1f; --c-body: #34414a; --c-dim: #4d5a62;
+  --c-acc: #086455; --c-acc-bg: rgb(8 100 85 / 0.09); --c-on-acc: #ffffff;
+  --c-ok: #12805a; --c-bad: #b91c1c; --c-bad-bg: rgb(200 30 30 / 0.07); --c-unknown: #9aa5ab;
+  --c-glow: rgb(10 120 104 / 0.10); --shadow: 0 1px 2px rgb(17 40 48 / 0.10), 0 10px 26px -10px rgb(17 40 48 / 0.28);
+  --shadow-btn: 0 1px 2px rgb(17 40 48 / 0.12);
   --f-ui: "Geist", system-ui, sans-serif;
   --f-read: "IBM Plex Sans", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025;
+    --c-bar: #15191d; --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025; --c-btn: #0f1215; --c-field: #111418; --shadow-btn: none;
     --c-line: #232a30; --c-line-firm: #303840;
     --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #8e99a3;
     --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
@@ -46,7 +48,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025;
+  --c-bar: #15191d; --c-page: #0f1215; --c-surface: #15191d; --c-sunken: #111418; --c-raised: #1b2025; --c-btn: #0f1215; --c-field: #111418; --shadow-btn: none;
   --c-line: #232a30; --c-line-firm: #303840;
   --c-hl: #e3e7ea; --c-body: #b5bec6; --c-dim: #8e99a3;
   --c-acc: #8aa8f0; --c-acc-bg: rgb(138 168 240 / 0.1); --c-on-acc: #0f1215;
@@ -99,7 +101,7 @@
 
 @layer components {
   .panel { @apply rounded-xl border border-line bg-surface; box-shadow: var(--shadow); }
-  .page-top { background: color-mix(in srgb, var(--c-surface) 88%, transparent); backdrop-filter: blur(10px); }
+  .page-top { background: color-mix(in srgb, var(--c-bar) 90%, transparent); backdrop-filter: blur(10px); }
   .kbd { @apply inline-block min-w-[1.6em] rounded-[5px] border border-b-2 border-line-firm bg-surface px-1.5 text-center font-mono text-[0.69rem] leading-relaxed text-dim; }
   /* a segmented control: one button per choice, the chosen one raised (aria-pressed) */
   .seg { @apply inline-flex flex-wrap gap-0.5 rounded-lg border border-line bg-sunken p-0.5; }
@@ -159,7 +161,7 @@
   .dot.down { background: var(--c-bad); }
   /* a ring spreads from each link's dot and the headline's: slowly when up, fast when down (ADR 0037). Only transform and
      opacity move, so the page isn't painted again; web/ts/dashboard.ts keeps the rings in step */
-  :is(.st, .o-t) .dot:is(.up, .down)::after { position: absolute; inset: 0; border-radius: 50%; background: inherit; content: ""; opacity: 0; animation: pulse 3.6s ease-out infinite; }
+  :is(.st, .o-t) .dot:is(.up, .down)::after { position: absolute; inset: 0; border-radius: 50%; background: inherit; content: ""; opacity: 0; animation: pulse 2.8s ease-out infinite; }
   :is(.st, .o-t) .dot.down::after { animation-duration: 0.9s; }
   .dot.checking { border: 1.5px solid var(--c-unknown); }
   .down-label { font: 500 0.75rem var(--f-ui); color: var(--c-bad); }
@@ -202,14 +204,24 @@
   table.apps tbody tr:focus > :first-child { box-shadow: inset 3px 0 0 var(--c-acc); }
   .app-name { display: flex; align-items: flex-start; gap: 0.625rem; }
   /* a row's icon stands on a small plate, so logos of every shape line up */
-  .app-name .ico, .app-name .glyph, .list .ico, .list .glyph { width: 2rem; height: 2rem; padding: 0.3rem; border: 1px solid var(--c-line); border-radius: 0.55rem; background: var(--c-page); }
+  .app-name .ico, .app-name .glyph, .list .ico, .list .glyph { width: 2rem; height: 2rem; padding: 0.3rem; border: 1px solid var(--c-line); border-radius: 0.55rem; background: var(--c-btn); }
   .app-name .glyph svg, .list .glyph svg { width: 0.95rem; height: 0.95rem; }
   .app-name b { display: block; font: 600 0.9rem var(--f-ui); color: var(--c-hl); overflow-wrap: anywhere; }
   .app-name small { display: block; margin-top: 0.06rem; font-size: 0.78rem; color: var(--c-dim); }
   .app-name .key { margin-left: 0.375rem; font: 400 0.72rem var(--font-mono); color: var(--c-dim); }
   .hint { display: none; margin-top: 0.25rem; font: 400 0.72rem var(--f-ui); color: var(--c-acc); }
   table.apps tbody tr:focus .hint { display: block; }
-  .env .main { display: inline-flex; align-items: center; gap: 0.44rem; padding: 0.22rem 0.6rem 0.22rem 0.55rem; border: 1px solid var(--c-line); border-radius: 0.5rem; background: var(--c-page); font: 500 0.82rem var(--f-ui); color: var(--c-hl); text-decoration: none; transition: border-color 0.12s; }
+  /* an environment's button: dot, state and arrow, with the version under the state. Every button in a column is the
+     same width, and its two lines sit level with the app's name and description */
+  .env .main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 0.5rem; max-width: 10rem; padding: 0.3rem 0.6rem 0.34rem; border: 1px solid var(--c-line); border-radius: 0.55rem; background: var(--c-btn); box-shadow: var(--shadow-btn); color: var(--c-hl); text-decoration: none; transition: border-color 0.12s; }
+  .env .st { display: grid; }
+  .env .state { overflow: hidden; font: 500 0.82rem/1.25 var(--f-ui); white-space: nowrap; text-overflow: ellipsis; }
+  .env .st + .state { grid-column: 2; }
+  .env .arr { grid-column: 3; width: 0.78rem; height: 0.78rem; color: var(--c-dim); }
+  .env .main:hover .arr { color: inherit; }
+  .env .note { grid-column: 2 / -1; overflow: hidden; font: 400 0.72rem/1.3 var(--font-mono); color: var(--c-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .env .note:empty { display: none; }
+  .env .main:has(.dot.down) .state { color: var(--c-bad); }
   .env .main:hover { border-color: var(--c-acc); color: var(--c-acc); }
   .env .main:has(.dot.down) { border-color: color-mix(in srgb, var(--c-bad) 45%, transparent); background: var(--c-bad-bg); }
   .env .sub { display: flex; flex-wrap: wrap; gap: 0 0.625rem; margin-top: 0.35rem; padding-left: 0.1rem; font: 400 0.78rem var(--f-ui); }
@@ -236,7 +248,7 @@
 
 /* the search palette (round 2 of the mockups): a dialog near the top, the input, results by kind, the keys */
 @layer components {
-  .search-field { display: flex; width: 21rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-sunken); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
+  .search-field { display: flex; width: 21rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-field); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
   .search-field:hover { border-color: var(--c-line-firm); }
   .search-field svg { width: 1rem; height: 1rem; flex: none; }
   .search-field span { flex: 1; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
@@ -284,23 +296,6 @@
   .side .status-nav a { min-height: 2.75rem; margin: 0; padding: 0 0.5rem; }
   .side .sections-nav, .side .tags-nav, .side .side-h { display: none; }
   .recent a { min-height: 2.75rem; }
-  table.apps, table.apps tbody { display: block; }
-  table.apps colgroup, table.apps thead { display: none; }
-  table.apps tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.1rem, 1fr)); gap: 0 0.375rem; padding: 0.625rem 0.75rem 0.75rem; border-bottom: 1px solid var(--c-line); }
-  table.apps tbody tr:last-child { border-bottom: 0; }
-  table.apps td, table.apps tbody th { display: block; padding: 0; border: 0; }
-  table.apps tbody th.app-cell { grid-column: 1 / -1; padding-bottom: 0.25rem; }
-  table.apps td.env::before { content: attr(data-env); display: block; margin-top: 0.25rem; font: 500 0.66rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
-  table.apps td.env.empty-env { display: none; }
-  .env .main { min-height: 2.75rem; padding: 0.2rem 0.45rem; flex-wrap: wrap; column-gap: 0.44rem; row-gap: 0; }
-  /* four environments share the width, so "down" goes under "Open" rather than into the next column */
-  .env .main .down-label { flex-basis: 100%; margin-top: -0.6rem; padding-left: 0.94rem; }
-  .env .sub { flex-direction: column; margin-top: 0; }
-  .env .sub a, .env .sub .down-label { display: flex; align-items: center; min-height: 2.75rem; }
-  table.apps td.more { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0 0.875rem; }
-  .more a { display: flex; align-items: center; min-height: 2.75rem; }
-  table.apps tbody tr:focus, table.apps tbody tr:focus-within { background: var(--c-acc-bg); }
-  table.apps tbody tr:focus > *, table.apps tbody tr:focus-within > * { background: none; box-shadow: none; }
   .groups { columns: 1; }
   .list .row { min-height: 2.875rem; }
   .list .row small { display: none; }
@@ -309,9 +304,43 @@
   .li-links a { display: flex; align-items: center; min-height: 2.75rem; }
 }
 
+/* the apps table follows its own width, not the screen's: with the menu open a tablet has less room than its size
+   suggests. Too narrow for a column per environment, each app is a block with its environments side by side */
+.sec > .panel { container-type: inline-size; }
+@container (max-width: 58rem) {
+  table.apps, table.apps tbody { display: block; }
+  table.apps colgroup, table.apps thead { display: none; }
+  table.apps tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 0.625rem; padding: 0.75rem 0.875rem 0.875rem; border-bottom: 1px solid var(--c-line); }
+  table.apps tbody tr:last-child { border-bottom: 0; }
+  table.apps td, table.apps tbody th { display: block; padding: 0; border: 0; }
+  table.apps tbody th.app-cell { grid-column: 1 / 3; }
+  table.apps td.more { display: flex; flex-wrap: wrap; grid-column: 3 / 5; grid-row: 1; justify-content: flex-end; gap: 0 0.875rem; }
+  .more a { display: flex; align-items: center; min-height: 2.75rem; }
+  table.apps td.env::before { content: attr(data-env); display: block; margin: 0.375rem 0 0.2rem; font: 500 0.66rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
+  table.apps td.env.empty-env { display: none; }
+  .env .main { min-height: 2.75rem; max-width: none; align-content: center; }
+  .env .sub { margin-top: 0; }
+  .env .sub a { display: flex; align-items: center; min-height: 2.75rem; }
+  table.apps tbody tr:focus, table.apps tbody tr:focus-within { background: var(--c-acc-bg); }
+  table.apps tbody tr:focus > *, table.apps tbody tr:focus-within > * { background: none; box-shadow: none; }
+}
+/* a phone: no arrow, the version starts under the dot, and the links go below */
+@container (max-width: 30rem) {
+  table.apps tbody tr { gap: 0 0.375rem; padding: 0.625rem 0.75rem 0.75rem; }
+  table.apps tbody th.app-cell { grid-column: 1 / -1; }
+  table.apps td.more { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; }
+  .env .main { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.35rem; padding: 0.2rem 0.4rem; }
+  .env .arr { display: none; }
+  .env .note { grid-column: 1 / -1; font-size: 0.68rem; }
+  .env .sub { flex-direction: column; }
+}
+@container (max-width: 20rem) {
+  table.apps tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @keyframes pulse {
-  0% { opacity: 0.55; transform: scale(1); }
-  70%, 100% { opacity: 0; transform: scale(2.6); }
+  0% { opacity: 0.85; transform: scale(1); }
+  75%, 100% { opacity: 0; transform: scale(3.2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

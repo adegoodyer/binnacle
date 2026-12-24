@@ -99,6 +99,7 @@ type rawEntry struct {
 	Tags        []string   `yaml:"tags"`
 	Search      string     `yaml:"search"`
 	Check       checkField `yaml:"check"`
+	Version     string     `yaml:"version"`
 }
 
 // envsField is a set's name or a list of environments.

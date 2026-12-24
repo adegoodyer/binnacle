@@ -78,8 +78,8 @@ func (s *Server) webManifest(w http.ResponseWriter, _ *http.Request) {
 		"start_url":        "/",
 		"scope":            "/",
 		"display":          "standalone",
-		"background_color": "#f6f7f8",
-		"theme_color":      "#ffffff",
+		"background_color": "#e1e8ea",
+		"theme_color":      "#cfdadd",
 		"icons": []icon{
 			{Src: "/static/app/icon-192.png", Sizes: "192x192", Type: "image/png"},
 			{Src: "/static/app/icon-512.png", Sizes: "512x512", Type: "image/png"},

@@ -55,7 +55,7 @@
 {{/* the polled update: the sidebar's counts and the statuses of the entries the page shows, each swapped in by id */}}
 {{define "status-part"}}{{with .View}}{{$only := .Only}}
 {{template "status-nav" .}}{{template "overview" .}}
-{{range .Groups}}{{range .Apps}}{{if index $only .ID}}{{range .Cells}}{{template "st" .Dot}}{{template "dl" .Dot}}{{end}}{{end}}{{end}}{{range .Items}}{{if index $only .ID}}{{template "st" .Dot}}{{template "dl" .Dot}}{{end}}{{end}}{{end}}
+{{range .Groups}}{{range .Apps}}{{if index $only .ID}}{{range .Cells}}{{template "st" .Dot}}{{template "sl" .Dot}}{{template "note" .Note}}{{end}}{{end}}{{end}}{{range .Items}}{{if index $only .ID}}{{template "st" .Dot}}{{template "dl" .Dot}}{{end}}{{end}}{{end}}
 {{end}}{{end}}
 
 {{/* a group: its apps as a table, a column per environment, then its other entries as a list */}}
@@ -73,7 +73,7 @@
           <th scope="row" class="app-cell"><div class="app-name">{{template "icon" .Image}}<div><b>{{.Name}}{{with .Key}}<span class="key">{{.}}</span>{{end}}</b>{{with .Description}}<small>{{.}}</small>{{end}}<span class="hint">1-{{len .Cells}} opens an environment, Enter the first</span></div></div></th>
           {{range .Cells}}
           <td class="env{{if not .URL}} empty-env{{end}}" data-env="{{.Env}}">
-            {{if .URL}}<a class="main" href="{{.URL}}" data-rid="{{$app.ID}}|{{.Env}}" data-label="{{$app.Name}} · {{.Env}}">{{template "st" .Dot}}Open{{template "dl" .Dot}}</a>
+            {{if .URL}}<a class="main" href="{{.URL}}" data-rid="{{$app.ID}}|{{.Env}}" data-label="{{$app.Name}} · {{.Env}}"><span class="sr-only">{{$app.Name}} {{.Env}}: </span>{{template "st" .Dot}}{{if .Dot}}{{template "sl" .Dot}}{{else}}<span class="state">Open</span>{{end}}<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>{{template "note" .Note}}</a>
             {{if .Subs}}<div class="sub">{{$c := .}}{{range .Subs}}<a href="{{.URL}}" data-rid="{{$app.ID}}|{{$c.Env}}|{{.Name}}" data-label="{{$app.Name}} · {{$c.Env}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}
             {{else}}<span class="none" aria-label="not in {{.Env}}">-</span>{{end}}
           </td>
@@ -102,3 +102,6 @@
      the only sign */}}
 {{define "st"}}{{with .}}<span id="{{.ID}}" class="st" hx-swap-oob="true">{{template "dot" .}}</span>{{end}}{{end}}
 {{define "dl"}}{{with .}}<span id="{{.ID}}-dl" class="down-label" hx-swap-oob="true">{{if eq .State "down"}}down{{end}}</span>{{end}}{{end}}
+{{/* on an environment's button the state is the label, and under it the running version or why it is down */}}
+{{define "sl"}}{{with .}}<span id="{{.ID}}-dl" class="state" hx-swap-oob="true">{{if eq .State "up"}}Live{{else if eq .State "down"}}Down{{else}}Checking{{end}}</span>{{end}}{{end}}
+{{define "note"}}{{with .}}<span id="{{.ID}}" class="note" hx-swap-oob="true"{{with .Text}} title="{{.}}"{{end}}>{{.Text}}</span>{{end}}{{end}}

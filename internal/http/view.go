@@ -25,6 +25,7 @@ const (
 // every checked link shows as checking.
 type Statuses interface {
 	Check(url string, strict bool) (state, detail string, at time.Time)
+	Version(url string) string // the running version read from url, "" when there is none
 }
 
 // dashView is what the dashboard page shows: the sidebar, then each group as an apps table, a list or both.
@@ -85,8 +86,12 @@ type cell struct {
 	Env  string
 	URL  string // "" = the app doesn't have this environment, shown as a dash
 	Dot  *dot   // nil = not checked
+	Note *note  // the button's second line; nil = it never has one
 	Subs []dashboard.Link
 }
+
+// note is the second line of an environment's button: the running version, or why the link is down.
+type note struct{ ID, Text string }
 
 type itemRow struct {
 	ID, Name, Description, URL string
@@ -99,6 +104,7 @@ type dot struct {
 	ID    string // the status's id on the page, which the polled update swaps in place
 	State string // StateUp, StateDown or StateChecking
 	Title string // the tooltip: the state, the status code or reason, and when it was found
+	Why   string // the status code or reason alone
 }
 
 // newDashView builds the page for d. tag and status filter it to the entries with that tag, or with a link in that
@@ -142,6 +148,7 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			row.Cells = make([]cell, 0, len(e.Envs))
 			for _, env := range e.Envs {
 				c := cell{Env: env, URL: e.URL(env), Dot: v.dot(d, st, e, env, states)}
+				c.Note = noteFor(st, e, env, c.Dot)
 				for _, r := range e.Rows[1:] {
 					if u := r.URLs[env]; u != "" {
 						c.Subs = append(c.Subs, dashboard.Link{Name: r.Kind, URL: u})
@@ -237,11 +244,47 @@ func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, e
 	default:
 		title += " at " + at.Format("15:04:05")
 	}
+	return &dot{ID: statusID(e, env), State: state, Title: title, Why: detail}
+}
+
+// statusID is the id of a link's status on the page, which the polled update finds it by.
+func statusID(e dashboard.Entry, env string) string {
 	id := "st-" + e.ID
 	if env != "" {
 		id += "--" + strings.TrimPrefix(anchor(env), "g-")
 	}
-	return &dot{ID: id, State: state, Title: title}
+	return id
+}
+
+// noteFor is what stands under the state on env's button: why it is down, or else the version it runs.
+func noteFor(st Statuses, e dashboard.Entry, env string, d *dot) *note {
+	url := e.VersionURL(env)
+	if url == "" && d == nil {
+		return nil
+	}
+	n := &note{ID: statusID(e, env) + "-v"}
+	switch {
+	case d != nil && d.State == StateDown:
+		n.Text = shortWhy(d.Why)
+	case url != "" && st != nil:
+		n.Text = st.Version(url)
+	}
+	return n
+}
+
+// shortWhy fits a reason on a button; the dot's tooltip has it in full.
+func shortWhy(why string) string {
+	switch {
+	case strings.HasPrefix(why, "timed out"):
+		return "timed out"
+	case why == "connection refused":
+		return "refused"
+	case why == "no such host":
+		return "no host"
+	case strings.HasPrefix(why, "certificate"):
+		return "bad cert"
+	}
+	return why
 }
 
 // keep is whether the filter shows e.

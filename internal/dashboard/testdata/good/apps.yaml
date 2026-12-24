@@ -12,3 +12,4 @@ groups:
           admin: https://ledger.{env}.example.internal/admin
           database: https://db.example.internal/?server=ledger-{env}
         check: http://web.ledger-{env}.svc/healthz
+        version: http://web.ledger-{env}.svc/version.json

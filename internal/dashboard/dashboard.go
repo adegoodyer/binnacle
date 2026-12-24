@@ -68,6 +68,7 @@ type Entry struct {
 	Search      string // a URL with {q} for search hand-off
 	Check       string // an explicit check URL pattern; empty = the default for the host
 	NoCheck     bool   // check: false
+	Version     string // a URL pattern that answers with the running version, "" = not shown
 	File        string
 	Line        int
 }
@@ -89,6 +90,14 @@ func (e Entry) CheckURL(env string) string {
 		return ""
 	}
 	return strings.ReplaceAll(e.Check, "{env}", env)
+}
+
+// VersionURL is where env's running version is read from, or "" when the entry doesn't have it.
+func (e Entry) VersionURL(env string) string {
+	if e.Version == "" || e.URL(env) == "" {
+		return ""
+	}
+	return strings.ReplaceAll(e.Version, "{env}", env)
 }
 
 // Entries is every entry, in page order.

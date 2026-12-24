@@ -17,6 +17,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"sync"
 	"syscall"
@@ -59,8 +60,9 @@ type Checker struct {
 	client *http.Client
 	agent  string
 
-	mu      sync.RWMutex
-	results map[string]Result
+	mu       sync.RWMutex
+	results  map[string]Result
+	versions map[string]string // by version URL; none while it can't be read
 
 	checks   *prometheus.CounterVec
 	duration prometheus.Histogram
@@ -83,7 +85,7 @@ func New(src Source, log *slog.Logger, release string) *Checker {
 			// no Jar, so a cookie a site sets is never stored or sent back
 		},
 		agent:   "binnacle/" + release + " (status check)",
-		results: map[string]Result{},
+		results: map[string]Result{}, versions: map[string]string{},
 		checks: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "binnacle_status_checks_total", Help: "Status checks by result: the status class (2xx ... 5xx) or error.",
 		}, []string{"result"}),
@@ -162,8 +164,13 @@ func (c *Checker) Run(ctx context.Context) {
 		if !first {
 			spread = time.Duration(float64(d.Check.Interval) * spreadShare)
 		}
-		c.Round(ctx, targets, d.Check.Timeout, spread)
-		c.prune(targets)
+		versions := VersionTargets(d)
+		jobs := c.checksOf(ctx, targets, d.Check.Timeout)
+		for _, u := range versions {
+			jobs = append(jobs, func() { c.readVersion(ctx, u, d.Check.Timeout) })
+		}
+		each(ctx, jobs, spread)
+		c.prune(targets, versions)
 		first = false
 		select {
 		case <-ctx.Done():
@@ -176,15 +183,28 @@ func (c *Checker) Run(ctx context.Context) {
 // Round checks each target once, at most concurrency at a time, their starts spread evenly across spread, and
 // returns when they have all answered or timed out. A target that hangs holds up only itself.
 func (c *Checker) Round(ctx context.Context, targets []string, timeout, spread time.Duration) {
+	each(ctx, c.checksOf(ctx, targets, timeout), spread)
+}
+
+func (c *Checker) checksOf(ctx context.Context, targets []string, timeout time.Duration) []func() {
+	jobs := make([]func(), 0, len(targets))
+	for _, t := range targets {
+		jobs = append(jobs, func() { c.record(t, c.check(ctx, t, timeout)) })
+	}
+	return jobs
+}
+
+// each runs the jobs, at most concurrency at a time, their starts spread evenly across spread.
+func each(ctx context.Context, jobs []func(), spread time.Duration) {
 	sem := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
-	for i, t := range targets {
+	for i, job := range jobs {
 		if spread > 0 && i > 0 {
 			select {
 			case <-ctx.Done():
 				wg.Wait()
 				return
-			case <-time.After(spread / time.Duration(len(targets))):
+			case <-time.After(spread / time.Duration(len(jobs))):
 			}
 		}
 		select {
@@ -196,7 +216,7 @@ func (c *Checker) Round(ctx context.Context, targets []string, timeout, spread t
 		wg.Add(1)
 		go func() {
 			defer func() { <-sem; wg.Done() }()
-			c.record(t, c.check(ctx, t, timeout))
+			job()
 		}()
 	}
 	wg.Wait()
@@ -265,7 +285,7 @@ func (c *Checker) record(target string, r Result) {
 }
 
 // prune forgets URLs the config no longer checks.
-func (c *Checker) prune(targets []string) {
+func (c *Checker) prune(targets, versions []string) {
 	keep := make(map[string]bool, len(targets))
 	for _, t := range targets {
 		keep[t] = true
@@ -274,6 +294,11 @@ func (c *Checker) prune(targets []string) {
 	for t := range c.results {
 		if !keep[t] {
 			delete(c.results, t)
+		}
+	}
+	for u := range c.versions {
+		if !slices.Contains(versions, u) {
+			delete(c.versions, u)
 		}
 	}
 	c.mu.Unlock()

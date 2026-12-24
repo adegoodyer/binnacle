@@ -115,6 +115,8 @@ func TestLoadProblems(t *testing.T) {
 			[]string{"b.yaml:4:", "unknown placeholder {foo}"}},
 		{"{env} without envs", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        url: https://a.{env}.example.internal\n"},
 			[]string{"b.yaml:4:", "uses {env} but has no envs"}},
+		{"a version without envs", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        url: https://a.example.internal\n        version: https://a.example.internal/version.json\n"},
+			[]string{"b.yaml:", "version needs envs"}},
 		{"an undefined environment set", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        envs: standard\n        url: https://a.{env}.example.internal\n"},
 			[]string{"b.yaml:4:", `no environment set "standard"`}},
 		{"a duplicate name across files", []string{"b.yaml", "include: [more.yaml]\ngroups:\n  - name: A\n    entries:\n      - name: Ledger\n        url: https://a.example.internal\n",

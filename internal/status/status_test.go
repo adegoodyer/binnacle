@@ -173,7 +173,7 @@ func TestSpreadAndPrune(t *testing.T) {
 	if len(hits) != 4 || hits[3].Sub(hits[0]) < 250*time.Millisecond {
 		t.Errorf("the starts weren't spread across the round: %v", hits)
 	}
-	c.prune([]string{srv.URL + "/a"})
+	c.prune([]string{srv.URL + "/a"}, nil)
 	if st, _, _ := c.Check(srv.URL+"/b", false); st != Checking {
 		t.Errorf("a dropped URL is forgotten, got %s", st)
 	}

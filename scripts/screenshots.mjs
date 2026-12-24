@@ -5,7 +5,12 @@ import { spawn } from "node:child_process";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-http.createServer((q, r) => { r.writeHead(q.url.includes("pantry-staging") ? 503 : 200); r.end(); }).listen(9000);
+const releases = { ledger: ["8c1f04de", "v2.4.0", "v2.3.1"], pantry: ["51b7a90c", "v0.9.0", "v0.9.0"], garden: ["", "", "v1.0.2"] };
+http.createServer((q, r) => {
+  const [, app, env] = q.url.match(/^\/version\/([a-z]+)-?([a-z]*)/) ?? [];
+  r.writeHead(q.url.includes("pantry-staging") ? 503 : 200);
+  r.end(app ? JSON.stringify({ release: releases[app][{ dev: 0, staging: 1 }[env] ?? 2] }) : "");
+}).listen(9000);
 cpSync("/src/examples", "/tmp/lab", { recursive: true });
 for (const f of ["binnacle.yaml", "apps.yaml"]) {
   const p = "/tmp/lab/config/" + f;
@@ -14,6 +19,7 @@ for (const f of ["binnacle.yaml", "apps.yaml"]) {
   writeFileSync(p, readFileSync(p, "utf8").split("\n").flatMap((l) => {
     name = l.match(/^      - name: (.*)/)?.[1].toLowerCase().replace(/ /g, "-") ?? name;
     envs = l.includes("{env}");
+    if (/^        version: /.test(l)) return [`        version: http://127.0.0.1:9000/version/${name}${envs ? "-{env}" : ""}`];
     return /^        url: .*example\.internal/.test(l) ? [l, `        check: http://127.0.0.1:9000/${name}${envs ? "-{env}" : ""}`] : [l];
   }).join("\n"));
 }
