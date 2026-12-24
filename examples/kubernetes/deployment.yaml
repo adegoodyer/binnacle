@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: binnacle
-          image: ghcr.io/adegoodyer/binnacle:0.1   # follows the fixes to 0.1 - or pin one, such as :0.1.0
+          image: ghcr.io/adegoodyer/binnacle:0.2   # follows the fixes to 0.2 - or pin one, such as :0.2.0
           args: ["serve"]
           env:
             - name: BINNACLE_CONFIG

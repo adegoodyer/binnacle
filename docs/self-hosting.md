@@ -108,9 +108,9 @@ If you collect metrics, the one to alert on is `binnacle_config_valid`. It is 1 
 Logs are JSON lines on standard output: each request's route, status and duration, and any change in a checked site's status. They never hold what you searched for or your address.
 
 ## Upgrading
-Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate. Until version 1.0, a new minor version such as 0.2 may change the config's format, and the changelog will say so.
+Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate. Until version 1.0, a new minor version such as 0.3 may change the config's format, and the changelog will say so.
 
-The image has three kinds of tag. `0.1.0` never changes, `0.1` follows the fixes to 0.1, and `latest` follows every release.
+The image has three kinds of tag. `0.2.0` never changes, `0.2` follows the fixes to 0.2, and `latest` follows every release.
 
 Run the new version's `binnacle check` on your config before you switch:
 
@@ -124,8 +124,8 @@ Run it from the folder that holds `config/` and `icons/`. It prints `ok` when th
 Releases are built by this repository's GitHub Actions and signed there. With the [GitHub CLI](https://cli.github.com) you can prove that a file or image came from them:
 
 ```bash
-gh attestation verify binnacle_0.1.0_linux_amd64.tar.gz -R adegoodyer/binnacle
-gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.1.0 -R adegoodyer/binnacle
+gh attestation verify binnacle_0.2.0_linux_amd64.tar.gz -R adegoodyer/binnacle
+gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.2.0 -R adegoodyer/binnacle
 ```
 
 Each ends with a line saying that verification succeeded. If one fails, don't run what you downloaded.

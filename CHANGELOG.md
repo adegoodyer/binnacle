@@ -2,23 +2,28 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+Running versions on the dashboard, a line that says what is down and a new look. A config written for 0.1 works unchanged.
+
 ### Added
-- an entry in a list shows its `links` under its name; before, only the search found them
-- a line at the top of the dashboard that says whether everything is up, or names what is down and links to it
-- a button beside the name puts the side menu away; the browser remembers. The menu marks the section you are reading
-- `subtitle` in the config: a short line under the title at the top of the page. `binnacle import homer` fills it from Homer's
-- `version` on an entry shows the version that runs, beside a single link or on each environment's button. `field` says where it is in the answer
-- a link's status dot pulses, slowly when it is up and fast when it is down; a device set to reduce motion keeps the dots still
+- **running versions**: give an entry a `version:` address that answers with JSON, and its version shows beside the link, or on each environment's button. When the version isn't in `release` or `version`, `field` says where it is, such as `data.version`. The configuration guide lists the addresses for Argo CD, Grafana, Prometheus, Vault and others
+- **what is down, first**: a line at the top of the dashboard says whether everything is up, or names what is down with a link that shows only that
+- **links under an entry's name**: an entry in a list shows its `links`, which only the search found before
+- a button beside the title hides the side menu, and the browser remembers. The menu marks the section you are reading
+- `subtitle` in the config: a short line under the title. `binnacle import homer` fills it from Homer's
+- status dots pulse, slowly when up and fast when down. They stay still on a device set to reduce motion
 
 ### Changed
-- the look has more depth: panels with a heading and a soft shadow, icons on plates, each environment's link as a button, tinted when it is down
-- the search field sits at the right of the top bar
-- on a phone, a row's links take less room
-- the light theme has more depth: the top bar, page, headings and panels each have their own shade
-- an environment's button says "Live", "Down" or "Checking" rather than "Open", and why when it is down
+- an environment's button says "Live", "Down" or "Checking" instead of "Open", and gives the reason when it is down, such as "HTTP 503"
+- the look has more depth: panels with headings and shadows, icons on plates, environments as buttons, and a light theme whose bar, page and panels each have their own shade
+- the search field is at the right of the top bar
+- on a tablet or in a narrow window each app is a block with its environments side by side, where the table's columns were squashed before. On a phone, a row's links take less room
 
 ### Fixed
-- icons drawn in one dark colour, such as Memos and Ollama, can be seen in the dark theme
+- icons drawn only in dark colours, such as Memos and Ollama, can be seen in the dark theme
+
+### Upgrading
+Change the image tag to `0.2`, or install the new package. If you go back to 0.1 later, first take `subtitle` and `version` out of your config, because 0.1 refuses settings it doesn't know.
 
 ## [0.1.0] - 2026-12-23
 The first release: the dashboard, its status checks and its search.

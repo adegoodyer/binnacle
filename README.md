@@ -7,11 +7,11 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/binnacle.svg)](https://pkg.go.dev/github.com/adegoodyer/binnacle)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server. **Ctrl+K** searches all of it. Your notes, scratch pads and a terminal version of the search come in later releases.
+binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it. Your notes, scratch pads and a terminal version of the search come in later releases.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="The Example Lab dashboard: a table of apps with a link and a status dot for dev, staging and prod, lists of the other links under headings, and a sidebar counting what is up and down">
+  <img src="docs/images/dashboard-light.png" alt="The Example Lab dashboard: a line saying that one link is down, lists of links under headings with their versions, a table of apps with the state and version of dev, staging and prod, and a sidebar counting what is up and down">
 </picture>
 
 - [Status](#status)
@@ -29,6 +29,7 @@ binnacle is young. The dashboard is finished and in daily use, and the next rele
 | Release | Adds |
 | ------- | ---- |
 | **v0.1** | the dashboard: apps by environment, grouped lists, status checks, the Ctrl+K search over links, an installable app that opens offline, `binnacle check` and `binnacle import homer` |
+| **v0.2** | running versions, a line at the top that says what is down, a new look |
 | v0.3 | notes: a folder of markdown (such as a git repository of cheat sheets) in the search, every command with a copy button |
 | v0.4 | scratch pads: a few named pads for throwaway text, saved on the server so every device sees them |
 | v0.5 | `bn`: the same search in the terminal |
@@ -42,6 +43,7 @@ Until 1.0 a minor release may change the config's format. The [changelog](CHANGE
 | apps by environment | one row per app and one column per environment, with each environment's admin and database links inside its cell, so an app with four environments is one row rather than a dozen tiles               |
 | grouped lists       | everything else (dashboards, storage, networking, plain bookmarks) as short lists under headings, with a sidebar to jump between them and filter by tag                                               |
 | status              | a dot for each environment and service you choose to check, from plain HTTP requests made by the server: no API tokens and no widgets                                                                 |
+| versions            | the version that runs, beside a link or on each environment's button, read from an address you give, such as Grafana's `/api/health` ([Versions](docs/configuration.md#versions)) |
 | Ctrl+K              | one search over every link; words match exactly in any order and a leading `'` makes a word fuzzy. Type a site's key, a space and Tab to search that site instead (`argo myapp`, then Tab) |
 | config in git       | the whole dashboard is one YAML file (plus any files it includes), checked by `binnacle check` and reloaded when it changes, with no restart                                                          |
 | one binary          | no database and no external services; the templates and assets are inside the binary                                                                                                                  |
