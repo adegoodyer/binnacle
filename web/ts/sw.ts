@@ -69,6 +69,13 @@ sw.addEventListener("fetch", (e) => {
     e.respondWith(cacheFirst(req)); // a hashed or versioned name never changes
     return;
   }
+  if (url.pathname === "/pads" || url.pathname.startsWith("/pads/")) {
+    // a pad is never kept: an old copy would look like the pad, and could be edited
+    if (req.mode === "navigate") {
+      e.respondWith(fetch(req).catch(async () => (await caches.match("/offline")) ?? Response.error()));
+    }
+    return;
+  }
   if (req.mode === "navigate") {
     e.respondWith(page(req));
     return;

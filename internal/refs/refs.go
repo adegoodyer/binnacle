@@ -183,6 +183,9 @@ var (
 	hash       = regexp.MustCompile(`^[0-9a-f]{40}$`)
 )
 
+// Parse reads one markdown text that isn't in a folder of notes, such as a scratch pad.
+func Parse(name, text string) *File { return parse(name, text) }
+
 // parse splits a file into sections at its # headings. A # inside a code block is a comment, not a heading.
 func parse(p, text string) *File {
 	text = strings.TrimPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "\ufeff")

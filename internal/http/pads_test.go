@@ -1,0 +1,150 @@
+package http
+
+import (
+	"bytes"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/adegoodyer/binnacle/internal/live"
+	"github.com/adegoodyer/binnacle/internal/pads"
+)
+
+func newPadServer(t *testing.T) (*Server, *bytes.Buffer) {
+	t.Helper()
+	var logs bytes.Buffer
+	log := slog.New(slog.NewJSONHandler(&logs, nil))
+	dash, err := live.Open("../dashboard/testdata/good/binnacle.yaml", log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := pads.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(Options{Log: log, Config: dash, Web: testWeb(t), Pads: store})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s, &logs
+}
+
+func ask(t *testing.T, s *Server, method, path, body string, headers ...string) (*httptest.ResponseRecorder, map[string]string) {
+	t.Helper()
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	for i := 0; i < len(headers); i += 2 {
+		r.Header.Set(headers[i], headers[i+1])
+	}
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, r)
+	var got map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &got)
+	out := map[string]string{}
+	for k, v := range got {
+		if v, ok := v.(string); ok {
+			out[k] = v
+		}
+	}
+	return w, out
+}
+
+// UAT 4.1, 4.2, 4.4 and 4.5 as the page's script uses them, and X.16: nothing written in a pad reaches the logs.
+func TestPads(t *testing.T) {
+	s, logs := newPadServer(t)
+	expect := func(w *httptest.ResponseRecorder, code int) {
+		t.Helper()
+		if w.Code != code {
+			t.Fatalf("got %d, want %d: %s", w.Code, code, w.Body)
+		}
+	}
+	if w := get(t, s, "/pads"); w.Code != 303 || w.Header().Get("Location") != "/pads/scratch" {
+		t.Fatalf("/pads: %d to %q", w.Code, w.Header().Get("Location"))
+	}
+	if b := get(t, s, "/pads/scratch").Body.String(); !strings.Contains(b, `id="pad-text"`) || !strings.Contains(b, `href="/pads"`) {
+		t.Error("the page has no editor, or no button in the top bar")
+	}
+	_, first := ask(t, s, "GET", "/pads/scratch/state", "")
+	w, saved := ask(t, s, "PUT", "/pads/scratch", "secret-words <b>&", "If-Match", `"`+first["version"]+`"`)
+	expect(w, 200)
+	if w.Header().Get("ETag") != `"`+saved["version"]+`"` || w.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("headers: %v", w.Header())
+	}
+	if b := get(t, s, "/pads/scratch").Body.String(); !strings.Contains(b, "secret-words &lt;b&gt;&amp;</textarea>") {
+		t.Error("the page doesn't hold the saved text, escaped")
+	}
+	w, now := ask(t, s, "PUT", "/pads/scratch", "other-secret", "If-Match", `"`+first["version"]+`"`)
+	expect(w, 409)
+	if now["text"] != "secret-words <b>&" || now["version"] != saved["version"] {
+		t.Errorf("a clash answered %v", now)
+	}
+	w, _ = ask(t, s, "PUT", "/pads/scratch", "x")
+	expect(w, 428)
+	w, _ = ask(t, s, "PUT", "/pads/nothing", "x", "If-Match", `"a"`)
+	expect(w, 404)
+
+	w, _ = ask(t, s, "POST", "/pads", `{"name":"today"}`)
+	expect(w, 201)
+	w, _ = ask(t, s, "POST", "/pads", `{"name":"today"}`)
+	expect(w, 409)
+	w, bad := ask(t, s, "POST", "/pads", `{"name":"../../etc/passwd"}`)
+	expect(w, 400)
+	if !strings.Contains(bad["error"], "1 to 40") {
+		t.Errorf("a bad name said %q", bad["error"])
+	}
+	w, gone := ask(t, s, "DELETE", "/pads/scratch", "")
+	expect(w, 200)
+	if w := get(t, s, "/pads/scratch"); w.Code != 404 {
+		t.Errorf("a deleted pad's page: %d", w.Code)
+	}
+	w, back := ask(t, s, "POST", "/pads/restore", `{"id":"`+gone["id"]+`"}`)
+	expect(w, 200)
+	if back["text"] != "secret-words <b>&" {
+		t.Errorf("restored %q", back["text"])
+	}
+
+	// X.17: too large, with and without a length given
+	w, bad = ask(t, s, "PUT", "/pads/scratch", strings.Repeat("a", pads.MaxSize+1), "If-Match", `"a"`)
+	expect(w, 413)
+	if !strings.Contains(bad["error"], "256 KB") {
+		t.Errorf("too large said %q", bad["error"])
+	}
+	r := httptest.NewRequest("PUT", "/pads/scratch", struct{ *strings.Reader }{strings.NewReader(strings.Repeat("a", pads.MaxSize+1))})
+	r.ContentLength = -1
+	r.Header.Set("If-Match", `"a"`)
+	w = httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, r)
+	expect(w, 413)
+
+	w, _ = ask(t, s, "POST", "/pads/preview", "# secret-title\n[a](b.md) [c](d.sh) ![e](f.png) <img src=x onerror=alert(1)>\n\n<script>alert(1)</script>\n\n```bash\nls # list\n```\n")
+	expect(w, 200)
+	if b := w.Body.String(); !strings.Contains(b, "secret-title") || strings.Contains(b, "<script") || strings.Contains(b, "onerror") || !strings.Contains(b, `data-copy="ls"`) {
+		t.Errorf("preview: %s", b)
+	}
+	if strings.Contains(logs.String(), "secret") || strings.Contains(logs.String(), "today") {
+		t.Errorf("a pad's text or name is in the logs: %s", logs)
+	}
+}
+
+// Another site's page can't change a pad through your sign-in.
+func TestPadsFromAnotherSite(t *testing.T) {
+	s, _ := newPadServer(t)
+	for _, c := range [][2]string{{"PUT", "/pads/scratch"}, {"DELETE", "/pads/scratch"}, {"POST", "/pads"}, {"POST", "/pads/restore"}, {"POST", "/pads/preview"}} {
+		if w, _ := ask(t, s, c[0], c[1], `{"name":"x"}`, "Sec-Fetch-Site", "cross-site", "If-Match", `"a"`); w.Code != http.StatusForbidden {
+			t.Errorf("%s %s from another site: %d", c[0], c[1], w.Code)
+		}
+	}
+}
+
+// With nowhere to keep pads, there are no pads.
+func TestNoPads(t *testing.T) {
+	s, _ := newServer(t)
+	if w := get(t, s, "/pads"); w.Code != 404 {
+		t.Errorf("/pads: %d", w.Code)
+	}
+	if strings.Contains(get(t, s, "/").Body.String(), `href="/pads"`) {
+		t.Error("the top bar links to pads")
+	}
+}

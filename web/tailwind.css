@@ -342,6 +342,60 @@
   .notes a { min-height: 2.75rem; }
 }
 
+/* the scratch pads: the list, the editor, and both versions when two devices changed the same pad */
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0 0.8rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; background: var(--c-btn); font: 500 0.82rem var(--f-ui); color: var(--c-hl); cursor: pointer; }
+  .btn:hover { border-color: var(--c-dim); }
+  .pad-tools button:disabled { opacity: 0.5; cursor: default; }
+  .btn-main { border-color: var(--c-acc); box-shadow: inset 0 0 0 1px var(--c-acc); }
+  .pad-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin: 0 -0.625rem; padding: 0.3rem 0.625rem; border-radius: 0.44rem; color: var(--c-body); text-decoration: none; }
+  .pad-list a span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pad-list a:hover { color: var(--c-hl); }
+  .pad-list a.on { background: var(--c-acc-bg); font-weight: 500; color: var(--c-hl); }
+  .pad-list .n { flex: none; font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
+  .pad-list a.on .n { color: var(--c-body); }
+  .pad-new { margin-top: 0.5rem; }
+  .pad-new summary { width: fit-content; padding: 0.3rem 0; cursor: pointer; list-style: none; font-weight: 500; color: var(--c-acc); }
+  .pad-new summary::-webkit-details-marker { display: none; }
+  .pad-new label { display: block; margin-top: 0.25rem; font-size: 0.78rem; color: var(--c-dim); }
+  .pad-row { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
+  .pad-row input { flex: 1; min-width: 0; height: 2.25rem; padding: 0 0.6rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; background: var(--c-field); font: 400 0.85rem var(--font-mono); color: var(--c-hl); }
+  .pad-help { margin-top: 0.4rem; font-size: 0.78rem; color: var(--c-dim); }
+  .pad-new .pad-help { color: var(--c-hl); }
+  .pad-h { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.7rem 0.875rem; border-bottom: 1px solid var(--c-line); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--c-sunken); }
+  .pad-h h1 { min-width: 0; overflow: hidden; font: 600 1.05rem var(--f-ui); color: var(--c-hl); text-overflow: ellipsis; }
+  .pad-said { flex: 1; min-width: 6rem; font: 400 0.8rem var(--f-ui); color: var(--c-dim); }
+  .pad-said.warn { font-weight: 500; color: var(--c-hl); }
+  .pad-tools { display: flex; align-items: center; gap: 0.5rem; }
+  .pad-text { display: block; width: 100%; min-height: calc(100dvh - 16.5rem); padding: 1rem; border: 0; border-radius: 0 0 0.7rem 0.7rem; background: transparent; resize: vertical; font: 400 0.9rem/1.6 var(--font-mono); color: var(--c-hl); }
+  .pad-text::placeholder { color: var(--c-dim); }
+  .pad-text:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
+  .pad-text[hidden], .pad-clash[hidden], .prose[hidden] { display: none; }
+  .pad-clash { padding: 1rem; }
+  .clash { padding: 0.7rem 0.9rem; border: 1px solid var(--c-line-firm); border-radius: 0.56rem; background: var(--c-sunken); color: var(--c-body); }
+  .clash b { color: var(--c-hl); }
+  .versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin-top: 0.9rem; }
+  .pad-ver { display: flex; flex-direction: column; border: 1px solid var(--c-line-firm); border-radius: 0.56rem; overflow: hidden; }
+  .pad-ver h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--c-line); background: var(--c-sunken); font: 500 0.88rem var(--f-ui); color: var(--c-hl); }
+  .pad-ver h2 span { font: 400 0.78rem var(--f-ui); color: var(--c-dim); }
+  .pad-ver pre { flex: 1; max-height: 50vh; overflow: auto; padding: 0.7rem 0.8rem; font: 400 0.85rem/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-body); }
+  .pad-ver ins { background: var(--c-acc-bg); color: var(--c-hl); text-decoration: none; }
+  .pad-ver p { padding: 0.6rem 0.8rem; text-align: right; }
+  .toast button { margin-left: 0.75rem; min-height: 1.75rem; cursor: pointer; font-weight: 600; color: var(--c-acc); }
+}
+@media (max-width: 700px) {
+  .pads-side { margin-bottom: 1rem; }
+  .has-pads [data-action="theme-toggle"] { display: none; } /* five buttons leave no room for the title; Settings has the theme */
+  .pad-list a span { max-width: 10rem; }
+  .side .pad-list { flex-direction: row; gap: 0.4rem; margin-bottom: 0.5rem; overflow-x: auto; }
+  .side .pad-list a { flex: none; width: auto; align-items: center; min-height: 2.75rem; margin: 0; border: 1px solid var(--c-line); background: var(--c-surface); }
+  .side .pad-list .n { display: none; }
+  .pad-new summary { display: flex; align-items: center; min-height: 2.75rem; }
+  .btn, .pad-row input, .pads .seg button { min-height: 2.75rem; }
+  .pad-text { min-height: calc(100dvh - 25rem); font-size: 1rem; }
+  .versions { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* the search palette (round 2 of the mockups): a dialog near the top, the input, results by kind, the keys */
 @layer components {
   .search-field { display: flex; width: 21rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-field); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }

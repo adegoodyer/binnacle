@@ -2,7 +2,7 @@
 
 import { copy } from "./copy";
 
-function onCopy(e: MouseEvent): void {
+export function onCopy(e: MouseEvent): void {
   const b = (e.target as Element | null)?.closest<HTMLButtonElement>("button[data-copy]");
   if (!b) {
     return;

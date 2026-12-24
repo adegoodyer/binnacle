@@ -86,6 +86,7 @@ Settings are environment variables. binnacle won't start with a wrong one, and s
 | `BINNACLE_CONFIG` | none, it is required | the path of the dashboard's config |
 | `BINNACLE_LISTEN` | `:8080` | the address to listen on: `:8080` for every address, `127.0.0.1:8080` for this machine only |
 | `BINNACLE_VERSION_FILE` | none | a JSON file, `{"release": "...", "commit": "..."}`, reported in place of the built-in version. It is for deploy tools that record what they deployed |
+| `BINNACLE_DATA_DIR` | none | a folder binnacle can write to, where it keeps the scratch pads. Without it there are no pads. Only one copy of binnacle may use the folder at a time |
 | `BINNACLE_SW_OFF` | `false` | `true` makes each browser delete its offline copy ([When Something Is Wrong](#when-something-is-wrong)) |
 
 ## Using It as an App

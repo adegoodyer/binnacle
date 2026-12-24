@@ -25,6 +25,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
+	"github.com/adegoodyer/binnacle/internal/pads"
 	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/version"
 	"github.com/adegoodyer/binnacle/web"
@@ -37,6 +38,7 @@ type Options struct {
 	Config  Source
 	Status  Statuses    // the status checks' results - every checked link shows as checking when nil
 	Notes   *refs.Notes // the notes sources.refs names; none when nil
+	Pads    *pads.Store // the scratch pads; no pads when nil
 	// ServiceWorkerOff serves the worker that removes itself, in place of the real one (BINNACLE_SW_OFF)
 	ServiceWorkerOff bool
 	Web              fs.FS // templates and static files - web.FS when nil
@@ -101,6 +103,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /refs", s.noteList)
 	mux.HandleFunc("GET /refs/{source}/{path...}", s.notePage)
 	mux.HandleFunc("GET /refs/{source}/raw/{path...}", s.noteImage)
+	s.padRoutes(mux)
 	mux.HandleFunc("GET /status", s.statusPart)
 	mux.HandleFunc("GET /privacy", s.privacy)
 	mux.HandleFunc("GET /offline", s.offline)
@@ -181,6 +184,8 @@ type page struct {
 	Notes     []noteSource  // Settings > about
 	Note      *noteView     // a note's page
 	Folders   []notesFolder // the list of notes
+	HasPads   bool          // whether there are pads, for the button in the top bar
+	Pads      *padsView     // the pads page
 	Icons     int           // how many built-in icons there are, for /licences
 }
 
@@ -200,7 +205,7 @@ type banner struct {
 func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
 	p := page{Title: title, Site: d.Title, Subtitle: d.Subtitle, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
-		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d}
+		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d, HasPads: s.opts.Pads != nil}
 	for _, f := range d.Files {
 		p.FileNames = append(p.FileNames, filepath.Base(f)) // the name, not where the server keeps it
 	}

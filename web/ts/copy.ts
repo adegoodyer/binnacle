@@ -31,3 +31,26 @@ export function say(text: string): void {
     el.textContent = "";
   }, 2000);
 }
+
+// undo shows a message with an Undo button for ten seconds. act does it, and returns what went wrong if anything did.
+export function undo(text: string, act: () => Promise<string>): void {
+  const el = document.getElementById("toast");
+  if (!el) {
+    return;
+  }
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Undo";
+  b.addEventListener("click", () => {
+    void act().then((wrong) => {
+      if (wrong) {
+        say(wrong);
+      }
+    });
+  });
+  el.replaceChildren(text, b);
+  window.clearTimeout(hide);
+  hide = window.setTimeout(() => {
+    el.textContent = "";
+  }, 10_000);
+}

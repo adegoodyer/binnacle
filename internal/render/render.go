@@ -36,7 +36,7 @@ import (
 )
 
 // Links says where a note's relative links and images go. Each takes a path from the source's folder and returns ""
-// when there is nowhere to send it.
+// when there is nowhere to send it. One left out has nowhere, as for a scratch pad, which has no folder.
 type Links struct {
 	Note  func(p string) string // another note's page
 	Image func(p string) string // an image's address
@@ -57,6 +57,12 @@ type Heading struct {
 
 // Note renders a note. Its first heading is left out when it is the page's title, which the page shows itself.
 func Note(f *refs.File, links Links) (Page, error) {
+	nowhere := func(string) string { return "" }
+	for _, to := range []*func(string) string{&links.Note, &links.Image, &links.Other} {
+		if *to == nil {
+			*to = nowhere
+		}
+	}
 	src := []byte(strings.Join(f.Lines, "\n") + "\n")
 	r := &note{file: f, src: src, links: links, ids: map[string]bool{}, single: map[ast.Node]bool{}}
 	nonce := make([]byte, 16)

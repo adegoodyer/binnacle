@@ -17,6 +17,8 @@ type Config struct {
 	// VersionFile, BINNACLE_VERSION_FILE, is an optional JSON file ({"release": ..., "commit": ...}) whose values
 	// replace the ones built in - for a deploy tool that records what it deployed. Empty means the built-in ones.
 	VersionFile string
+	// DataDir, BINNACLE_DATA_DIR, is the folder the scratch pads are kept in. Empty means no pads.
+	DataDir string
 	// ServiceWorkerOff, BINNACLE_SW_OFF=true, serves a service worker that deletes binnacle's caches and unregisters
 	// itself, in place of the real one - the off switch for a worker that misbehaves (App Factory - Offline).
 	ServiceWorkerOff bool
@@ -36,6 +38,7 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("BINNACLE_CONFIG: required - the path of the dashboard's YAML file")
 	}
 	c.VersionFile = getenv("BINNACLE_VERSION_FILE")
+	c.DataDir = getenv("BINNACLE_DATA_DIR")
 	if v := getenv("BINNACLE_SW_OFF"); v != "" {
 		off, err := strconv.ParseBool(v)
 		if err != nil {

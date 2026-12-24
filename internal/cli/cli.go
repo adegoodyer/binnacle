@@ -22,6 +22,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/http"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
+	"github.com/adegoodyer/binnacle/internal/pads"
 	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/status"
 	"github.com/adegoodyer/binnacle/internal/version"
@@ -214,8 +215,34 @@ func serveCmd(v version.Info) *cobra.Command {
 			go checks.Run(ctx)
 			notes := refs.New(dash, log)
 			go notes.Run(ctx)
-			return serve(ctx, cfg, v, log, dash, checks, notes)
+			var store *pads.Store
+			if cfg.DataDir != "" {
+				if store, err = pads.Open(cfg.DataDir); err != nil {
+					err = fmt.Errorf("BINNACLE_DATA_DIR: %w", err)
+					log.Error("config", "error", err.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
+					return err
+				}
+				go emptyTrash(ctx, store, log)
+			}
+			return serve(ctx, cfg, v, log, dash, checks, notes, store)
 		},
+	}
+}
+
+// emptyTrash removes the pads deleted more than 30 days ago, now and once a day.
+func emptyTrash(ctx context.Context, store *pads.Store, log *slog.Logger) {
+	for {
+		if n, err := store.Empty(); err != nil {
+			log.Error("emptying the pads' trash", "error", err.Error())
+		} else if n > 0 {
+			log.Info("emptied the pads' trash", "pads", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(24 * time.Hour):
+		}
 	}
 }
 
@@ -232,8 +259,8 @@ func newHTTPServer(ctx context.Context, addr string, h nethttp.Handler) *nethttp
 	}
 }
 
-func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker, notes *refs.Notes) error {
-	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, Notes: notes, ServiceWorkerOff: cfg.ServiceWorkerOff})
+func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker, notes *refs.Notes, store *pads.Store) error {
+	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, Notes: notes, Pads: store, ServiceWorkerOff: cfg.ServiceWorkerOff})
 	if err != nil {
 		return err
 	}
