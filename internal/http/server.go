@@ -112,7 +112,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /version.json", s.version) // the name deploy tools look for
 	mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 
-	s.handler = s.observe(s.headers(mux))
+	s.handler = s.observe(s.headers(compress(mux)))
 	// the 500 page, rendered now: a page that fails later must not need the templates to say so
 	p500 := s.page("Something went wrong")
 	p500.Code, p500.Message = http.StatusInternalServerError, "binnacle couldn't show this page. Try again in a moment; if it keeps happening, its logs say why."
