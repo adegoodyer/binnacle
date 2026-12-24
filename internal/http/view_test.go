@@ -2,6 +2,8 @@ package http
 
 import (
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -238,5 +240,26 @@ func TestOverview(t *testing.T) {
 	v := newDashView(loadGood(t), fakeStatuses{}, "", "")
 	if v.DownNames != nil || v.DownMore != 0 {
 		t.Errorf("nothing is down: %+v", v.DownNames)
+	}
+}
+
+// the config's subtitle is under the title on every page, escaped, and nothing is there without one
+func TestSubtitle(t *testing.T) {
+	serve := func(config string) *Server {
+		path := filepath.Join(t.TempDir(), "binnacle.yaml")
+		if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s, _ := newServerWith(t, path)
+		return s
+	}
+	with, without := serve("title: Example Lab\nsubtitle: Links <and> notes\n"), serve("title: Example Lab\n")
+	for _, path := range []string{"/", "/settings"} {
+		if b := get(t, with, path).Body.String(); !strings.Contains(b, `<span class="b-sub">Links &lt;and&gt; notes</span>`) {
+			t.Errorf("%s: no subtitle", path)
+		}
+		if b := get(t, without, path).Body.String(); strings.Contains(b, "b-sub") {
+			t.Errorf("%s: an empty subtitle shows", path)
+		}
 	}
 }

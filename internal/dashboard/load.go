@@ -59,6 +59,7 @@ func (l *loader) add(file string, line int, format string, args ...any) {
 // schema didn't catch
 type rawFile struct {
 	Title    string              `yaml:"title"`
+	Subtitle string              `yaml:"subtitle"`
 	Footer   string              `yaml:"footer"`
 	IconsDir string              `yaml:"icons_dir"`
 	Privacy  string              `yaml:"privacy"`
@@ -151,6 +152,7 @@ func (l *loader) load(path string) *Dashboard {
 	}
 	d := &Dashboard{
 		Title:     raw.Title,
+		Subtitle:  raw.Subtitle,
 		Footer:    raw.Footer,
 		Privacy:   paragraphs(raw.Privacy),
 		EnvSets:   raw.Envs,

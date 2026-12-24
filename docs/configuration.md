@@ -51,6 +51,7 @@ These fields sit at the top level. All are optional.
 | Field | What it does |
 | ----- | ------------ |
 | `title` | the name in the top bar, the browser tab and the installed app. Without it the page is called "binnacle" |
+| `subtitle` | a short line under the title at the top of every page, such as what the dashboard is for |
 | `footer` | a line at the bottom of every page |
 | `privacy` | text added to the `/privacy` page about your deployment, such as how long logs are kept. A blank line starts a new paragraph |
 | `icons_dir` | a folder of your own icons, relative to this file ([Icons](#icons)) |
@@ -214,7 +215,7 @@ binnacle import homer config.yml > binnacle.yaml
 binnacle check binnacle.yaml
 ```
 
-Homer's groups become groups, its items entries and its top links a group called "Links". An item's `tag` becomes a tag, its `keywords` keywords and its `subtitle` the description. A logo from dashboard-icons becomes the built-in icon.
+Homer's title and subtitle are kept. Its groups become groups, its items entries and its top links a group called "Links". An item's `tag` becomes a tag, its `keywords` keywords and its `subtitle` the description. A logo from dashboard-icons becomes the built-in icon.
 
 Everything it can't bring is listed as it runs: the theme, colours, message and Font Awesome icons have no equivalent. A logo from another site is noted beside its entry, for you to download into `icons_dir`. Try it on [examples/homer/config.yml](../examples/homer/config.yml).
 

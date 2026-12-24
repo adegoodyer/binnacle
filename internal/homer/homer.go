@@ -83,6 +83,9 @@ func Convert(src []byte, set *icons.Set) (Result, error) {
 		title = "Homelab"
 	}
 	add(root, "title", scalar(title))
+	if text := strings.TrimSpace(c.Subtitle); text != "" {
+		add(root, "subtitle", scalar(text))
+	}
 	if f, ok := c.Footer.(string); ok {
 		if text := strings.Join(strings.Fields(htmlTag.ReplaceAllString(f, " ")), " "); text != "" {
 			add(root, "footer", scalar(text))
@@ -92,9 +95,6 @@ func Convert(src []byte, set *icons.Set) (Result, error) {
 		if v != nil {
 			note("%s: left out - binnacle's look is set in its Settings, not the config", name)
 		}
-	}
-	if c.Subtitle != "" {
-		note("subtitle %q: left out - binnacle has a title and a footer only", c.Subtitle)
 	}
 	slices.Sort(r.Notes) // the map above is in no order
 

@@ -2,6 +2,7 @@
 # An example homelab - every name and host here is made up (example.internal is reserved for this).
 # Copy it as a start for your own, and run `binnacle check` on it after each change.
 title: Example Lab
+subtitle: Everything that runs in the lab
 footer: "Example Lab · run with binnacle"
 
 # what /privacy adds about your deployment - a blank line starts a new paragraph

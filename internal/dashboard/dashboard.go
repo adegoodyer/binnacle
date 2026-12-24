@@ -17,6 +17,7 @@ import (
 // Dashboard is a loaded config.
 type Dashboard struct {
 	Title     string
+	Subtitle  string
 	Footer    string
 	Privacy   []string // the deployment's paragraphs for /privacy
 	EnvSets   map[string][]string

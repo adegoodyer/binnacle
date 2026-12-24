@@ -142,6 +142,16 @@ export function startPolling(): void {
   window.addEventListener("online", fetchNow);
 }
 
+// syncPulses keeps the status dots' rings in step: each fetch replaces the dots, which would restart every ring. All of
+// them are counted from the page's own start instead, so a new dot joins where the old one was.
+export function syncPulses(): void {
+  document.addEventListener("animationstart", (ev) => {
+    if (ev.animationName === "pulse") {
+      (ev.target as Element).getAnimations({ subtree: true }).forEach((a) => (a.startTime = 0));
+    }
+  });
+}
+
 function typing(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
   return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));

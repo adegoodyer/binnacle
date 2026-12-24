@@ -1,4 +1,4 @@
-import { clearUsage, markSection, onKey, recordUse, renderRecent, startPolling } from "./dashboard";
+import { clearUsage, markSection, onKey, recordUse, renderRecent, startPolling, syncPulses } from "./dashboard";
 import { initOffline } from "./offline";
 import { initPalette } from "./palette";
 import { ATTRS, load, save, type Settings } from "./settings";
@@ -101,6 +101,7 @@ document.addEventListener("auxclick", (e) => {
 document.addEventListener("keydown", onKey);
 renderRecent();
 startPolling();
+syncPulses();
 markSection();
 initPalette();
 initOffline();

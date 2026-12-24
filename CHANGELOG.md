@@ -6,6 +6,8 @@
 - an entry in a list shows its `links` under its name; before, only the search found them
 - a line at the top of the dashboard that says whether everything is up, or names what is down and links to it
 - a button beside the name puts the side menu away; the browser remembers. The menu marks the section you are reading
+- `subtitle` in the config: a short line under the title at the top of the page. `binnacle import homer` fills it from Homer's
+- a link's status dot pulses, slowly when it is up and fast when it is down; a device set to reduce motion keeps the dots still
 
 ### Changed
 - the look has more depth: panels with a heading and a soft shadow, icons on plates, each environment's link as a button, tinted when it is down

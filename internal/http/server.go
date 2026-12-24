@@ -157,6 +157,7 @@ func (s *Server) metrics() *prometheus.Registry {
 type page struct {
 	Title     string // the browser tab's title
 	Site      string // the dashboard's title
+	Subtitle  string
 	Footer    string
 	Version   version.Info
 	LoadedAt  string // when the config being shown was loaded
@@ -181,7 +182,7 @@ type banner struct {
 
 func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
-	p := page{Title: title, Site: d.Title, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
+	p := page{Title: title, Site: d.Title, Subtitle: d.Subtitle, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
 		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d}
 	for _, f := range d.Files {
 		p.FileNames = append(p.FileNames, filepath.Base(f)) // the name, not where the server keeps it

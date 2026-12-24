@@ -44,7 +44,7 @@ func TestConvertExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := load(t, res.YAML)
-	if d.Title != "Example Lab" || d.Footer != "Example Lab · source" {
+	if d.Title != "Example Lab" || d.Subtitle != "Everything in one place" || d.Footer != "Example Lab · source" {
 		t.Errorf("title and footer: %q %q", d.Title, d.Footer)
 	}
 	var names []string
@@ -84,7 +84,7 @@ func TestConvertExample(t *testing.T) {
 	}
 	notes := strings.Join(res.Notes, "\n")
 	for _, want := range []string{
-		`theme: left out`, `message: left out`, `subtitle "Everything in one place": left out`,
+		`theme: left out`, `message: left out`,
 		`its icon "fas fa-cloud" left out`, `Homer's Ping card left out`,
 		`"Grafana": renamed "Grafana (Apps)"`, `"Old wiki": left out - its url "#" isn't an http or https link`,
 		`item 4: left out - it has no name`, `logo https://ledger.example.internal/icon.png left out`,
