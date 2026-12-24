@@ -1,0 +1,115 @@
+package search
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adegoodyer/binnacle/internal/dashboard"
+	"github.com/adegoodyer/binnacle/internal/refs"
+)
+
+func readNotes(t *testing.T, dir string) *refs.Index {
+	t.Helper()
+	s, err := refs.Read(dashboard.RefSource{Name: "notes", Path: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &refs.Index{Sources: []*refs.Source{s}}
+}
+
+func TestRefs(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"git/worktrees.md": "# Git worktrees\nintro\n## Rebase onto master\nRebase the branch before merging.\n```bash\n# rebase, from the worktree\ncd .worktrees/<name>\ngit fetch\ngit rebase origin/master\n```\n## Remove\n```bash\ngit worktree remove <path>\n```\n",
+		"git/history.md":   "# Git history\n## Rebase\n```bash\ngit rebase -i HEAD~3\n```\n",
+		"kubectl.md":       "# kubectl\n## Restart\n```bash\nkubectl rollout restart deployment/web\n```\n",
+	} {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ix := readNotes(t, dir)
+	now := time.Now()
+	for q, want := range map[string]string{
+		"worktree rebase":         "Rebase onto master | git rebase origin/master", // UAT 3.5: the page's words count too
+		"REBASE master":           "Rebase onto master | git rebase origin/master",
+		"rebase !master":          "Rebase | git rebase -i HEAD~3",
+		"rollout":                 "Restart | kubectl rollout restart deployment/web",
+		"^kubectl web$":           "Restart | kubectl rollout restart deployment/web",
+		"restart 'kbctlrlt":       "Restart | kubectl rollout restart deployment/web",
+		"nothing-has-this rebase": "",
+		"":                        "",
+		"!rebase":                 "",
+	} {
+		got := ""
+		if r := Refs(ix, q, nil, now, 10); len(r) > 0 {
+			got = r[0].Section.Heading + " | " + r[0].Text
+			if strings.TrimSpace(r[0].File.Lines[r[0].Line-1]) != r[0].Text {
+				t.Errorf("%q: line %d isn't %q", q, r[0].Line, r[0].Text)
+			}
+		}
+		if got != want {
+			t.Errorf("%q: got %q, want %q", q, got, want)
+		}
+	}
+	// a section used often comes first
+	usage := map[string]Usage{"ref:notes/git/history.md#Rebase": {Score: 8, Last: now}}
+	if r := Refs(ix, "git rebase", usage, now, 10); r[0].Section.Heading != "Rebase" {
+		t.Errorf("a used section isn't first: %q", r[0].Section.Heading)
+	}
+}
+
+// UAT N.10: 10,000 files index in under 10 s, and 95 of 100 searches take under 100 ms.
+func TestTenThousandNotes(t *testing.T) {
+	dir := t.TempDir()
+	words := strings.Fields("kubectl rollout restart deployment git rebase origin docker compose volume prune terraform plan vault token secret namespace ingress certificate postgres backup restore")
+	for i := range 10000 {
+		sub := filepath.Join(dir, fmt.Sprintf("d%02d", i%50))
+		if i < 50 {
+			if err := os.MkdirAll(sub, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var b strings.Builder
+		fmt.Fprintf(&b, "# Note %d\n", i)
+		for s := range 6 {
+			fmt.Fprintf(&b, "## %s %s\n```bash\n", words[(i+s)%len(words)], words[(i*7+s)%len(words)])
+			for l := range 8 {
+				fmt.Fprintf(&b, "%s %s --option-%d some/longer/path/to/a/file\n", words[(i+l)%len(words)], words[(i*3+s+l)%len(words)], l)
+			}
+			b.WriteString("```\n")
+		}
+		if err := os.WriteFile(filepath.Join(sub, fmt.Sprintf("n%d.md", i)), []byte(b.String()), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := time.Now()
+	ix := readNotes(t, dir)
+	if d := time.Since(start); d > 10*time.Second*raceSlowdown {
+		t.Errorf("indexing took %s", d)
+	} else {
+		t.Logf("indexed %d files in %s", len(ix.Sources[0].Files), d)
+	}
+	var took []time.Duration
+	for i := range 100 {
+		w := words[i%len(words)]
+		q := w[:min(len(w), 3+i%4)] + " " + words[(i*5+1)%len(words)]
+		start := time.Now()
+		Refs(ix, q, nil, start, 50)
+		took = append(took, time.Since(start))
+	}
+	sort.Slice(took, func(i, j int) bool { return took[i] < took[j] })
+	t.Logf("search: median %s, p95 %s", took[50], took[94])
+	if took[94] > 100*time.Millisecond*raceSlowdown {
+		t.Errorf("p95 is %s", took[94])
+	}
+}

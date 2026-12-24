@@ -25,6 +25,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
+	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/version"
 	"github.com/adegoodyer/binnacle/web"
 )
@@ -34,7 +35,8 @@ type Options struct {
 	Version version.Info
 	Log     *slog.Logger
 	Config  Source
-	Status  Statuses // the status checks' results - every checked link shows as checking when nil
+	Status  Statuses    // the status checks' results - every checked link shows as checking when nil
+	Notes   *refs.Notes // the notes sources.refs names; none when nil
 	// ServiceWorkerOff serves the worker that removes itself, in place of the real one (BINNACLE_SW_OFF)
 	ServiceWorkerOff bool
 	Web              fs.FS // templates and static files - web.FS when nil
@@ -151,6 +153,9 @@ func (s *Server) metrics() *prometheus.Registry {
 	if c, ok := s.opts.Status.(interface{ Collectors() []prometheus.Collector }); ok {
 		reg.MustRegister(c.Collectors()...)
 	}
+	if s.opts.Notes != nil {
+		reg.MustRegister(s.opts.Notes.Collectors()...)
+	}
 	return reg
 }
 
@@ -166,11 +171,18 @@ type page struct {
 	Entries   int
 	Files     int
 	Dash      *dashboard.Dashboard
-	Code      int       // an error page's status
-	Message   string    // an error page's explanation
-	FileNames []string  // the config's files, by name only - Settings > about
-	View      *dashView // the dashboard page's groups, sidebar and filter
-	Icons     int       // how many built-in icons there are, for /licences
+	Code      int          // an error page's status
+	Message   string       // an error page's explanation
+	FileNames []string     // the config's files, by name only - Settings > about
+	View      *dashView    // the dashboard page's groups, sidebar and filter
+	Notes     []noteSource // Settings > about
+	Icons     int          // how many built-in icons there are, for /licences
+}
+
+// noteSource is a folder of notes as Settings shows it.
+type noteSource struct {
+	Name, Commit, At string // At is empty while the folder has never been read
+	Files            int
 }
 
 // banner says the latest config didn't load and the page shows the last good one.
@@ -204,7 +216,21 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
-	s.render(w, "settings", s.page("Settings"))
+	p := s.page("Settings")
+	if s.opts.Notes != nil {
+		read := map[string]*refs.Source{}
+		for _, src := range s.opts.Notes.Current().Sources {
+			read[src.Name] = src
+		}
+		for _, rs := range p.Dash.Refs {
+			n := noteSource{Name: rs.Name}
+			if src := read[rs.Name]; src != nil {
+				n.Files, n.Commit, n.At = len(src.Files), src.Commit[:min(8, len(src.Commit))], src.IndexedAt.Format("2 Jan 15:04")
+			}
+			p.Notes = append(p.Notes, n)
+		}
+	}
+	s.render(w, "settings", p)
 }
 
 // statusPart is the polled update: the sidebar's counts and the statuses of the entries the page names in ids. Rows

@@ -22,6 +22,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/http"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
+	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/status"
 	"github.com/adegoodyer/binnacle/internal/version"
 )
@@ -211,7 +212,9 @@ func serveCmd(v version.Info) *cobra.Command {
 			}()
 			checks := status.New(dash, log, v.Release)
 			go checks.Run(ctx)
-			return serve(ctx, cfg, v, log, dash, checks)
+			notes := refs.New(dash, log)
+			go notes.Run(ctx)
+			return serve(ctx, cfg, v, log, dash, checks, notes)
 		},
 	}
 }
@@ -229,8 +232,8 @@ func newHTTPServer(ctx context.Context, addr string, h nethttp.Handler) *nethttp
 	}
 }
 
-func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker) error {
-	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, ServiceWorkerOff: cfg.ServiceWorkerOff})
+func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker, notes *refs.Notes) error {
+	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, Notes: notes, ServiceWorkerOff: cfg.ServiceWorkerOff})
 	if err != nil {
 		return err
 	}

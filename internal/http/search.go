@@ -5,6 +5,7 @@ import (
 	"errors"
 	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
+	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/search"
 )
 
@@ -40,6 +42,7 @@ type searchResult struct {
 	Where string     `json:"where"`
 	Icon  icons.Icon `json:"icon"`
 	State string     `json:"state,omitempty"` // up, down or checking; empty when it has no status
+	Text  string     `json:"text,omitempty"`  // a note's best matching line
 }
 
 // handoff is an entry whose own search the query can be handed to: the query's first word is its key, and Tab
@@ -111,8 +114,13 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	d := s.opts.Config.Current()
 	q, kind := prefix(req.Q)
 	res := searchResponse{Results: []searchResult{}}
-	if kind == "refs" || kind == "pads" {
-		res.Note = "binnacle can't search " + kind + " yet - they arrive in a later release"
+	switch kind {
+	case "pads":
+		res.Note = "binnacle can't search pads yet - they arrive in a later release"
+		writeJSON(w, res)
+		return
+	case "refs":
+		s.searchRefs(&res, d, q, usage)
 		writeJSON(w, res)
 		return
 	}
@@ -137,6 +145,27 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		res.Web = d.WebSearch
 	}
 	writeJSON(w, res)
+}
+
+// searchRefs answers a "#" query from the notes.
+func (s *Server) searchRefs(res *searchResponse, d *dashboard.Dashboard, q string, usage map[string]search.Usage) {
+	if len(d.Refs) == 0 || s.opts.Notes == nil {
+		res.Note = "no notes are set up - sources.refs in the config names their folders"
+		return
+	}
+	for _, r := range search.Refs(s.opts.Notes.Current(), q, usage, time.Now(), maxResults) {
+		label := []string{r.File.Title}
+		if h := r.Section.Heading; h != "" && h != r.File.Title {
+			label = append(label, h)
+		}
+		res.Results = append(res.Results, searchResult{RID: r.RID, Kind: "ref", Label: label, Text: r.Text,
+			URL: refURL(r.File) + "#L" + strconv.Itoa(r.Line), Where: r.File.Source + "/" + r.File.Path + ":" + strconv.Itoa(r.Line)})
+	}
+}
+
+// refURL is a note's page.
+func refURL(f *refs.File) string {
+	return (&url.URL{Path: "/refs/" + f.Source + "/" + f.Path}).EscapedPath() // a # or ? in a name must not end the path
 }
 
 // prefix takes a leading kind off the query: "@" for links, "#" for refs, a "!" on its own for pads ("!word" is

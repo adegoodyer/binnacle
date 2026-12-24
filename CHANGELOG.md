@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- **notes in the search (in progress)**: `POST /search` answers a query starting with `#` from the markdown folders in `sources.refs`, by heading, with the best line under it. The palette and the pages for reading a note follow before the release
+- Settings shows each notes folder: its files, commit and when it last changed
+- metrics for the notes: `binnacle_refs_files` and `binnacle_refs_indexed_timestamp_seconds`
 - pages, scripts, styles and SVG icons are sent compressed (gzip) to browsers that accept it, with nothing to set up in your proxy
 
 ### Fixed

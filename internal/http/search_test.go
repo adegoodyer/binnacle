@@ -85,10 +85,13 @@ func TestSearchExtras(t *testing.T) {
 	if _, res := postSearch(t, s, "application/json", `{"q":"@led stag adm"}`); len(res.Results) == 0 || res.Results[0].RID != "ledger|staging|admin" || res.Web != "" {
 		t.Errorf("@ narrows to links, without the web: %+v", res)
 	}
-	for _, q := range []string{"#rebase", "! scratch", "!"} {
+	for _, q := range []string{"! scratch", "!"} {
 		if _, res := postSearch(t, s, "application/json", `{"q":"`+q+`"}`); len(res.Results) != 0 || !strings.Contains(res.Note, "later release") {
 			t.Errorf("%q: %+v", q, res)
 		}
+	}
+	if _, res := postSearch(t, s, "application/json", `{"q":"#rebase"}`); len(res.Results) != 0 || !strings.Contains(res.Note, "no notes") {
+		t.Errorf("# with no notes set up: %+v", res)
 	}
 	if _, res := postSearch(t, s, "application/json", `{"q":"ledger !prod"}`); len(res.Results) == 0 || res.Note != "" {
 		t.Errorf("!word still excludes: %+v", res)
