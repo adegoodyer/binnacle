@@ -117,11 +117,28 @@ func TestMetrics(t *testing.T) {
 	}
 }
 
-// UAT X.2: the security headers are on every response, a 404 included.
+// UAT X.2: the security headers are on every response: each page and address, a file, a redirect and every refusal.
 func TestSecurityHeaders(t *testing.T) {
-	s, _ := newServer(t)
-	for _, path := range []string{"/", "/healthz", "/nope"} {
-		h := get(t, s, path).Header()
+	s, _ := newServerWith(t, "../../examples/config/binnacle.yaml")
+	for path, code := range map[string]int{
+		"/": 200, "/settings": 200, "/licences": 200, "/privacy": 200, "/offline": 200, "/status?ids=ledger": 200,
+		"/sw.js": 200, "/manifest.webmanifest": 200, "/robots.txt": 200, "/static/dist/app.test.css": 200, "/icons/ledger.svg": 200,
+		"/healthz": 200, "/readyz": 200, "/version": 200, "/version.json": 200, "/metrics": 200,
+		"/nope": 404, "/static/nope.js": 404, "/icons/nope.svg": 404, "//settings": 307,
+		"POST /": 405, "POST /search": 415,
+	} {
+		method, target, ok := strings.Cut(path, " ")
+		if !ok {
+			method, target = http.MethodGet, path
+		}
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(method, "/", nil)
+		r.URL.Path, r.URL.RawQuery, _ = strings.Cut(target, "?")
+		s.Handler().ServeHTTP(w, r)
+		if w.Code != code {
+			t.Errorf("%s: %d, want %d", path, w.Code, code)
+		}
+		h := w.Header()
 		for k, want := range map[string]string{
 			"X-Frame-Options":        "DENY",
 			"X-Content-Type-Options": "nosniff",
@@ -132,7 +149,8 @@ func TestSecurityHeaders(t *testing.T) {
 				t.Errorf("%s: %s = %q, want %q", path, k, h.Get(k), want)
 			}
 		}
-		if !strings.HasPrefix(h.Get("Content-Security-Policy"), "default-src 'self'") {
+		// an icon has a stricter policy of its own
+		if csp := h.Get("Content-Security-Policy"); !strings.HasPrefix(csp, "default-src 'self'") && !strings.Contains(csp, "sandbox") {
 			t.Errorf("%s: CSP %q", path, h.Get("Content-Security-Policy"))
 		}
 	}
@@ -185,6 +203,38 @@ func TestLogsHoldNothingPersonal(t *testing.T) {
 		if strings.Contains(out, leak) {
 			t.Errorf("log holds %q: %s", leak, out)
 		}
+	}
+}
+
+// UAT X.3: a whole session, with something private in every place a visitor or the config can put it, leaves none of
+// it in the log.
+func TestSessionLogsNothingPrivate(t *testing.T) {
+	const private = "zz-private"
+	s, logs := newServer(t)
+	for _, target := range []string{
+		"/?tag=" + private, "/?status=" + private, "/status?ids=" + private, "/settings?" + private, "/" + private,
+		"/static/" + private, "/icons/" + private + ".svg", "/licences#" + private,
+	} {
+		r := httptest.NewRequest(http.MethodGet, target, nil)
+		r.Header.Set("User-Agent", private)
+		r.Header.Set("Referer", "https://"+private+".example.internal/")
+		r.Header.Set("Cookie", "session="+private)
+		r.Header.Set("X-Forwarded-For", private)
+		s.Handler().ServeHTTP(httptest.NewRecorder(), r)
+	}
+	for _, body := range []string{
+		`{"q":"` + private + `","usage":{"` + private + `":{"score":1,"last":1}}}`, `{"q":"` + private, `{"q":"` + strings.Repeat(private, 9000) + `"}`,
+	} {
+		r := httptest.NewRequest(http.MethodPost, "/search", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		s.Handler().ServeHTTP(httptest.NewRecorder(), r)
+	}
+	out := logs.String()
+	if strings.Count(out, `"msg":"request"`) != 11 {
+		t.Errorf("want 11 requests logged: %s", out)
+	}
+	if strings.Contains(out, private) {
+		t.Errorf("the log holds something private: %s", out)
 	}
 }
 

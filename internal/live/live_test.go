@@ -161,3 +161,44 @@ func TestWatchIgnoresOtherFiles(t *testing.T) {
 		t.Errorf("one change, %v reloads", n)
 	}
 }
+
+// UAT N.7: an included file that is deleted leaves the last good dashboard on the page, with the problem named, and
+// putting it back clears it - noticed by the watch, not only by a reload
+func TestADeletedIncludeKeepsTheLastGood(t *testing.T) {
+	dir := t.TempDir()
+	path, inc := filepath.Join(dir, "binnacle.yaml"), filepath.Join(dir, "more.yaml")
+	const more = "groups:\n  - name: More\n    entries:\n      - name: ledger\n        url: https://ledger.example.internal\n"
+	writeFile(t, path, good+"include: [more.yaml]\n")
+	writeFile(t, inc, more)
+	c, err := Open(path, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() { _ = c.Watch(ctx) }()
+	time.Sleep(100 * time.Millisecond) // the watch starting
+	wait := func(what string, ok func() bool) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("%s: %+v", what, c.Status())
+			}
+		}
+	}
+	if err := os.Remove(inc); err != nil {
+		t.Fatal(err)
+	}
+	wait("the deletion was not noticed", func() bool { return len(c.Status().Problems) > 0 })
+	if n := len(c.Current().Entries()); n != 2 || testutil.ToFloat64(c.valid) != 0 {
+		t.Errorf("want the last good dashboard's 2 entries, got %d", n)
+	}
+	if msg := c.Status().Problems.Error(); !strings.Contains(msg, "more.yaml") {
+		t.Errorf("the problem doesn't name the file: %s", msg)
+	}
+	writeFile(t, inc, more)
+	wait("putting it back was not noticed", func() bool { return len(c.Status().Problems) == 0 })
+	if testutil.ToFloat64(c.valid) != 1 {
+		t.Error("binnacle_config_valid is not 1 again")
+	}
+}

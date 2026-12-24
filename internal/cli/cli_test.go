@@ -2,9 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/adegoodyer/binnacle/internal/version"
 )
@@ -145,5 +147,17 @@ func TestImportHomerCommand(t *testing.T) {
 	cmd.SetArgs([]string{"import", "homer", "no-such-file.yml"})
 	if err := cmd.Execute(); err == nil {
 		t.Error("a missing file should fail")
+	}
+}
+
+// UAT X.10: every stage of a connection has a time limit
+func TestServerTimeouts(t *testing.T) {
+	s := newHTTPServer(context.Background(), ":0", nil)
+	for name, d := range map[string]time.Duration{
+		"ReadHeaderTimeout": s.ReadHeaderTimeout, "ReadTimeout": s.ReadTimeout, "WriteTimeout": s.WriteTimeout, "IdleTimeout": s.IdleTimeout,
+	} {
+		if d <= 0 || d > time.Minute {
+			t.Errorf("%s is %s", name, d)
+		}
 	}
 }

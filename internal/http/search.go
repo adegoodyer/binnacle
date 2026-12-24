@@ -2,7 +2,7 @@ package http
 
 import (
 	"encoding/json"
-	"io"
+	"errors"
 	"mime"
 	"net/http"
 	"strconv"
@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	maxSearchBody = 64 << 10 // a query and 200 usage entries fit in a few kilobytes
+	maxSearchBody = 64 << 10 // a query and 200 usage entries with long names fit in about half of it
 	maxUsage      = 200      // usage entries the page sends; more are ignored
 	maxResults    = 50
 	maxRecent     = 8 // results for an empty query: the recently used list
@@ -86,8 +86,12 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req searchRequest
-	dec := json.NewDecoder(io.LimitReader(r.Body, maxSearchBody))
-	if err := dec.Decode(&req); err != nil {
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSearchBody)).Decode(&req)
+	if tooBig := new(http.MaxBytesError); r.ContentLength > maxSearchBody || errors.As(err, &tooBig) {
+		searchError(w, http.StatusRequestEntityTooLarge, "the request is over "+strconv.Itoa(maxSearchBody>>10)+" KB, the most a search can be")
+		return
+	}
+	if err != nil {
 		searchError(w, http.StatusBadRequest, "the request isn't valid JSON")
 		return
 	}

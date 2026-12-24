@@ -216,20 +216,25 @@ func serveCmd(v version.Info) *cobra.Command {
 	}
 }
 
-func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker) error {
-	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, ServiceWorkerOff: cfg.ServiceWorkerOff})
-	if err != nil {
-		return err
-	}
-	hs := &nethttp.Server{
-		Addr:              cfg.Listen,
-		Handler:           srv.Handler(),
+// newHTTPServer has a limit on every stage of a connection, so a slow or silent client can't hold one open.
+func newHTTPServer(ctx context.Context, addr string, h nethttp.Handler) *nethttp.Server {
+	return &nethttp.Server{
+		Addr:              addr,
+		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
+}
+
+func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker) error {
+	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, ServiceWorkerOff: cfg.ServiceWorkerOff})
+	if err != nil {
+		return err
+	}
+	hs := newHTTPServer(ctx, cfg.Listen, srv.Handler())
 	errs := make(chan error, 1)
 	go func() {
 		log.Info("listening", "addr", cfg.Listen, "release", v.Release, "commit", v.Commit)

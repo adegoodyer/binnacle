@@ -1,6 +1,7 @@
 package status
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -192,5 +193,32 @@ func TestTargets(t *testing.T) {
 	want := "https://deploys.example.internal https://pantry.example.internal http://web.ledger-dev.svc/healthz http://web.ledger-staging.svc/healthz http://web.ledger-prod.svc/healthz"
 	if got != want {
 		t.Errorf("Targets:\n got %s\nwant %s", got, want)
+	}
+}
+
+// UAT X.3: a check's or a version's address can carry a key in its path, query or sign-in part - only its host is logged,
+// whatever the answer
+func TestLogsHoldOnlyTheHost(t *testing.T) {
+	const private = "zz-private"
+	var logs bytes.Buffer
+	c := New(fixed{&dashboard.Dashboard{}}, slog.New(slog.NewJSONHandler(&logs, nil)), "v0.0.0-test")
+	code := http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(code) }))
+	target := strings.Replace(srv.URL, "http://", "http://me:"+private+"@", 1) + "/" + private + "?key=" + private
+	round := func() {
+		c.Round(context.Background(), []string{target}, time.Second, 0)
+		c.readVersion(context.Background(), dashboard.VersionSource{URL: target}, time.Second)
+	}
+	round()
+	code = http.StatusInternalServerError
+	round()
+	srv.Close()
+	round()
+	out := logs.String()
+	if strings.Count(out, "status changed") != 2 || !strings.Contains(out, strings.TrimPrefix(srv.URL, "http://")) {
+		t.Errorf("want two changes logged with the host: %s", out)
+	}
+	if strings.Contains(out, private) {
+		t.Errorf("the log holds part of the address: %s", out)
 	}
 }

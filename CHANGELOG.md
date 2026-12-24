@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- a search request over 64 KB is refused with a message that says so. It used to say the request was not valid JSON
+
 ## [0.2.0] - 2026-12-24
 Running versions on the dashboard, a line that says what is down and a new look. A config written for 0.1 works unchanged.
 

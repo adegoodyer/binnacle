@@ -46,6 +46,8 @@ func TestSearchEndpoint(t *testing.T) {
 	}{
 		{"text/plain", `{"q":"x"}`, 415, "application/json"},
 		{"application/json", `{"q":`, 400, "isn't valid JSON"},
+		{"application/json", `{"q":"` + strings.Repeat("a", 65<<10) + `"}`, 413, "over 64 KB"},
+		{"application/json", `{"q":"x"}` + strings.Repeat(" ", 65<<10), 413, "over 64 KB"},
 		{"application/json", `{"q":"` + strings.Repeat("'a ", 70) + `"}`, 400, "210 characters - 200 is the most"},
 	} {
 		w, res := postSearch(t, s, tc.ct, tc.body)
