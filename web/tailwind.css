@@ -294,6 +294,8 @@
   .groups { columns: 1; }
   .list .row { min-height: 2.875rem; }
   .list .row small { display: none; }
+  /* the links are full-size targets, so their own height is the spacing */
+  .li-links { gap: 0 0.5rem; padding-bottom: 0; }
   .li-links a { display: flex; align-items: center; min-height: 2.75rem; }
 }
 

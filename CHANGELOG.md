@@ -10,6 +10,10 @@
 ### Changed
 - the look has more depth: panels with a heading and a soft shadow, icons on plates, each environment's link as a button, tinted when it is down
 - the search field sits at the right of the top bar
+- on a phone, a row's links take less room
+
+### Fixed
+- icons drawn in one dark colour, such as Memos and Ollama, can be seen in the dark theme
 
 ## [0.1.0] - 2026-12-23
 The first release: the dashboard, its status checks and its search.

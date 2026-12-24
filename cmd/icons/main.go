@@ -8,6 +8,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -78,7 +79,17 @@ func run() error {
 		}
 		count++
 		// the version for dark backgrounds, when there is one - the page shows it in the dark theme
-		if lb, err := fetch("svg/" + n + "-light.svg"); err == nil {
+		lb, err := fetch("svg/" + n + "-light.svg")
+		if errors.Is(err, errMissing) {
+			// the set has none: an icon that is only dark colours gets one made from it
+			if made, ok := lighten(b); ok {
+				lb, err = made, nil
+			}
+		}
+		if err != nil && !errors.Is(err, errMissing) {
+			return fmt.Errorf("%s-light: %w", n, err)
+		}
+		if err == nil {
 			if err := write(n+"-light", lb); err != nil {
 				refused = append(refused, err.Error())
 				continue

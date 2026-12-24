@@ -83,7 +83,7 @@ The built-in icons are SVG files from [dashboard-icons](https://github.com/homar
 go run ./cmd/icons
 ```
 
-The tool fetches each icon, and its `-light` version for dark backgrounds when there is one, at the commit pinned in `cmd/icons/main.go`, and rewrites the folder with the set's licence. It refuses an icon that holds script, an event handler, a `foreignObject` or anything loaded from elsewhere, or that is over 64 KB, and lists every refusal so you can leave those out. Commit the list and the folder together. To move to a newer dashboard-icons, change the pinned commit and run it again.
+The tool fetches each icon, and its `-light` version for dark backgrounds when there is one, at the commit pinned in `cmd/icons/main.go`, and rewrites the folder with the set's licence. An icon drawn only in dark colours that has no `-light` version gets one made from it, in a single light colour. It refuses an icon that holds script, an event handler, a `foreignObject` or anything loaded from elsewhere, or that is over 64 KB, and lists every refusal so you can leave those out. Commit the list and the folder together. To move to a newer dashboard-icons, change the pinned commit and run it again.
 
 ## Vendored Scripts
 `web/static/vendor` holds htmx, which refreshes the dashboard's statuses. The file is named after its version, so browsers keep it for a year, and its licence sits beside it. To move to a new release, download `dist/htmx.min.js` from its tag on GitHub, check it matches the copy in the npm package of the same version, name it `htmx-<version>.min.js`, then change the name in `web/templates/layout.html`, the tests and `/licences`.
