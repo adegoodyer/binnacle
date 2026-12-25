@@ -1,6 +1,7 @@
 {{define "content"}}{{with .View}}
 <h1 class="sr-only">{{$.Site}}</h1>
 <div class="layout">
+<button class="menu-row" type="button" data-action="menu" aria-controls="side" aria-expanded="false">Menu</button>
 <aside class="side" id="side" aria-label="Status, sections and tags">
   <h2 class="side-h">Status</h2>
   {{template "status-nav" .}}

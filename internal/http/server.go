@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
@@ -186,6 +188,7 @@ type page struct {
 	Folders   []notesFolder // the list of notes
 	HasPads   bool          // whether there are pads, for the button in the top bar
 	Finds     string        // what the search looks in: "links, notes and pads"
+	NotesName string        // what the notes are called: their folder's name when there is one folder
 	Pads      *padsView     // the pads page
 	Icons     int           // how many built-in icons there are, for /licences
 }
@@ -207,11 +210,17 @@ func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
 	p := page{Title: title, Site: d.Title, Subtitle: d.Subtitle, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
 		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d, HasPads: s.opts.Pads != nil}
+	name := "notes"
+	if len(d.Refs) == 1 {
+		name = d.Refs[0].Name
+	}
+	first, size := utf8.DecodeRuneInString(name)
+	p.NotesName = string(unicode.ToUpper(first)) + name[size:]
 	switch notes := len(d.Refs) > 0; {
 	case notes && p.HasPads:
-		p.Finds = "links, notes and pads"
+		p.Finds = "links, " + name + " and pads"
 	case notes:
-		p.Finds = "links and notes"
+		p.Finds = "links and " + name
 	case p.HasPads:
 		p.Finds = "links and pads"
 	default:

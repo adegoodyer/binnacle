@@ -3,7 +3,7 @@ import { initOffline } from "./offline";
 import { initNote } from "./note";
 import { askPurge, chooseImport, initPads, initPadData } from "./pads";
 import { initPalette } from "./palette";
-import { ATTRS, load, save, type Settings } from "./settings";
+import { ATTRS, load, menuShown, PHONE, save, type Settings, WIDE } from "./settings";
 
 // binnacle's page script: the display settings (./settings), the theme toggle, the dashboard (./dashboard) and the
 // search palette (./palette). The inline script in the layout applies the settings before first paint; this keeps
@@ -24,7 +24,7 @@ function apply(s: Settings): void {
     const forDark = s.theme ? s.theme === "dark" : m.media.includes("dark");
     m.content = forDark ? "#1d262d" : "#cfdadd";
   });
-  document.querySelector("[data-action=menu]")?.setAttribute("aria-expanded", String(!s.menu));
+  document.querySelectorAll("[data-action=menu]").forEach((b) => b.setAttribute("aria-expanded", String(menuShown(s))));
   // the controls show what is chosen; "" is the default
   document.querySelectorAll<HTMLButtonElement>("button[data-setting]").forEach((b) => {
     const key = b.dataset.setting as keyof Settings;
@@ -63,10 +63,13 @@ function onClick(e: MouseEvent): void {
       return;
     }
     if (control.dataset.action === "menu") {
-      if (s.menu) {
-        delete s.menu;
+      const show = !menuShown(s);
+      if (PHONE.matches) {
+        document.documentElement.toggleAttribute("data-menu-open", show);
+      } else if (show === WIDE.matches) {
+        delete s.menu; // as it is by default at this width
       } else {
-        s.menu = "hidden";
+        s.menu = show ? "shown" : "hidden";
       }
     } else if (control.dataset.action === "theme-toggle") {
       s.theme = dark(s) ? "light" : "dark";
@@ -101,6 +104,9 @@ function onClick(e: MouseEvent): void {
 
 apply(load());
 document.addEventListener("click", onClick);
+for (const width of [WIDE, PHONE]) {
+  width.addEventListener("change", () => apply(load())); // a turned tablet, or a window made narrower
+}
 // a middle click opens a link too, in a new tab
 document.addEventListener("auxclick", (e) => {
   const a = (e.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");

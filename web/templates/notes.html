@@ -1,5 +1,5 @@
 {{define "content"}}
-<h1 class="text-2xl font-semibold">Notes</h1>
+<h1 class="text-2xl font-semibold">{{.NotesName}}</h1>
 {{range .Folders}}<section class="sec mt-5"><div class="panel">
   <div class="sec-h"><h2>{{.Name}}</h2><span class="n">{{if .Missing}}not read yet{{else}}{{len .Pages}} pages · {{.Files}} notes{{with .Commit}} · commit {{.}}{{end}}{{end}}</span></div>
   {{if .Missing}}<p class="px-3.5 py-3">binnacle can't read this folder yet. Its logs say why.</p>

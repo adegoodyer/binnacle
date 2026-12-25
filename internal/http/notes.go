@@ -60,7 +60,8 @@ const noteTime = "2 Jan 15:04"
 
 // noteList is every source's pages.
 func (s *Server) noteList(w http.ResponseWriter, _ *http.Request) {
-	p := s.page("Notes")
+	p := s.page("")
+	p.Title = p.NotesName
 	for _, rs := range p.Dash.Refs {
 		f := notesFolder{Name: rs.Name, Missing: true}
 		if src := s.noteSource(rs.Name); src != nil {

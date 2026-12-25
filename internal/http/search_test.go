@@ -121,7 +121,7 @@ func TestPaletteMarkup(t *testing.T) {
 	for _, path := range []string{"/", "/settings", "/licences"} {
 		body := get(t, s, path).Body.String()
 		for _, want := range []string{
-			`<dialog id="palette" class="palette" aria-label="Search">`,
+			`<dialog id="palette" class="palette" aria-label="Search" data-notes="Notes">`,
 			`<input id="p-q" type="text" role="combobox" aria-expanded="true" aria-controls="p-list"`,
 			`<div class="p-body" id="p-list" role="listbox" aria-label="Results">`,
 			`data-action="palette" aria-keyshortcuts="Control+K /"`, `aria-label="Search">`,

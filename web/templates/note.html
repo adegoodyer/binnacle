@@ -6,10 +6,10 @@
   {{if .TOC}}<h2 class="side-h">On this page</h2>
   <nav class="sections-nav" aria-label="On this page">{{range .TOC}}<a href="#{{.ID}}" class="l{{.Level}}">{{.Text}}</a>{{end}}</nav>{{end}}
   <h2 class="side-h">Source</h2>
-  <nav aria-label="Notes"><a href="/refs"><span>{{.Source}}</span><span class="n">{{.Pages}} pages</span></a></nav>
+  <nav aria-label="Source"><a href="/refs"><span>{{.Source}}</span><span class="n">{{.Pages}} pages</span></a></nav>
 </aside>
 <div class="min-w-0">
-<p class="crumbs"><a href="/refs">Notes</a> / {{.Source}} / {{.Path}}</p>
+<p class="crumbs"><a href="/refs">{{$.NotesName}}</a> / {{if gt (len $.Dash.Refs) 1}}{{.Source}} / {{end}}{{.Path}}</p>
 <div class="doc-h"><h1>{{.Title}}</h1><p class="meta">{{with .Commit}}<span>commit {{.}}</span>{{end}}<span>last changed here {{.At}}</span>{{with .Edit}}<a href="{{.}}">Edit{{with $.Note.EditOn}} on {{.}}{{end}}</a>{{end}}</p></div>
 {{if .TOC}}<details class="toc-small panel"><summary>On this page</summary><nav aria-label="On this page, small screen">{{range .TOC}}<a href="#{{.ID}}" class="l{{.Level}}">{{.Text}}</a>{{end}}</nav></details>{{end}}
 <article id="note" class="panel prose">{{.HTML}}</article>

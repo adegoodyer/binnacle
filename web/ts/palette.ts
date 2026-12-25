@@ -179,7 +179,7 @@ function render(res: Response): void {
   }
   const notes = res.results.filter((r) => r.kind === "ref");
   if (notes.length > 0) {
-    addGroup("Notes", notes.map((r) => noteRow(r, glyph("#"))));
+    addGroup(document.getElementById("palette")?.dataset.notes ?? "Notes", notes.map((r) => noteRow(r, glyph("#"))));
   }
   const pads = res.results.filter((r) => r.kind === "pad");
   if (pads.length > 0) {

@@ -6,7 +6,7 @@ export type Settings = {
   size?: "s" | "l" | "xl"; // absent = default
   font?: "serif" | "hyperlegible"; // absent = sans
   links?: "same"; // absent = a new tab
-  menu?: "hidden"; // absent = the side menu shows
+  menu?: "hidden" | "shown"; // absent = shown on a wide screen, put away on a narrower one
 };
 
 export const KEY = "binnacle.settings";
@@ -19,6 +19,18 @@ export const ATTRS: Record<keyof Settings, string> = {
   links: "data-links",
   menu: "data-menu",
 };
+
+// the widths the styles change at: the menu is open by default, and the top bar has words, from WIDE; a phone is up to PHONE
+export const WIDE = window.matchMedia("(min-width: 1200px)");
+export const PHONE = window.matchMedia("(max-width: 700px)");
+
+// menuShown is whether the side menu is open. On a phone it opens for this page only, and nothing is remembered.
+export function menuShown(s: Settings): boolean {
+  if (PHONE.matches) {
+    return document.documentElement.hasAttribute("data-menu-open");
+  }
+  return s.menu ? s.menu === "shown" : WIDE.matches;
+}
 
 export function load(): Settings {
   try {

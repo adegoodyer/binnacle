@@ -232,7 +232,7 @@ sources:
 
 | Field | What it does |
 | ----- | ------------ |
-| `name` | a short name for the folder. It is part of each note's address |
+| `name` | a short name for the folder, in lower-case letters, digits and dashes. It is part of each note's address, and when this is the only folder it is also what the page calls your notes: `quick-ref` shows as "Quick-ref" |
 | `path` | the folder, as binnacle sees it. In a container that is the path inside the container |
 | `pages` | which files the list at `/refs` shows, such as `cheatsheet-*.md`. The other files are still searched and still have a page |
 | `edit` | the address for editing a file, with `{path}` where its path goes. It adds an edit link to each note |

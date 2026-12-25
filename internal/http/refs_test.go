@@ -37,6 +37,20 @@ func newServerWithNotes(t *testing.T, folder string) (*Server, *bytes.Buffer) {
 	return s, &logs
 }
 
+// The notes go by their folder's name when there is one folder, and by "Notes" when there are more.
+func TestNotesName(t *testing.T) {
+	s, _ := newServerWithNotes(t, "../../examples/refs")
+	d := s.opts.Config.Current()
+	d.Refs[0].Name = "quick-ref"
+	if b := get(t, s, "/refs").Body.String(); !strings.Contains(b, "<span>Quick-ref</span>") || !strings.Contains(b, "<title>Quick-ref - Lab</title>") || !strings.Contains(b, "Search links and quick-ref") {
+		t.Error("one folder: the page doesn't use its name")
+	}
+	d.Refs = append(d.Refs, d.Refs[0])
+	if b := get(t, s, "/refs").Body.String(); !strings.Contains(b, "<span>Notes</span>") || !strings.Contains(b, "Search links and notes") {
+		t.Error("two folders: the page doesn't say Notes")
+	}
+}
+
 // UAT 3.2, on the example set, and X.16: the logs never hold a note's text.
 func TestSearchingNotes(t *testing.T) {
 	s, logs := newServerWithNotes(t, "../../examples/refs")
