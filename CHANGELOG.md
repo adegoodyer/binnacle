@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- a double click on Create no longer asks for the new pad twice, which showed that the name was taken
 
 ## [0.4.0] - 2026-12-25
 Scratch pads: a place for the text you need for an hour or a day, on every device and in the search. A config written for 0.3 works unchanged.

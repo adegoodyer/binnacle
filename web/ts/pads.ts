@@ -66,7 +66,17 @@ async function problem(res: Response): Promise<string> {
   return "The server couldn't do that just now";
 }
 
+// creating is true from the first Create until its answer: a second click or Enter would be told the name is taken.
+let creating = false;
+window.addEventListener("pageshow", () => {
+  creating = false; // back to a page the browser kept as it was
+});
+
 async function create(): Promise<void> {
+  if (creating) {
+    return;
+  }
+  creating = true;
   const input = document.getElementById("pad-name") as HTMLInputElement;
   const said = document.getElementById("pad-new-said") as HTMLElement;
   // a name as people type one, "K8s upgrade", becomes one a pad can have
@@ -81,6 +91,7 @@ async function create(): Promise<void> {
   } catch {
     said.textContent = "There is no connection";
   }
+  creating = false; // it wasn't made, so it can be tried again
 }
 
 // offerUndo shows what was deleted on the page before this one, with a button that brings it back.
