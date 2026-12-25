@@ -73,7 +73,7 @@ Every release has packages and archives on the [releases page](https://github.co
 | `.apk` | Alpine | `sudo apk add --allow-untrusted ./binnacle_*.apk` |
 | `.tar.gz` | Linux and macOS | unpack it and put `binnacle` on your `PATH` |
 
-The packages also install `bn`, a short name for the same program. Start the server with the path of your config:
+The packages also install `bn`, a short name for the same program and its [terminal search](terminal.md). Start the server with the path of your config:
 
 ```bash
 BINNACLE_CONFIG=/etc/binnacle/binnacle.yaml binnacle serve
@@ -121,9 +121,9 @@ If you collect metrics, the one to alert on is `binnacle_config_valid`. It is 1 
 Logs are JSON lines on standard output: each request's route, status and duration, and any change in a checked site's status. They never hold what you searched for or your address.
 
 ## Upgrading
-Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate, and your scratch pads stay as they are. Until version 1.0, a new minor version such as 0.5 may change the config's format, and the changelog will say so.
+Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate, and your scratch pads stay as they are. Until version 1.0, a new minor version such as 0.6 may change the config's format, and the changelog will say so.
 
-The image has three kinds of tag. `0.4.0` never changes, `0.4` follows the fixes to 0.4, and `latest` follows every release.
+The image has three kinds of tag. `0.5.0` never changes, `0.5` follows the fixes to 0.5, and `latest` follows every release.
 
 Run the new version's `binnacle check` on your config before you switch:
 
@@ -137,8 +137,8 @@ Run it from the folder that holds `config/` and `icons/`. It prints `ok` when th
 Releases are built by this repository's GitHub Actions and signed there. With the [GitHub CLI](https://cli.github.com) you can prove that a file or image came from them:
 
 ```bash
-gh attestation verify binnacle_0.4.0_linux_amd64.tar.gz -R adegoodyer/binnacle
-gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.4.0 -R adegoodyer/binnacle
+gh attestation verify binnacle_0.5.0_linux_amd64.tar.gz -R adegoodyer/binnacle
+gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.5.0 -R adegoodyer/binnacle
 ```
 
 Each ends with a line saying that verification succeeded. If one fails, don't run what you downloaded.

@@ -1,8 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-12-25
+The search, in your terminal. `bn` finds the same links and notes as Ctrl+K, from your own files. A config written for 0.4 works unchanged.
+
 ### Added
-- **`bn`, the terminal search**: the same search as Ctrl+K over your links and notes, read from your own files, with no server needed. It shows a formatted preview with the matching line marked. Enter opens the note in your editor at that line and Ctrl+C copies the command. [Searching from the Terminal](https://github.com/adegoodyer/binnacle/blob/master/docs/terminal.md) explains how to set it up
+- **`bn`, the terminal search**: it needs no server or network, because it reads your dashboard's config and your notes from your machine. A preview shows the note with the matching line marked, and Tab steps through the other matches. Enter opens the note in your editor at that line, or a link in your browser, and Ctrl+C copies the command or the address
+- two tabs in `bn`: your pages of notes, each searched as a whole, and every section of every note in the browser's order
+- `bn git` opens the page about git straight away, when it is the only page with that word in its name
+- `binnacle search`, which is the same as `bn`
+- a guide, [Searching from the Terminal](https://github.com/adegoodyer/binnacle/blob/v0.5.0/docs/terminal.md), and an example `cli.yaml`
 
 ### Changed
 - a search with no prefix shows its notes in the same order as one that starts with `#`
@@ -10,6 +18,11 @@
 
 ### Fixed
 - a double click on Create no longer asks for the new pad twice, which showed that the name was taken
+
+### Upgrading
+Change the image tag to `0.5`, or install the new package. The server needs nothing else.
+
+To use `bn`, install a package or the archive on the machine whose terminal you use, then write `~/.config/binnacle/cli.yaml` as the guide shows. The Linux packages install the `bn` command. With the archive, link it yourself: `ln -s binnacle bn`. `bn` doesn't search scratch pads, because they are on the server.
 
 ## [0.4.0] - 2026-12-25
 Scratch pads: a place for the text you need for an hour or a day, on every device and in the search. A config written for 0.3 works unchanged.

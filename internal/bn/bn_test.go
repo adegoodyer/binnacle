@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	nethttp "net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -25,6 +27,7 @@ import (
 	"github.com/adegoodyer/binnacle/internal/refs"
 	"github.com/adegoodyer/binnacle/internal/search"
 	"github.com/adegoodyer/binnacle/internal/version"
+	"github.com/adegoodyer/binnacle/web"
 )
 
 const git = `# Git
@@ -179,7 +182,25 @@ func TestSameAsTheBrowser(t *testing.T) {
 			t.Fatal("the notes weren't read")
 		}
 	}
-	srv, err := http.New(http.Options{Version: version.Info{}, Log: log, Config: dash, Notes: notes})
+	// the search needs the page's files to be there, not to be real, so the test runs before they are built
+	files := fstest.MapFS{"static/dist/manifest.json": {Data: []byte(`{"app.css": "app.css", "app.js": "app.js", "sw.js": "sw.js"}`)}}
+	for _, name := range []string{"app.css", "app.js", "sw.js"} {
+		files["static/dist/"+name] = &fstest.MapFile{}
+	}
+	for _, dir := range []string{"templates", "static"} {
+		err := fs.WalkDir(web.FS, dir, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || strings.HasPrefix(p, "static/dist/") {
+				return err
+			}
+			data, err := fs.ReadFile(web.FS, p)
+			files[p] = &fstest.MapFile{Data: data}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	srv, err := http.New(http.Options{Version: version.Info{}, Log: log, Config: dash, Notes: notes, Web: files})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,16 +224,16 @@ func TestSameAsTheBrowser(t *testing.T) {
 			if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
 				t.Fatal(err)
 			}
-			var web, term []string
+			var browser, term []string
 			for _, r := range res.Results {
-				web = append(web, r.RID)
+				browser = append(browser, r.RID)
 			}
 			rows, _ := src.find(tabSections, q, usage, now)
 			for _, r := range rows {
 				term = append(term, r.rid)
 			}
-			if !slices.Equal(web, term) {
-				t.Errorf("%q, %d used:\nbrowser  %v\nterminal %v", q, len(usage), web, term)
+			if !slices.Equal(browser, term) {
+				t.Errorf("%q, %d used:\nbrowser  %v\nterminal %v", q, len(usage), browser, term)
 			}
 		}
 	}

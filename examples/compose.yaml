@@ -2,8 +2,8 @@
 # binnacle has no login of its own - keep the port on localhost, or put an authenticating proxy in front.
 services:
   binnacle:
-    # 0.4 follows the fixes to 0.4. To run your checkout instead, add "build: .." and "pull_policy: build"
-    image: ghcr.io/adegoodyer/binnacle:0.4
+    # 0.5 follows the fixes to 0.5. To run your checkout instead, add "build: .." and "pull_policy: build"
+    image: ghcr.io/adegoodyer/binnacle:0.5
     environment:
       BINNACLE_CONFIG: /etc/binnacle/binnacle.yaml
       # where the scratch pads are kept - leave this and the volume out if you want no pads

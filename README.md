@@ -7,7 +7,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/binnacle.svg)](https://pkg.go.dev/github.com/adegoodyer/binnacle)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads hold the text you need for an hour or a day, on every device. A terminal version of the search comes next.
+binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads hold the text you need for an hour or a day, on every device. The same search works in a terminal, as `bn`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -48,8 +48,13 @@ The dashboard is a YAML file. `binnacle check` reports every mistake in it with 
 
 <img src="docs/images/check.gif" alt="A terminal: binnacle check lists three problems with their line numbers, and after they are fixed it says ok, 5 groups and 12 entries from 2 files">
 
+### In a Terminal
+`bn` is the same search over the same links and notes, read from your own files with no server or network. Enter opens a note in your editor at the marked line, and Ctrl+C copies the command. [Searching from the Terminal](docs/terminal.md) shows how to set it up.
+
+<img src="docs/images/bn.gif" alt="bn in a terminal: a search for undo finds the Git cheat sheet, with the matching command marked in a preview beside it, and then a search for ledger prod finds an app's links">
+
 ## Status
-binnacle is young. The dashboard, the notes and the scratch pads are finished and in daily use. The releases in bold are out, and the others follow in this order:
+binnacle is young. The dashboard, the notes, the scratch pads and the terminal search are finished. The releases in bold are out, and the others follow in this order:
 
 | Release | Adds |
 | ------- | ---- |
@@ -57,8 +62,8 @@ binnacle is young. The dashboard, the notes and the scratch pads are finished an
 | **v0.2** | running versions, a line at the top that says what is down, a new look |
 | **v0.3** | notes: a folder of markdown (such as a git repository of cheat sheets) in the search, a page for each note, every command with a copy button |
 | **v0.4** | scratch pads: a few named pads for throwaway text, saved on the server so every device sees them, and found by the search |
-| v0.5 (next) | `bn`: the same search in the terminal |
-| v0.6 | `bn pad`: read and add to the pads from the terminal |
+| **v0.5** | `bn`: the same search in the terminal, with a preview of the note |
+| v0.6 (next) | `bn pad`: read and add to the pads from the terminal |
 
 Until 1.0 a minor release may change the config's format. The [changelog](CHANGELOG.md) says when one does.
 
@@ -72,6 +77,7 @@ Until 1.0 a minor release may change the config's format. The [changelog](CHANGE
 | Ctrl+K              | one search over every link; words match exactly in any order and a leading `'` makes a word fuzzy. Type a site's key, a space and Tab to search that site instead (`argo myapp`, then Tab) |
 | notes               | a folder of markdown files in the same search, down to the matching line. Enter opens the note there and Ctrl+Enter copies the command; start with `#` to search only notes ([Notes](docs/configuration.md#notes)) |
 | scratch pads       | up to 20 named pads that save as you type. When two devices change the same pad you see both versions and choose, and a deleted pad can be brought back. They need a folder to be kept in ([Settings](docs/self-hosting.md#settings)) |
+| terminal search     | `bn` finds the same links and notes from the command line, opens them and copies commands ([Searching from the Terminal](docs/terminal.md)) |
 | config in git       | the whole dashboard is one YAML file (plus any files it includes), checked by `binnacle check` and reloaded when it changes, with no restart                                                          |
 | one binary          | no database and no external services; the templates and assets are inside the binary                                                                                                                  |
 
@@ -91,11 +97,11 @@ Coming from [Homer](https://github.com/bastienwirtz/homer)? `binnacle import hom
 ## Running It for Real
 - [Configuration](docs/configuration.md) explains the dashboard's file: groups, environments, icons, status checks, notes and search
 - [Self-Hosting](docs/self-hosting.md) covers Docker, Kubernetes and Linux packages, putting a login in front, watching it and upgrading
-- [Searching from the Terminal](docs/terminal.md) covers `bn`, the same search on the command line, which arrives with v0.5
+- [Searching from the Terminal](docs/terminal.md) covers `bn`, the same search on the command line
 - [examples/](examples/README.md) has the made-up lab to copy from
 
 ## How It Works
-binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. What you've opened recently and your theme stay in your browser. The only thing kept on the server is your scratch pads, as plain markdown files.
+binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. `bn` is the same binary called by a shorter name. It uses the same search code on your own files and never talks to the server. What you've opened recently and your theme stay in your browser. The only thing kept on the server is your scratch pads, as plain markdown files.
 
 ## Security
 binnacle has no login of its own, because a start page is for one person or one household. Put it behind something that signs you in, such as [Authentik](https://goauthentik.io/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) or a VPN, and don't publish it to the internet without one. Every response carries a strict Content Security Policy (no outside scripts, styles or images) and the usual security headers. The logs record the route and the status, never what you searched for or your address.
