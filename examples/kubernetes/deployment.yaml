@@ -5,7 +5,10 @@ kind: Deployment
 metadata:
   name: binnacle
 spec:
+  # one copy, stopped before the next one starts, because only one may use the pads' folder
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: binnacle
@@ -17,16 +20,18 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        fsGroup: 65533   # git-sync's group - binnacle reads the notes it writes
+        fsGroup: 65533   # git-sync's group - binnacle reads the notes it writes, and can write to the pads' volume
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: binnacle
-          image: ghcr.io/adegoodyer/binnacle:0.3   # follows the fixes to 0.3 - or pin one, such as :0.3.0
+          image: ghcr.io/adegoodyer/binnacle:0.4   # follows the fixes to 0.4 - or pin one, such as :0.4.0
           args: ["serve"]
           env:
             - name: BINNACLE_CONFIG
               value: /etc/binnacle/binnacle.yaml
+            - name: BINNACLE_DATA_DIR   # where the scratch pads are kept
+              value: /var/lib/binnacle
           ports:
             - name: http
               containerPort: 8080
@@ -46,6 +51,8 @@ spec:
             - name: refs
               mountPath: /data/refs
               readOnly: true
+            - name: data
+              mountPath: /var/lib/binnacle
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { memory: 128Mi }
@@ -66,6 +73,8 @@ spec:
             - --root=/data/refs/git
             - --link=/data/refs/notes
             - --period=60s
+            # keep trying when a fetch fails: if git-sync stopped, the pod would leave the Service and take binnacle with it
+            - --max-failures=-1
           securityContext:
             runAsUser: 65533
             allowPrivilegeEscalation: false
@@ -89,5 +98,8 @@ spec:
             name: binnacle-icons
         - name: refs
           emptyDir: {}
+        - name: data
+          persistentVolumeClaim:
+            claimName: binnacle-data
         - name: tmp
           emptyDir: {}

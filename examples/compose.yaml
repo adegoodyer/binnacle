@@ -2,10 +2,12 @@
 # binnacle has no login of its own - keep the port on localhost, or put an authenticating proxy in front.
 services:
   binnacle:
-    # 0.3 follows the fixes to 0.3. To run your checkout instead, add "build: .." and "pull_policy: build"
-    image: ghcr.io/adegoodyer/binnacle:0.3
+    # 0.4 follows the fixes to 0.4. To run your checkout instead, add "build: .." and "pull_policy: build"
+    image: ghcr.io/adegoodyer/binnacle:0.4
     environment:
       BINNACLE_CONFIG: /etc/binnacle/binnacle.yaml
+      # where the scratch pads are kept - leave this and the volume out if you want no pads
+      BINNACLE_DATA_DIR: /var/lib/binnacle
     volumes:
       # the config's folder, not the file - binnacle watches the folder and reloads when you save
       - ./config:/etc/binnacle:ro
@@ -13,6 +15,8 @@ services:
       - ./icons:/etc/icons:ro
       # the notes the config's sources.refs names
       - ./refs:/data/refs/notes:ro
+      # the scratch pads. At this path a new volume belongs to binnacle's user
+      - pads:/var/lib/binnacle
     ports:
       - "127.0.0.1:8080:8080"
     read_only: true
@@ -20,3 +24,6 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+
+volumes:
+  pads:

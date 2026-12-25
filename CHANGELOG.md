@@ -2,20 +2,33 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+Scratch pads: a place for the text you need for an hour or a day, on every device and in the search. A config written for 0.3 works unchanged.
+
 ### Added
 - **scratch pads**: up to 20 named pads for throwaway text, saved on the server so every device sees them. A pad saves as you type and keeps unsaved text in the browser until the server has it. When two devices change the same pad, you see both versions and choose. A deleted pad can be brought back with Undo for a few seconds, and stays in the server's trash for 30 days
 - **pads in the search**: Ctrl+K finds pads by name and by the lines inside them, after the links and notes. `!` on its own lists them all, and `! word` searches only the pads. Enter opens the pad at the line found and Ctrl+Enter copies the line
 - **export and import of pads**: Settings saves every pad in a zip of markdown files, and adds the pads in such a zip without ever replacing one of yours. It can also delete all the pads for good
-- `BINNACLE_DATA_DIR`: the folder the pads are kept in. There are no pads without it
+- `BINNACLE_DATA_DIR`: the folder the pads are kept in. There are no pads without it. The Docker Compose and Kubernetes examples set it, with a volume for the pads
 
 ### Changed
-- on a wide screen the top bar links to the notes and the pads with words, beside the name. A tablet and a phone keep the icons, and their side menu is closed until you open it. A phone's menu now has the sections and tags too
+- on a wide screen the top bar links to the notes and the pads with words, just before the search. A tablet and a phone keep the icons, and their side menu is closed until you open it. A phone's menu now has the sections and tags too
 - when the config has one folder of notes, binnacle calls them by that folder's `name`. With more than one it says "Notes"
 - on a phone, the code in notes and in a pad's preview wraps, so long commands and comments can be read without scrolling sideways. Drawings made of box characters still scroll, because wrapping would break them. The copy buttons no longer cover the text
 
 ### Fixed
 - putting the side menu away no longer hides the status dots and the "1 of 2" hints in the search results. The dots are also centred in their rows
 - Settings no longer scrolls sideways on a very narrow phone
+- the Kubernetes example stays up when its notes can't be fetched. git-sync used to stop, which took the whole pod out of the Service. If you copied the example, add `--max-failures=-1` to git-sync's arguments
+
+### Upgrading
+Change the image tag to `0.4`, or install the new package. Everything works as before, and there are no pads until you give binnacle a folder for them:
+
+- **Docker Compose:** set `BINNACLE_DATA_DIR: /var/lib/binnacle` and mount a named volume at that path, as the [example](https://github.com/adegoodyer/binnacle/blob/v0.4.0/examples/compose.yaml) does
+- **Kubernetes:** add a volume and the `Recreate` strategy, as the [example](https://github.com/adegoodyer/binnacle/blob/v0.4.0/examples/kubernetes/deployment.yaml) does. Run one copy, because only one may use the folder. If the change is refused with `spec.strategy.rollingUpdate: Forbidden`, clear the old setting once and apply it again: `kubectl -n binnacle patch deployment binnacle --type=merge -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'`
+- **A package or binary:** set `BINNACLE_DATA_DIR` to a folder that the user running binnacle can write to
+
+Everyone who can open your dashboard can read and change the pads, so keep passwords and keys out of them.
 
 ## [0.3.0] - 2026-12-24
 Your notes, beside your links. Give binnacle a folder of markdown and Ctrl+K searches it, down to the command you want to copy. A config written for 0.2 works unchanged.

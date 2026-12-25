@@ -20,7 +20,7 @@ From the repository's root:
 docker compose -f examples/compose.yaml up
 ```
 
-Then open http://localhost:8080. Its links show as down, because the addresses are invented. Edit `examples/config/binnacle.yaml` while it runs and the page reloads the config within a second; a mistake shows a banner naming the problem and keeps the last good config.
+Then open http://localhost:8080. The scratch pads are kept in a Docker volume called `pads`, so they are still there after `docker compose down`; adding `-v` to that deletes them. The links show as down, because the addresses are invented. Edit `examples/config/binnacle.yaml` while it runs and the page reloads the config within a second; a mistake shows a banner naming the problem and keeps the last good config.
 
 ## Kubernetes
 From the repository's root:
@@ -30,7 +30,7 @@ kubectl apply -k examples
 kubectl -n binnacle port-forward svc/binnacle 8080:80
 ```
 
-Then open http://localhost:8080. The config is a ConfigMap with a fixed name, mounted as a folder, so `kubectl apply -k examples` after an edit reaches the pod in about a minute with no restart. Before using it for real, give git-sync your own notes repository and add a route to the Service behind something that signs you in - binnacle has no login of its own.
+Then open http://localhost:8080. The config is a ConfigMap with a fixed name, mounted as a folder, so `kubectl apply -k examples` after an edit reaches the pod in about a minute with no restart. The scratch pads are kept on a 1 GiB volume from your cluster's default storage class. The example's notes address is invented, so there are no notes until you give git-sync your own repository. Before using it for real, do that and add a route to the Service behind something that signs you in - binnacle has no login of its own.
 
 ## Checking a Config
 `binnacle check examples/config/binnacle.yaml` - or `go run ./cmd/binnacle check ...` from a checkout - prints every problem in a config and the files it includes, each with its line.

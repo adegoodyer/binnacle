@@ -7,6 +7,7 @@ namespace: binnacle
 resources:
   - kubernetes/namespace.yaml
   - kubernetes/deployment.yaml
+  - kubernetes/pvc.yaml
   - kubernetes/service.yaml
 configMapGenerator:
   # a fixed name, mounted as a folder: an edited config reaches the pod in about a minute and binnacle reloads it,

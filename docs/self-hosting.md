@@ -40,11 +40,12 @@ docker compose -f examples/compose.yaml up
 
 Open http://localhost:8080 and you'll see the Example Lab. Its links show as down, because its addresses are invented. Press Ctrl+C to stop it.
 
-To make it yours, copy `examples/compose.yaml`, `examples/config/` and `examples/icons/` somewhere of your own and edit `config/binnacle.yaml`. Three details in the Compose file are worth keeping:
+To make it yours, copy `examples/compose.yaml`, `examples/config/` and `examples/icons/` somewhere of your own and edit `config/binnacle.yaml`. Four details in the Compose file are worth keeping:
 
 - it mounts the config's **folder**, not the file. Many editors save by replacing the file, and a container that mounted the file alone would go on reading the old one
 - the port is published on `127.0.0.1` only, so nothing but your own machine and its proxy can reach it
 - the container runs as a user with no privileges and a read-only file system, which is all binnacle needs
+- the scratch pads are in a volume mounted at `/var/lib/binnacle`. The image has a folder there that belongs to binnacle's user, and a new volume takes that owner. If you mount a folder of your own instead, give it to that user first: `sudo chown 65532:65532 <folder>`
 
 ## Kubernetes
 [examples/kustomization.yaml](../examples/kustomization.yaml) deploys the same lab to a namespace called `binnacle`:
@@ -59,6 +60,7 @@ Open http://localhost:8080 while the second command runs, and press Ctrl+C to st
 - **The config** is a ConfigMap mounted as a folder. An edit reaches the pod in about a minute and binnacle reloads it with no restart. Don't mount it with `subPath`, because Kubernetes never updates that kind of mount
 - **Your icons** go in a second ConfigMap mounted beside the first, because a ConfigMap can't hold a folder
 - **Status checks** leave from the pod. If your cluster uses NetworkPolicies, allow the pod out to each address it checks and into each service that is checked
+- **Your scratch pads** are on a 1 GiB PersistentVolumeClaim, from your cluster's default storage class. The Deployment runs one copy and stops it before starting the next, because only one may use the folder, so an update is a gap of a few seconds. If you don't want pads, take out the claim, its volume and `BINNACLE_DATA_DIR`
 - **Your notes** are fetched by a second container, `git-sync`, which checks a git repository every minute. Give it your own repository, or take it out along with `sources` in the config if you have no notes. The example's 128 MB memory limit is enough for about 2,000 notes (they take around 70 MB), so raise it if you have many more
 
 ## A Linux Package or Binary
@@ -76,6 +78,8 @@ The packages also install `bn`, a short name for the same program. Start the ser
 ```bash
 BINNACLE_CONFIG=/etc/binnacle/binnacle.yaml binnacle serve
 ```
+
+For scratch pads, also set `BINNACLE_DATA_DIR` to a folder that the user running binnacle can write to.
 
 The packages don't include a service, so to keep it running write one for systemd or whatever your system uses.
 
@@ -117,9 +121,9 @@ If you collect metrics, the one to alert on is `binnacle_config_valid`. It is 1 
 Logs are JSON lines on standard output: each request's route, status and duration, and any change in a checked site's status. They never hold what you searched for or your address.
 
 ## Upgrading
-Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate. Until version 1.0, a new minor version such as 0.4 may change the config's format, and the changelog will say so.
+Read the [changelog](../CHANGELOG.md), then change the image tag or install the new package. There is no data to migrate, and your scratch pads stay as they are. Until version 1.0, a new minor version such as 0.5 may change the config's format, and the changelog will say so.
 
-The image has three kinds of tag. `0.3.0` never changes, `0.3` follows the fixes to 0.3, and `latest` follows every release.
+The image has three kinds of tag. `0.4.0` never changes, `0.4` follows the fixes to 0.4, and `latest` follows every release.
 
 Run the new version's `binnacle check` on your config before you switch:
 
@@ -133,8 +137,8 @@ Run it from the folder that holds `config/` and `icons/`. It prints `ok` when th
 Releases are built by this repository's GitHub Actions and signed there. With the [GitHub CLI](https://cli.github.com) you can prove that a file or image came from them:
 
 ```bash
-gh attestation verify binnacle_0.3.0_linux_amd64.tar.gz -R adegoodyer/binnacle
-gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.3.0 -R adegoodyer/binnacle
+gh attestation verify binnacle_0.4.0_linux_amd64.tar.gz -R adegoodyer/binnacle
+gh attestation verify oci://ghcr.io/adegoodyer/binnacle:0.4.0 -R adegoodyer/binnacle
 ```
 
 Each ends with a line saying that verification succeeded. If one fails, don't run what you downloaded.

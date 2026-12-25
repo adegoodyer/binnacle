@@ -1,0 +1,10 @@
+# the scratch pads. 1 GiB is far more than they can fill: 20 pads of 256 KB, and the deleted ones for 30 days
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: binnacle-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
