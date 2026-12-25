@@ -1,6 +1,7 @@
 package render
 
 import (
+	"iter"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +9,9 @@ import (
 
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/refs"
+
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/lexers"
 )
 
 func note1(t testing.TB, name, text string) *refs.File {
@@ -174,4 +178,23 @@ func FuzzNote(f *testing.F) {
 			t.Errorf("unbalanced: %q gave %s", s, body)
 		}
 	})
+}
+
+// failing is a lexer that runs out of time while its tokens are read.
+type failing struct{ chroma.Lexer }
+
+func (failing) Tokenise(string, ...chroma.TokeniseOption) (iter.Seq[chroma.Token], error) {
+	return func(yield func(chroma.Token) bool) {
+		yield(chroma.Token{Value: "a"})
+		panic("match timeout")
+	}, nil
+}
+
+func TestTokensSurviveAFailingLexer(t *testing.T) {
+	if got := Tokens(failing{lexers.Get("bash")}, "ls\n"); got != nil {
+		t.Errorf("a failing lexer gave %v", got)
+	}
+	if got := Tokens(lexers.Get("bash"), "ls\n"); chroma.Stringify(got...) != "ls\n" {
+		t.Errorf("a working lexer gave %v", got)
+	}
 }

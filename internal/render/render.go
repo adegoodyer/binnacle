@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"html/template"
+	"io"
 	"net/url"
 	"path"
 	"regexp"
@@ -22,13 +23,13 @@ import (
 	"unicode"
 
 	"github.com/microcosm-cc/bluemonday"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	east "github.com/yuin/goldmark/extension/ast"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	east "github.com/yuin/goldmark/v2/extension/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	gmhtml "github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
@@ -73,15 +74,11 @@ func Note(f *refs.File, links Links) (Page, error) {
 			r.ends = append(r.ends, i)
 		}
 	}
-	md := goldmark.New(
-		goldmark.WithExtensions(extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
-			extension.Strikethrough, extension.Linkify, extension.TaskList),
-		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(r, 100))),
-	)
-	doc := md.Parser().Parse(text.NewReader(src))
+	doc := parser.New(parser.WithExtensions(extension.NewTableParser(), extension.NewStrikethroughParser(),
+		extension.NewLinkifyParser(), extension.NewTaskListItemParser())).Parse(src)
 	r.prepare(doc)
 	var b bytes.Buffer
-	if err := md.Renderer().Render(&b, src, doc); err != nil {
+	if err := r.renderer().Render(&b, src, doc); err != nil {
 		return Page{}, err
 	}
 	body := &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div}
@@ -167,11 +164,12 @@ func (r *note) lineID(n int) string {
 
 // firstLine is the line a block starts on, 0 when it has no text.
 func (r *note) firstLine(n ast.Node) int {
-	if n.Type() == ast.TypeInline {
+	b, ok := n.(ast.BlockNode)
+	if !ok {
 		return 0
 	}
-	if l := n.Lines(); l != nil && l.Len() > 0 {
-		return r.line(l.At(0).Start)
+	if l := b.Source(); len(l) > 0 {
+		return r.line(l[0].Start)
 	}
 	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
 		if l := r.firstLine(c); l > 0 {
@@ -184,7 +182,7 @@ func (r *note) firstLine(n ast.Node) int {
 // prepare gives each block the id of its line, the headings theirs, and finds the code spans that get a copy button.
 func (r *note) prepare(doc ast.Node) {
 	if h, ok := doc.FirstChild().(*ast.Heading); ok && h.Level == 1 && r.text(h) == r.file.Title {
-		doc.RemoveChild(doc, h)
+		doc.RemoveChild(h)
 	}
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
@@ -194,19 +192,19 @@ func (r *note) prepare(doc ast.Node) {
 		case *ast.Heading:
 			t := r.text(n)
 			id := r.headingID(t)
-			n.SetAttributeString("id", []byte(id))
+			n.SetAttribute("id", attribute(id))
 			if n.Level <= 3 && t != "" {
 				r.toc = append(r.toc, Heading{ID: id, Text: t, Level: n.Level})
 			}
 		case *ast.ListItem, *ast.Paragraph, *east.TableRow, *east.TableHeader:
 			if l := r.firstLine(n); l > 0 {
 				if id := r.lineID(l); id != "" {
-					n.SetAttributeString("id", []byte(id))
+					n.SetAttribute("id", attribute(id))
 				}
 			}
 		}
 		switch n.(type) {
-		case *ast.TextBlock, *ast.Paragraph, *east.TableCell:
+		case *ast.Paragraph, *east.TableCell:
 			var spans []ast.Node
 			_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
 				if _, ok := c.(*ast.CodeSpan); ok && entering {
@@ -229,14 +227,14 @@ func (r *note) text(n ast.Node) string {
 		if entering {
 			switch c := c.(type) {
 			case *ast.Text:
-				b.Write(c.Segment.Value(r.src))
+				b.WriteString(c.Value.Str(r.src))
 				if c.SoftLineBreak() {
 					b.WriteByte(' ')
 				}
-			case *ast.String:
-				b.Write(c.Value)
+			case *ast.CodeSpan:
+				b.WriteString(c.Value.Value(r.src))
 			case *ast.AutoLink:
-				b.Write(c.Label(r.src))
+				b.WriteString(c.Label.Str(r.src))
 			}
 		}
 		return ast.WalkContinue, nil
@@ -271,24 +269,35 @@ func (r *note) headingID(t string) string {
 	return id
 }
 
-// RegisterFuncs implements goldmark's renderer.NodeRenderer.
-func (r *note) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(ast.KindHeading, r.heading)
-	reg.Register(ast.KindCodeBlock, r.codeBlock)
-	reg.Register(ast.KindFencedCodeBlock, r.codeBlock)
-	reg.Register(ast.KindCodeSpan, r.codeSpan)
-	reg.Register(ast.KindHTMLBlock, r.htmlBlock)
-	reg.Register(ast.KindRawHTML, r.rawHTML)
+// attribute is a value for a node's attribute that is kept as it is.
+func attribute(s string) text.MultiLineValue {
+	return text.NewMultiLineValueFromString(s, text.IdentityDecoder)
 }
 
-func (r *note) heading(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+// renderer is goldmark's, with binnacle's own headings, code and raw HTML.
+func (r *note) renderer() gmhtml.Renderer {
+	own := map[ast.NodeKind]gmhtml.NodeRenderer{}
+	for kind, f := range map[ast.NodeKind]func(io.Writer, []byte, ast.Node, bool) (ast.WalkStatus, error){
+		ast.KindHeading: r.heading, ast.KindCodeBlock: r.codeBlock, ast.KindCodeSpan: r.codeSpan,
+		ast.KindHTMLBlock: r.htmlBlock, ast.KindRawHTML: r.rawHTML,
+	} {
+		own[kind] = gmhtml.NodeRendererFunc(func(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
+			return f(w, src, n, entering)
+		})
+	}
+	return gmhtml.New(gmhtml.WithNodeRenderers(own), gmhtml.WithExtensions(
+		extension.NewTableHTMLRenderer(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
+		extension.NewStrikethroughHTMLRenderer(), extension.NewTaskListItemHTMLRenderer()))
+}
+
+func (r *note) heading(w io.Writer, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 	h := n.(*ast.Heading)
 	if !entering {
 		_, _ = fmt.Fprintf(w, "</h%d>\n", h.Level)
 		return ast.WalkContinue, nil
 	}
-	id, _ := h.AttributeString("id")
-	_, _ = fmt.Fprintf(w, `<h%d id="%s">`, h.Level, id)
+	id, _ := h.Attribute("id")
+	_, _ = fmt.Fprintf(w, `<h%d id="%s">`, h.Level, id.Value(r.src))
 	if l := r.firstLine(h); l > 0 {
 		if id := r.lineID(l); id != "" {
 			_, _ = fmt.Fprintf(w, `<span id="%s"></span>`, id)
@@ -297,37 +306,29 @@ func (r *note) heading(w util.BufWriter, _ []byte, n ast.Node, entering bool) (a
 	return ast.WalkContinue, nil
 }
 
-func (r *note) codeBlock(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
-	if !entering || n.Lines().Len() == 0 {
+func (r *note) codeBlock(w io.Writer, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+	c := n.(*ast.CodeBlock)
+	segs := c.Value.Segments()
+	if !entering || len(segs) == 0 {
 		return ast.WalkSkipChildren, nil
 	}
-	lang := ""
-	if f, ok := n.(*ast.FencedCodeBlock); ok {
-		lang = strings.ToLower(string(f.Language(src)))
-	}
+	lang, _ := c.Language(src)
 	var lines []string
-	for i := range n.Lines().Len() {
-		seg := n.Lines().At(i)
-		lines = append(lines, strings.TrimRight(string(seg.Value(src)), "\r\n"))
+	for _, seg := range segs {
+		lines = append(lines, strings.TrimRight(string(seg.Bytes(src)), "\r\n"))
 	}
-	_, _ = w.WriteString("<div>" + r.mark(r.code(lines, r.line(n.Lines().At(0).Start), lang)) + "</div>\n")
+	_, _ = io.WriteString(w, "<div>"+r.mark(r.code(lines, r.line(segs[0].Start), strings.ToLower(lang)))+"</div>\n")
 	return ast.WalkSkipChildren, nil
 }
 
-func (r *note) codeSpan(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *note) codeSpan(w io.Writer, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
-	var b strings.Builder
-	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
-		if t, ok := c.(*ast.Text); ok {
-			b.Write(t.Segment.Value(src))
-		}
-	}
-	s := strings.ReplaceAll(b.String(), "\n", " ")
-	_, _ = w.WriteString("<code>" + html.EscapeString(s) + "</code>")
+	s := n.(*ast.CodeSpan).Value.Value(src)
+	_, _ = io.WriteString(w, "<code>"+html.EscapeString(s)+"</code>")
 	if r.single[n] {
-		_, _ = w.WriteString(r.mark(copyButton(s, "cp-in")))
+		_, _ = io.WriteString(w, r.mark(copyButton(s, "cp-in")))
 	}
 	return ast.WalkSkipChildren, nil
 }
@@ -362,34 +363,19 @@ func raw(s string) string {
 	return b.String()
 }
 
-func (r *note) htmlBlock(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *note) htmlBlock(w io.Writer, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
-	h := n.(*ast.HTMLBlock)
-	var b strings.Builder
-	for i := range h.Lines().Len() {
-		seg := h.Lines().At(i)
-		b.Write(seg.Value(src))
-	}
-	if h.HasClosure() {
-		b.Write(h.ClosureLine.Value(src))
-	}
-	_, _ = w.WriteString(raw(b.String()))
+	_, _ = io.WriteString(w, raw(n.(*ast.HTMLBlock).Value.Str(src)))
 	return ast.WalkContinue, nil
 }
 
-func (r *note) rawHTML(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *note) rawHTML(w io.Writer, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkSkipChildren, nil
 	}
-	h := n.(*ast.RawHTML)
-	var b strings.Builder
-	for i := range h.Segments.Len() {
-		seg := h.Segments.At(i)
-		b.Write(seg.Value(src))
-	}
-	_, _ = w.WriteString(raw(b.String()))
+	_, _ = io.WriteString(w, raw(n.(*ast.RawHTML).Value.Value(src)))
 	return ast.WalkSkipChildren, nil
 }
 

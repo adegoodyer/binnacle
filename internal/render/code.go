@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/lexers"
 
 	"github.com/adegoodyer/binnacle/internal/refs"
 )
@@ -188,16 +188,13 @@ func highlight(lines []string, lang string) []string {
 		return plain
 	}
 	text := strings.Join(lines, "\n") + "\n"
-	it, err := chroma.Coalesce(lexer).Tokenise(nil, text)
-	if err != nil {
-		return plain
-	}
-	tokens := it.Tokens()
+	tokens := Tokens(lexer, text)
 	if chroma.Stringify(tokens...) != text {
 		return plain // a lexer that changes the text can't be trusted to show it
 	}
 	out := make([]string, len(lines))
-	for i, toks := range chroma.SplitTokensIntoLines(tokens) {
+	i := 0
+	for toks := range chroma.SplitTokensIntoLines(slices.Values(tokens)) {
 		if i >= len(lines) {
 			break
 		}
@@ -211,8 +208,24 @@ func highlight(lines []string, lang string) []string {
 			}
 		}
 		out[i] = b.String()
+		i++
 	}
 	return out
+}
+
+// Tokens is the text cut up by a lexer, or nil when the lexer fails. One that runs out of time panics while its tokens
+// are read, which must not stop a page or bn's screen over a code block's colours.
+func Tokens(lexer chroma.Lexer, text string) (out []chroma.Token) {
+	defer func() {
+		if recover() != nil {
+			out = nil
+		}
+	}()
+	it, err := chroma.Coalesce(lexer).Tokenise(text)
+	if err != nil {
+		return nil
+	}
+	return slices.Collect(it)
 }
 
 func class(t chroma.TokenType) string {

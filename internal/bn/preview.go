@@ -6,13 +6,14 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/formatters"
-	"github.com/alecthomas/chroma/v2/lexers"
-	"github.com/alecthomas/chroma/v2/styles"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/formatters"
+	"github.com/alecthomas/chroma/v3/lexers"
+	"github.com/alecthomas/chroma/v3/styles"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/adegoodyer/binnacle/internal/refs"
+	"github.com/adegoodyer/binnacle/internal/render"
 )
 
 // The preview is drawn a line at a time, so each line on the screen is known to come from one line of the note: that is
@@ -260,17 +261,17 @@ func highlight(lines []string, lang, theme string) []string {
 	if theme != "" {
 		style, format = styles.Get(theme), formatters.TTY256
 	}
-	it, err := chroma.Coalesce(lexer).Tokenise(nil, strings.Join(safe, "\n"))
-	if err != nil {
+	all := render.Tokens(lexer, strings.Join(safe, "\n"))
+	if all == nil {
 		return safe
 	}
 	out := make([]string, 0, len(lines))
-	for _, tokens := range chroma.SplitTokensIntoLines(it.Tokens()) {
+	for tokens := range chroma.SplitTokensIntoLines(slices.Values(all)) {
 		for i := range tokens {
 			tokens[i].Value = strings.TrimRight(tokens[i].Value, "\n")
 		}
 		var b strings.Builder
-		if format.Format(&b, style, chroma.Literator(tokens...)) != nil {
+		if format.Format(&b, style, slices.Values(tokens)) != nil {
 			return safe
 		}
 		out = append(out, b.String())

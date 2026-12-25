@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- web addresses with an IP address or a one-word host, such as `http://192.168.1.10`, are links in notes
+- more languages and more parts of a line are coloured in code blocks
 
 ## [0.5.0] - 2026-12-25
 The search, in your terminal. `bn` finds the same links and notes as Ctrl+K, from your own files. A config written for 0.4 works unchanged.
