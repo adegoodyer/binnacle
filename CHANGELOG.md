@@ -5,6 +5,7 @@
 ### Added
 - **scratch pads**: up to 20 named pads for throwaway text, saved on the server so every device sees them. A pad saves as you type and keeps unsaved text in the browser until the server has it. When two devices change the same pad, you see both versions and choose. A deleted pad can be brought back with Undo for a few seconds, and stays in the server's trash for 30 days
 - **pads in the search**: Ctrl+K finds pads by name and by the lines inside them, after the links and notes. `!` on its own lists them all, and `! word` searches only the pads. Enter opens the pad at the line found and Ctrl+Enter copies the line
+- **export and import of pads**: Settings saves every pad in a zip of markdown files, and adds the pads in such a zip without ever replacing one of yours. It can also delete all the pads for good
 - `BINNACLE_DATA_DIR`: the folder the pads are kept in. There are no pads without it
 
 ### Changed
@@ -12,6 +13,7 @@
 
 ### Fixed
 - putting the side menu away no longer hides the status dots and the "1 of 2" hints in the search results. The dots are also centred in their rows
+- Settings no longer scrolls sideways on a very narrow phone
 
 ## [0.3.0] - 2026-12-24
 Your notes, beside your links. Give binnacle a folder of markdown and Ctrl+K searches it, down to the command you want to copy. A config written for 0.2 works unchanged.

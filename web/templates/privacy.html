@@ -11,7 +11,7 @@
 </ul>
 
 <h2 class="mt-8 text-[1rem] font-semibold">On the server</h2>
-{{if .HasPads}}<p class="mt-2">Your pads are kept on the server as plain text files, so every device that opens binnacle can read them. A deleted pad is kept for 30 days, so that it can be brought back. Text that hasn't reached the server yet waits in this browser until it is saved.</p>
+{{if .HasPads}}<p class="mt-2">Your pads are kept on the server as plain text files, so every device that opens binnacle can read them. A deleted pad is kept for 30 days, so that it can be brought back. <a href="/settings">Settings</a> saves them all to a file, or deletes them all, with the deleted ones. Text that hasn't reached the server yet waits in this browser until it is saved.</p>
 {{end}}<p class="mt-2">The server logs each request's route, status and duration, and never what you search for{{if .HasPads}} or write in a pad{{end}}. A search is answered from the dashboard's own links; the query goes nowhere else. When the dashboard has a web search and you choose it, your browser opens that site with your query.</p>
 <p class="mt-2">The status dots come from the server, which asks each checked link for an answer with no cookies or sign-in of yours.</p>
 {{range .Dash.Privacy}}<p class="mt-2">{{.}}</p>

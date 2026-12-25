@@ -1,6 +1,6 @@
 {{define "content"}}
 <h1 class="text-2xl font-semibold">Settings</h1>
-<p class="mt-1 text-dim">Kept in this browser only - each device has its own.</p>
+<p class="mt-1 text-dim">How binnacle looks and behaves is kept in this browser only, so each device has its own.</p>
 <noscript><p class="mt-4 rounded-lg border border-line bg-sunken px-3.5 py-2.5">These settings need JavaScript.</p></noscript>
 
 <section class="panel mt-6 max-w-2xl divide-y divide-line">
@@ -42,19 +42,41 @@
 </section>
 
 <h2 class="mt-8 text-[1rem] font-semibold">Data</h2>
-<section class="panel mt-3 max-w-2xl divide-y divide-line" aria-label="Data kept on this device">
-  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+<section class="panel mt-3 max-w-2xl divide-y divide-line" aria-label="Data">
+{{- if .HasPads}}
+  <div class="data-row">
+    <div>
+      <h3 class="text-[0.94rem] font-medium" id="pads">Scratch pads</h3>
+      <p class="mt-0.5 text-[0.82rem] text-dim">Export saves every pad in a zip of markdown files. Import adds the pads in such a zip and never replaces one of yours: if the name is taken, the new one ends in <code class="whitespace-nowrap">-imported</code>.</p>
+      <p class="mt-1 text-[0.82rem] text-hl" id="pads-said" role="status"></p>
+    </div>
+    <div class="data-do">
+      <a class="btn" href="/pads/export.zip" aria-describedby="pads">Export</a>
+      <button type="button" class="btn" data-action="pads-import" aria-describedby="pads">Import…</button>
+      <input type="file" id="pads-file" accept=".zip,application/zip" hidden>
+    </div>
+  </div>
+  <div class="data-row">
+    <div>
+      <h3 class="text-[0.94rem] font-medium" id="purge">Delete all pads</h3>
+      <p class="mt-0.5 text-[0.82rem] text-dim">Every pad on every device, and the deleted ones that could still be brought back.</p>
+      <p class="mt-1 text-[0.82rem] text-hl" id="purge-said" role="status"></p>
+    </div>
+    <div class="data-do"><button type="button" class="btn btn-bad" data-action="pads-purge" aria-describedby="purge">Delete all…</button></div>
+  </div>
+{{- end}}
+  <div class="data-row">
     <div>
       <h3 class="text-[0.94rem] font-medium" id="usage">Usage history</h3>
       <p class="mt-0.5 text-[0.82rem] text-dim">What you open is remembered in this browser only, for the recently used row and to rank search results.</p>
       <p class="mt-1 text-[0.82rem] text-hl" id="usage-cleared" role="status"></p>
     </div>
-    <button type="button" class="cursor-pointer rounded-lg border border-line-firm px-3 py-1.5 font-ui text-[0.85rem] font-medium text-hl hover:bg-sunken" data-action="clear-usage" aria-describedby="usage">Clear usage history</button>
+    <div class="data-do"><button type="button" class="btn" data-action="clear-usage" aria-describedby="usage">Clear usage history</button></div>
   </div>
 </section>
 
 <h2 class="mt-8 text-[1rem] font-semibold">About</h2>
-<dl class="panel mt-3 grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-4 py-3.5 text-[0.88rem]">
+<dl class="panel mt-3 grid max-w-2xl grid-cols-[auto_minmax(0,1fr)] break-words gap-x-6 gap-y-2 px-4 py-3.5 text-[0.88rem]">
   <dt class="text-dim">Release</dt><dd class="font-mono">{{.Version.Release}}</dd>
   <dt class="text-dim">Commit</dt><dd class="font-mono">{{.Version.Commit}}</dd>
   <dt class="text-dim">Config loaded</dt><dd class="font-mono">{{.LoadedAt}} - {{.Groups}} group(s), {{.Entries}} entries</dd>
@@ -64,4 +86,13 @@
   <dt class="text-dim">Privacy</dt><dd><a href="/privacy">what binnacle keeps, and where</a></dd>
   <dt class="text-dim">Licences</dt><dd><a href="/licences">the fonts and icons binnacle includes</a></dd>
 </dl>
-{{end}}
+{{if .HasPads}}
+<dialog class="ask" id="purge-ask" aria-labelledby="purge-title" aria-describedby="purge-text">
+  <h2 class="text-[1.05rem] font-semibold" id="purge-title">Delete all pads?</h2>
+  <p class="mt-2 text-[0.9rem]" id="purge-text">Every pad goes from every device, with the deleted ones that could still be brought back. This can't be undone here, so export them first if you might want them.</p>
+  <div class="mt-5 flex flex-wrap justify-end gap-2">
+    <button type="button" class="btn" data-ask="cancel" autofocus>Cancel</button>
+    <button type="button" class="btn btn-bad" data-ask="purge">Delete all pads</button>
+  </div>
+</dialog>
+{{end}}{{end}}

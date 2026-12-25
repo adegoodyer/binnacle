@@ -1,7 +1,7 @@
 import { clearUsage, markSection, onKey, recordUse, renderRecent, startPolling, syncPulses } from "./dashboard";
 import { initOffline } from "./offline";
 import { initNote } from "./note";
-import { initPads } from "./pads";
+import { askPurge, chooseImport, initPads, initPadData } from "./pads";
 import { initPalette } from "./palette";
 import { ATTRS, load, save, type Settings } from "./settings";
 
@@ -52,6 +52,14 @@ function onClick(e: MouseEvent): void {
       if (done) {
         done.textContent = "Cleared - nothing opened on this device is remembered now.";
       }
+      return;
+    }
+    if (control.dataset.action === "pads-import") {
+      chooseImport();
+      return;
+    }
+    if (control.dataset.action === "pads-purge") {
+      askPurge();
       return;
     }
     if (control.dataset.action === "menu") {
@@ -108,6 +116,7 @@ markSection();
 initPalette();
 initNote();
 initPads();
+initPadData();
 initOffline();
 // coming back to the tab (links open in a new one) shows what was just opened
 document.addEventListener("visibilitychange", () => {

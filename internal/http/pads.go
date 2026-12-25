@@ -1,8 +1,10 @@
 package http
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -51,6 +53,10 @@ func (s *Server) padRoutes(mux *http.ServeMux) {
 	change("DELETE /pads/{name}", s.padDelete)
 	change("POST /pads/restore", s.padRestore)
 	change("POST /pads/preview", s.padPreview)
+	// a pad's name has no dot, so this can't hide one
+	mux.HandleFunc("GET /pads/export.zip", s.padExport)
+	change("POST /pads/import", s.padImport)
+	change("DELETE /pads", s.padPurge)
 }
 
 // padsHome opens the pad changed last.
@@ -175,6 +181,65 @@ func (s *Server) padRestore(w http.ResponseWriter, r *http.Request) {
 	s.padAnswer(w, http.StatusOK, state(p))
 }
 
+// padExport sends every pad in a zip.
+func (s *Server) padExport(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.opts.Pads.List()
+	var b bytes.Buffer
+	if err == nil {
+		err = pads.WriteZip(&b, list)
+	}
+	if err != nil {
+		s.padFailed(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="binnacle-pads-`+time.Now().Format(time.DateOnly)+`.zip"`)
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b.Bytes())
+}
+
+// padImport takes a zip as the request's body and answers with what became of each pad in it.
+func (s *Server) padImport(w http.ResponseWriter, r *http.Request) {
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, pads.MaxZip))
+	if tooBig := new(http.MaxBytesError); errors.As(err, &tooBig) {
+		searchError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("the file is over %d MB, more than every pad together can be", pads.MaxZip>>20))
+		return
+	}
+	if err != nil {
+		searchError(w, http.StatusBadRequest, "the file didn't all arrive")
+		return
+	}
+	list, err := pads.ReadZip(b)
+	if err != nil {
+		s.padFailed(w, err)
+		return
+	}
+	done, err := s.opts.Pads.Import(list)
+	if err != nil {
+		s.padFailed(w, err)
+		return
+	}
+	type pad struct {
+		From string `json:"from"`
+		Name string `json:"name"`
+		Same bool   `json:"same"`
+	}
+	out := make([]pad, 0, len(done))
+	for _, d := range done {
+		out = append(out, pad(d))
+	}
+	s.padAnswer(w, http.StatusOK, map[string][]pad{"pads": out})
+}
+
+// padPurge deletes every pad for good, with the trash.
+func (s *Server) padPurge(w http.ResponseWriter, _ *http.Request) {
+	if err := s.opts.Pads.Purge(); err != nil {
+		s.padFailed(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // padPreview renders the text in the editor, saved or not, by the same rules as a note's page.
 func (s *Server) padPreview(w http.ResponseWriter, r *http.Request) {
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, pads.MaxSize))
@@ -214,6 +279,10 @@ func (s *Server) padAnswer(w http.ResponseWriter, code int, v any) {
 
 // padFailed answers with what went wrong. Only a fault of the server's own is logged, and never a pad's text.
 func (s *Server) padFailed(w http.ResponseWriter, err error) {
+	if errors.Is(err, pads.ErrZip) { // the whole of it, because it says what is wrong with the file
+		searchError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
 	for e, code := range map[error]int{
 		pads.ErrName: http.StatusBadRequest, pads.ErrNotFound: http.StatusNotFound, pads.ErrTooLarge: http.StatusRequestEntityTooLarge,
 		pads.ErrExists: http.StatusConflict, pads.ErrFull: http.StatusConflict,

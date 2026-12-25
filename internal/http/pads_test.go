@@ -131,10 +131,56 @@ func TestPads(t *testing.T) {
 // Another site's page can't change a pad through your sign-in.
 func TestPadsFromAnotherSite(t *testing.T) {
 	s, _ := newPadServer(t)
-	for _, c := range [][2]string{{"PUT", "/pads/scratch"}, {"DELETE", "/pads/scratch"}, {"POST", "/pads"}, {"POST", "/pads/restore"}, {"POST", "/pads/preview"}} {
+	for _, c := range [][2]string{{"PUT", "/pads/scratch"}, {"DELETE", "/pads/scratch"}, {"POST", "/pads"}, {"POST", "/pads/restore"}, {"POST", "/pads/preview"}, {"POST", "/pads/import"}, {"DELETE", "/pads"}} {
 		if w, _ := ask(t, s, c[0], c[1], `{"name":"x"}`, "Sec-Fetch-Site", "cross-site", "If-Match", `"a"`); w.Code != http.StatusForbidden {
 			t.Errorf("%s %s from another site: %d", c[0], c[1], w.Code)
 		}
+	}
+}
+
+// UAT 4.7 as Settings uses it: the export imports, a changed pad is kept, and X.16: no name or text reaches the logs.
+func TestPadData(t *testing.T) {
+	s, logs := newPadServer(t)
+	if b := get(t, s, "/settings").Body.String(); !strings.Contains(b, `href="/pads/export.zip"`) || !strings.Contains(b, `id="purge-ask"`) {
+		t.Error("Settings has nothing for the pads")
+	}
+	if _, err := s.opts.Pads.Create("hush", "secret-one"); err != nil {
+		t.Fatal(err)
+	}
+	w := get(t, s, "/pads/export.zip")
+	if h := w.Header(); w.Code != 200 || h.Get("Content-Type") != "application/zip" || h.Get("Cache-Control") != "no-store" || !strings.HasPrefix(h.Get("Content-Disposition"), `attachment; filename="binnacle-pads-`) {
+		t.Fatalf("export: %d %v", w.Code, h)
+	}
+	zip := w.Body.String()
+	p, _ := s.opts.Pads.Get("hush")
+	if _, err := s.opts.Pads.Save("hush", "secret-two", p.Version); err != nil {
+		t.Fatal(err)
+	}
+	w, _ = ask(t, s, "POST", "/pads/import", zip)
+	if want := `{"pads":[{"from":"hush","name":"hush-imported","same":false},{"from":"scratch","name":"scratch","same":true}]}`; w.Code != 200 || strings.TrimSpace(w.Body.String()) != want {
+		t.Errorf("import: %d %s", w.Code, w.Body)
+	}
+	for name, text := range map[string]string{"hush": "secret-two", "hush-imported": "secret-one"} {
+		if p, err := s.opts.Pads.Get(name); err != nil || p.Text != text {
+			t.Errorf("%s: %q %v", name, p.Text, err)
+		}
+	}
+	w, bad := ask(t, s, "POST", "/pads/import", "secret-not-a-zip")
+	if w.Code != 422 || !strings.Contains(bad["error"], "isn't a zip") {
+		t.Errorf("not a zip: %d %v", w.Code, bad)
+	}
+	w, bad = ask(t, s, "POST", "/pads/import", strings.Repeat("a", pads.MaxZip+1))
+	if w.Code != 413 || !strings.Contains(bad["error"], "5 MB") {
+		t.Errorf("too large: %d %v", w.Code, bad)
+	}
+	if w, _ = ask(t, s, "DELETE", "/pads", ""); w.Code != 204 {
+		t.Errorf("purge: %d", w.Code)
+	}
+	if list, _ := s.opts.Pads.List(); len(list) != 1 || list[0].Text != "" {
+		t.Errorf("after a purge: %v", list)
+	}
+	if strings.Contains(logs.String(), "secret") || strings.Contains(logs.String(), "hush") {
+		t.Errorf("a pad's text or name is in the logs: %s", logs)
 	}
 }
 
@@ -143,6 +189,9 @@ func TestNoPads(t *testing.T) {
 	s, _ := newServer(t)
 	if w := get(t, s, "/pads"); w.Code != 404 {
 		t.Errorf("/pads: %d", w.Code)
+	}
+	if strings.Contains(get(t, s, "/settings").Body.String(), "/pads/export.zip") {
+		t.Error("Settings offers an export")
 	}
 	if strings.Contains(get(t, s, "/").Body.String(), `href="/pads"`) {
 		t.Error("the top bar links to pads")

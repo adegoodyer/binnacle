@@ -47,7 +47,7 @@ function when(iso: string): string {
 }
 
 // send makes a request and never follows a redirect: behind a login, one means the sign-in has run out.
-async function send(path: string, method: string, body?: string, headers: Record<string, string> = {}, keepalive = false): Promise<Response> {
+async function send(path: string, method: string, body?: BodyInit, headers: Record<string, string> = {}, keepalive = false): Promise<Response> {
   return fetch(path, { method, body, headers, keepalive, cache: "no-store", redirect: "manual" });
 }
 
@@ -108,6 +108,96 @@ function offerUndo(): void {
       return "There is no connection";
     }
   });
+}
+
+// initPadData wires up Settings > data: importing a zip of pads, and deleting them all.
+export function initPadData(): void {
+  const file = document.getElementById("pads-file") as HTMLInputElement | null;
+  file?.addEventListener("change", () => {
+    const zip = file.files?.[0];
+    file.value = ""; // so that choosing the same file again counts as a choice
+    if (zip) {
+      void importPads(zip);
+    }
+  });
+  const ask = document.getElementById("purge-ask") as HTMLDialogElement | null;
+  ask?.addEventListener("click", (e) => {
+    const what = (e.target as Element).closest<HTMLElement>("[data-ask]")?.dataset.ask;
+    if (what) {
+      ask.close();
+    }
+    if (what === "purge") {
+      void purge();
+    }
+  });
+}
+
+export function chooseImport(): void {
+  document.getElementById("pads-file")?.click();
+}
+
+export function askPurge(): void {
+  (document.getElementById("purge-ask") as HTMLDialogElement | null)?.showModal();
+}
+
+async function importPads(zip: File): Promise<void> {
+  const said = document.getElementById("pads-said") as HTMLElement;
+  const button = document.querySelector<HTMLButtonElement>("[data-action=pads-import]");
+  said.textContent = "Importing…";
+  if (button) {
+    button.disabled = true;
+  }
+  try {
+    const res = await send("/pads/import", "POST", zip, { "Content-Type": "application/zip" });
+    said.textContent = res.ok ? outcome(((await res.json()) as { pads: Import[] }).pads) : await problem(res);
+  } catch {
+    said.textContent = "Not imported: there is no connection, or the file can't be read";
+  }
+  if (button) {
+    button.disabled = false;
+  }
+}
+
+interface Import {
+  from: string;
+  name: string;
+  same: boolean;
+}
+
+// outcome says what an import did: what was added, what got another name and what was here already.
+function outcome(list: Import[]): string {
+  const added = list.filter((p) => !p.same);
+  const same = list.length - added.length;
+  const pads = (n: number): string => (n === 1 ? "1 pad" : `${n} pads`);
+  if (added.length === 0) {
+    return same === 1 ? "Nothing to add: the pad in it is here already" : `Nothing to add: all ${same} pads in it are here already`;
+  }
+  const names = added.map((p) => p.name);
+  const last = names.pop() as string;
+  return `Added ${pads(added.length)}: ${names.length ? names.join(", ") + " and " : ""}${last}.` + (same ? ` ${pads(same)} ${same === 1 ? "was" : "were"} here already.` : "");
+}
+
+async function purge(): Promise<void> {
+  const said = document.getElementById("purge-said") as HTMLElement;
+  try {
+    const res = await send("/pads", "DELETE");
+    if (!res.ok) {
+      said.textContent = await problem(res);
+      return;
+    }
+    try {
+      // text that was waiting to be saved goes too
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("binnacle.pad."))
+        .forEach((k) => localStorage.removeItem(k));
+      sessionStorage.removeItem(DELETED);
+    } catch {
+      // no storage
+    }
+    said.textContent = "Deleted. An empty scratch pad is there to start again with.";
+  } catch {
+    said.textContent = "Not deleted: there is no connection";
+  }
 }
 
 class Editor {

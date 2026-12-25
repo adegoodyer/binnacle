@@ -7,6 +7,7 @@ This guide takes you from nothing to a binnacle you can use every day: installed
 - [Kubernetes](#kubernetes)
 - [A Linux Package or Binary](#a-linux-package-or-binary)
 - [Settings](#settings)
+- [Moving or Keeping Your Pads](#moving-or-keeping-your-pads)
 - [Using It as an App](#using-it-as-an-app)
 - [Watching It](#watching-it)
 - [Upgrading](#upgrading)
@@ -14,7 +15,7 @@ This guide takes you from nothing to a binnacle you can use every day: installed
 - [When Something Is Wrong](#when-something-is-wrong)
 
 ## What It Needs
-binnacle is one program with no database. It needs a config file to read and a port to listen on, and it writes nothing to disk. It uses a few tens of megabytes of memory. You can run several copies side by side, because no copy holds anything the others need.
+binnacle is one program with no database. It needs a config file to read and a port to listen on, and a folder it can write to if you want [scratch pads](#settings), which are a few named notes kept on the server. It uses a few tens of megabytes of memory. Without pads it writes nothing to disk, so you can run several copies side by side. With them, run one copy, because only one may use the folder.
 
 It runs on Linux (amd64 and arm64) as a container, a package or a plain binary, and on macOS as a binary.
 
@@ -88,6 +89,13 @@ Settings are environment variables. binnacle won't start with a wrong one, and s
 | `BINNACLE_VERSION_FILE` | none | a JSON file, `{"release": "...", "commit": "..."}`, reported in place of the built-in version. It is for deploy tools that record what they deployed |
 | `BINNACLE_DATA_DIR` | none | a folder binnacle can write to, where it keeps the scratch pads. Without it there are no pads. Only one copy of binnacle may use the folder at a time |
 | `BINNACLE_SW_OFF` | `false` | `true` makes each browser delete its offline copy ([When Something Is Wrong](#when-something-is-wrong)) |
+
+## Moving or Keeping Your Pads
+The pads are plain markdown files in the `pads` folder of `BINNACLE_DATA_DIR`, so a backup of that folder holds all of them.
+
+**Settings > Data** does the same by hand. **Export** saves every pad in a zip, and **Import** adds the pads in such a zip, on this binnacle or another. An import never replaces a pad that has text: if the name is taken, the new pad's name ends in `-imported`. You can also zip your own `.md` files and import those. Their names become the pads' names, so each must be 1 to 40 lower-case letters, digits and dashes.
+
+**Delete all** removes every pad for good, including deleted ones that could still be brought back.
 
 ## Using It as an App
 On a phone, or in Chrome or Edge on a computer, the browser's menu has "Install" or "Add to Home screen". binnacle then opens in a window of its own.

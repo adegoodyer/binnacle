@@ -223,6 +223,111 @@ func (s *Store) Empty() (int, error) {
 	return n, nil
 }
 
+// Imported is what became of one pad in an import.
+type Imported struct {
+	From string // its name in the file
+	Name string // the pad that holds it now
+	Same bool   // it was here already, so nothing was written
+}
+
+// Import adds pads without ever replacing one that has text. A pad whose name is taken becomes "<name>-imported", one
+// that is already here word for word is left alone, and an empty pad is filled. When they don't all fit, none is added.
+func (s *Store) Import(list []Pad) ([]Imported, error) {
+	for _, p := range list {
+		if err := check(p.Name, p.Text); err != nil {
+			return nil, err
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	names, err := s.names()
+	if err != nil {
+		return nil, err
+	}
+	have := make(map[string]string, len(names))
+	for _, n := range names {
+		p, err := s.read(n)
+		if err != nil {
+			return nil, err
+		}
+		have[n] = p.Text
+	}
+	out := make([]Imported, 0, len(list))
+	for _, p := range list {
+		done := Imported{From: p.Name}
+		for i := 0; ; i++ {
+			done.Name = another(p.Name, i)
+			text, taken := have[done.Name]
+			if taken && text == p.Text {
+				done.Same = true
+				break
+			}
+			if !taken || text == "" {
+				have[done.Name] = p.Text
+				break
+			}
+		}
+		out = append(out, done)
+	}
+	if len(have) > MaxPads {
+		return nil, fmt.Errorf("%w: there would be %d pads with these, and the most there can be is %d - delete some first", ErrZip, len(have), MaxPads)
+	}
+	for i, d := range out {
+		if d.Same {
+			continue
+		}
+		if _, err := s.write(d.Name, list[i].Text); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// another is the name an import tries: its own, then "-imported", then "-imported-2" and so on, cut to fit.
+func another(name string, try int) string {
+	end := ""
+	if try > 0 {
+		end = "-imported"
+	}
+	if try > 1 {
+		end += "-" + strconv.Itoa(try)
+	}
+	return name[:min(len(name), 40-len(end))] + end
+}
+
+// Purge removes every pad and everything in the trash for good, and leaves an empty first pad.
+func (s *Store) Purge() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	names, err := s.names()
+	if err != nil {
+		return err
+	}
+	files := make([]string, 0, len(names))
+	for _, n := range names {
+		files = append(files, s.path(n))
+	}
+	trash, err := os.ReadDir(s.trash)
+	if err != nil {
+		return fmt.Errorf("pads: %w", err)
+	}
+	for _, f := range trash {
+		if validID.MatchString(strings.TrimSuffix(f.Name(), ".md")) {
+			files = append(files, filepath.Join(s.trash, f.Name()))
+		}
+	}
+	for _, f := range files {
+		if err := os.Remove(f); err != nil {
+			return fmt.Errorf("pads: %w", err)
+		}
+	}
+	if err := syncDir(s.trash); err != nil {
+		return err
+	}
+	_, err = s.write(First, "")
+	return err
+}
+
 func check(name, text string) error {
 	if !validName.MatchString(name) {
 		return ErrName
