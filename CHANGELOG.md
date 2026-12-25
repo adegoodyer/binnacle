@@ -7,6 +7,9 @@
 - **pads in the search**: Ctrl+K finds pads by name and by the lines inside them, after the links and notes. `!` on its own lists them all, and `! word` searches only the pads. Enter opens the pad at the line found and Ctrl+Enter copies the line
 - `BINNACLE_DATA_DIR`: the folder the pads are kept in. There are no pads without it
 
+### Changed
+- on a phone, the code in notes and in a pad's preview wraps, so long commands and comments can be read without scrolling sideways. Drawings made of box characters still scroll, because wrapping would break them. The copy buttons no longer cover the text
+
 ### Fixed
 - putting the side menu away no longer hides the status dots and the "1 of 2" hints in the search results. The dots are also centred in their rows
 

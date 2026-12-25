@@ -29,7 +29,11 @@ func (r *note) code(lines []string, first int, lang string) string {
 		copies = commands(lines)
 	}
 	var b strings.Builder
-	b.WriteString(`<div class="code">`)
+	if slices.ContainsFunc(lines, drawing) {
+		b.WriteString(`<div class="code code-art">`)
+	} else {
+		b.WriteString(`<div class="code">`)
+	}
 	if !shell {
 		b.WriteString(copyButton(strings.Join(lines, "\n"), "cp cp-all"))
 	}
@@ -39,7 +43,7 @@ func (r *note) code(lines []string, first int, lang string) string {
 		if id := r.lineID(first + i); id != "" {
 			b.WriteString(` id="` + id + `"`)
 		}
-		b.WriteString(`><span class="tx">` + coloured[i] + "\n</span>")
+		b.WriteString(`><span class="tx` + indent(lines[i]) + `">` + coloured[i] + "\n</span>")
 		if copies[i] != "" {
 			b.WriteString(copyButton(copies[i], "cp"))
 		}
@@ -47,6 +51,21 @@ func (r *note) code(lines []string, first int, lang string) string {
 	}
 	b.WriteString("</div></div>")
 	return b.String()
+}
+
+// indent is the class for how far in a line starts, up to 12 columns, so that the rest of it can wrap to the same place.
+func indent(line string) string {
+	n := len(line) - len(strings.TrimLeft(line, " "))
+	if n == 0 {
+		return ""
+	}
+	return " in" + strconv.Itoa(min(n, 12))
+}
+
+// drawing says whether a line has box-drawing characters, as a tree or a diagram does. Its lines only make sense above one
+// another, so a small screen scrolls such a block where it wraps any other.
+func drawing(line string) bool {
+	return strings.ContainsFunc(line, func(c rune) bool { return c >= '\u2500' && c <= '\u257f' })
 }
 
 func copyButton(text, class string) string {
