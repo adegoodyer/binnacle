@@ -1,15 +1,22 @@
 # Changelog
 
 ## [Unreleased]
+
+## [0.6.0] - 2026-12-25
+Open your dashboard from the terminal with `bn --web`. A dashboard config and a `cli.yaml` written for 0.5 work unchanged.
+
 ### Added
 - `bn --web`, or `bn -w`, opens your dashboard in the browser. Give its address as `web:` in `cli.yaml`
-
-### Fixed
-- a mistyped option is named, where `bn` and `binnacle` stopped without saying anything
 
 ### Changed
 - web addresses with an IP address or a one-word host, such as `http://192.168.1.10`, are links in notes
 - more languages and more parts of a line are coloured in code blocks
+
+### Fixed
+- a mistyped option is named, where `bn` and `binnacle` stopped without saying anything
+
+### Upgrading
+Change the image tag to `0.6`, or install the new package. Update `bn` before you add `web:` to `cli.yaml`, because `bn` 0.5 refuses a setting it doesn't know.
 
 ## [0.5.0] - 2026-12-25
 The search, in your terminal. `bn` finds the same links and notes as Ctrl+K, from your own files. A config written for 0.4 works unchanged.

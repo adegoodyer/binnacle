@@ -15,7 +15,7 @@ Problems in the design count too.
 - a config file, a markdown note or a pad that makes the page run script, load something from another origin or get round the Content Security Policy
 - reading or writing a file outside the data directory, for example through a pad's name
 - a status check sent anywhere the config doesn't name, or one that sends cookies or follows a redirect
-- getting into the pads API (from v0.6) without a valid token, or a token that outlives its revocation
+- getting into the pads API (from v0.7) without a valid token, or a token that outlives its revocation
 - tokens, search text, pad contents or client addresses reaching the logs, metrics or another user's browser
 - anything that lets a request change the config or the notes - both are read-only to binnacle
 
