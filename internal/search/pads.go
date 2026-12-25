@@ -36,7 +36,7 @@ func Pads(files []*refs.File, q string, usage map[string]Usage, now time.Time, l
 	for _, f := range files {
 		for _, r := range matchFile(f, terms, usage, now) {
 			r.RID = r.rid()
-			line, matches, bonus := bestLine(f, r.Section, pageFields(f), terms)
+			line, matches, bonus := bestLine(f, r.Section, pageFields(f), terms, false)
 			if bonus > 0 {
 				r.Line, r.Matches = line, matches
 				r.Text = strings.TrimSpace(f.Lines[line-1])

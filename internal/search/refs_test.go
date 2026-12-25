@@ -144,3 +144,12 @@ func TestTenThousandNotes(t *testing.T) {
 		t.Errorf("p95 is %s", took[94])
 	}
 }
+
+// A heading with every word stands for its first command, ahead of a sentence under it that happens to have them too.
+func TestHeadingBeatsProse(t *testing.T) {
+	ix := readNotes(t, "../../examples/refs")
+	got := Refs(ix, "undo", nil, time.Now(), 5)
+	if len(got) == 0 || got[0].Text != "git reset --soft HEAD~1" || len(got[0].Matches) != 2 {
+		t.Errorf("undo finds %+v", got)
+	}
+}

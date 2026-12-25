@@ -1,0 +1,9 @@
+# What bn, the terminal search, looks through. Copy it to ~/.config/binnacle/cli.yaml and change the paths. A path can
+# start with ~/, and one that starts with neither ~/ nor / is relative to this file's folder.
+config: config/binnacle.yaml   # the dashboard's config, for its links
+refs:                          # folders of markdown notes
+  - name: notes
+    path: refs
+    pages: "cheatsheet-*.md"   # the files on the pages tab - leave it out for every file
+# the command that opens a note. Left out, bn uses VS Code when it is installed, or else $VISUAL or $EDITOR
+# editor: code {root} --goto {path}:{line}

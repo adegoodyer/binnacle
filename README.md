@@ -91,6 +91,7 @@ Coming from [Homer](https://github.com/bastienwirtz/homer)? `binnacle import hom
 ## Running It for Real
 - [Configuration](docs/configuration.md) explains the dashboard's file: groups, environments, icons, status checks, notes and search
 - [Self-Hosting](docs/self-hosting.md) covers Docker, Kubernetes and Linux packages, putting a login in front, watching it and upgrading
+- [Searching from the Terminal](docs/terminal.md) covers `bn`, the same search on the command line, which arrives with v0.5
 - [examples/](examples/README.md) has the made-up lab to copy from
 
 ## How It Works

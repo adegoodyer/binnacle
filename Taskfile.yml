@@ -75,7 +75,7 @@ tasks:
     internal: true
     deps: [screenshots:binary]
     cmds:
-      - docker run --rm -v "$PWD:/src" -w /src --entrypoint sh {{.VHS}} -c 'cp .bin/binnacle-screenshots /usr/local/bin/binnacle && cp -r examples /lab && vhs -q scripts/check.tape && chown '"$(id -u):$(id -g)"' docs/images/check.gif'
+      - docker run --rm -v "$PWD:/src" -w /src --entrypoint sh {{.VHS}} -c 'cp .bin/binnacle-screenshots /usr/local/bin/binnacle && cp -r examples /lab && vhs -q scripts/check.tape && vhs -q scripts/bn.tape && chown '"$(id -u):$(id -g)"' docs/images/check.gif docs/images/bn.gif'
 
   release:snapshot:
     desc: Build the release archives and packages into dist/ without publishing

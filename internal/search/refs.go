@@ -60,7 +60,7 @@ func Refs(ix *refs.Index, q string, usage map[string]Usage, now time.Time, limit
 		r := &out[i]
 		bonus := 0.0
 		r.RID = r.rid()
-		r.Line, r.Matches, bonus = bestLine(r.File, r.Section, pageFields(r.File), terms)
+		r.Line, r.Matches, bonus = bestLine(r.File, r.Section, pageFields(r.File), terms, false)
 		r.Text = strings.TrimSpace(r.File.Lines[r.Line-1])
 		r.Score += bonus
 		if !copies(r.File, r.Line) {
@@ -199,7 +199,10 @@ const maxMatches = 20
 //
 // The other lines with as many of the words are returned too, in order. By qr's rule a heading or a comment stands for
 // the first command under it, so a match is usually a line worth copying.
-func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, []int, float64) {
+//
+// In a whole page most is true: only the lines with the most words can be the best one, because a page has a command for
+// nearly any one word of a query.
+func bestLine(f *refs.File, sec refs.Section, page []field, terms []term, mostWords bool) (int, []int, float64) {
 	line, most := sec.Start, 0.0
 	worth := make([]float64, len(terms))
 	for i, t := range terms {
@@ -230,7 +233,10 @@ func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, 
 		if s > 0 && f.Code[i] && !isComment(f.Low[i]) {
 			s += isCommand
 		}
-		if s > most {
+		if mostWords && n > words {
+			most = 0
+		}
+		if s > most && (!mostWords || n >= words) {
 			line, most = i+1, s
 		}
 		if n > words {
@@ -238,6 +244,13 @@ func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, 
 		}
 		if n > 0 && n == words {
 			lines = append(lines, i+1)
+		}
+	}
+	// a heading with every word stands for its first command, ahead of a sentence under it that has them too
+	if sec.Level > 0 && !f.Code[line-1] && headed(sec, terms) {
+		if first := command(f, sec, sec.Start); f.Code[first-1] {
+			lines = append(lines, line)
+			line = first
 		}
 	}
 	line = command(f, sec, line)
@@ -252,6 +265,16 @@ func bestLine(f *refs.File, sec refs.Section, page []field, terms []term) (int, 
 		matches = matches[at : at+maxMatches]
 	}
 	return line, matches, most / 2
+}
+
+// headed says whether a section's heading has every word.
+func headed(sec refs.Section, terms []term) bool {
+	for _, t := range terms {
+		if !t.not && score(field{sec.LowHeading, strong}, t) == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // isContents says whether a line is from a page's own table of contents, "- [Undo](#undo)", which only repeats a heading.
@@ -274,8 +297,11 @@ func isComment(l string) bool { return strings.HasPrefix(strings.TrimSpace(l), "
 // command is the line that a line stands for: the first command of the section for its heading, the command under it
 // for a comment in a code block, and otherwise the line itself.
 func command(f *refs.File, sec refs.Section, line int) int {
-	_, to := body(sec)
 	heading := sec.Level > 0 && line == sec.Start
+	if under, ok := headingAt(f, line); ok && !heading { // a whole page has the headings of its sections in it
+		sec, heading = under, true
+	}
+	_, to := body(sec)
 	if !heading && (!f.Code[line-1] || !isComment(f.Low[line-1])) {
 		return line
 	}

@@ -16,6 +16,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/adegoodyer/binnacle/internal/bn"
 	"github.com/adegoodyer/binnacle/internal/config"
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/homer"
@@ -39,8 +40,58 @@ func New(v version.Info) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd(), iconsCmd(), importCmd())
+	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd(), iconsCmd(), importCmd(), searchCmd())
 	return root
+}
+
+// NewSearch returns the root command for the binary called as bn: the search and nothing else, so that a search for
+// "check" or "version" isn't taken for one of binnacle's commands.
+func NewSearch(v version.Info) *cobra.Command {
+	cmd := searchCmd()
+	cmd.Use = "bn [words]"
+	cmd.Version = v.String()
+	cmd.SilenceUsage, cmd.SilenceErrors = true, true
+	cmd.CompletionOptions.DisableDefaultCmd = true
+	cmd.SetHelpCommand(&cobra.Command{Hidden: true})
+	return cmd
+}
+
+func searchCmd() *cobra.Command {
+	var sections bool
+	cmd := &cobra.Command{
+		Use:   "search [words]",
+		Short: "Search your links and notes in the terminal - the same as bn",
+		Long: `Search the dashboard's links and your folders of notes, from this machine's own files. No server is needed.
+~/.config/binnacle/cli.yaml says where they are.
+
+  bn               the pages of your notes, and your links
+  bn <words>       start with a search already typed (bn rollout undo)
+  bn <page>        open a page straight away, when only one page's name has that word
+  bn -a [words]    start on the tab with every section of every note
+
+The words match exactly, in any order, and all must appear. Put ' before a word to match it loosely and ! before one to
+leave out what has it. Start with # to search only notes, or @ to search only links.
+
+  tab              the next matching line, and then the next result; shift-tab goes back
+  enter            open the note in your editor at that line, or the link in your browser
+  ctrl-c           copy the line without its comment, or the link's address
+  ctrl-left/right  change tab and keep the search
+  shift-up/down    scroll the preview
+  esc              quit`,
+		Args: cobra.ArbitraryArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			home, err := os.UserHomeDir()
+			if err == nil {
+				err = bn.Run(bn.Options{Words: args, Sections: sections, Home: home, Machine: bn.ThisMachine(cmd.OutOrStdout()), Err: cmd.ErrOrStderr()})
+			}
+			if err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "bn:", err)
+			}
+			return err
+		},
+	}
+	cmd.Flags().BoolVarP(&sections, "all", "a", false, "start on the every section tab")
+	return cmd
 }
 
 func versionCmd(v version.Info) *cobra.Command {

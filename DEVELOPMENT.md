@@ -11,7 +11,8 @@ cmd/binnacle/        the entry point: wiring only -> internal/cli
 cmd/build/           the asset build: Tailwind's CSS and esbuild's JavaScript, fingerprinted into web/static/dist
 cmd/icons/           fetches the built-in icons named in web/icons.txt, checked, into web/static/icons
 internal/
-  cli/               the commands: serve, check, icons, version
+  bn/                the terminal search: its config, screen, preview, and opening and copying
+  cli/               the commands: serve, search, check, import, icons, version
   config/            settings from environment variables, checked at start-up
   dashboard/         the config: loads a file and its includes, checks them, works out every link
   homer/             binnacle import homer: a Homer config.yml as a binnacle config

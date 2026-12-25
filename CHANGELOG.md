@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- **`bn`, the terminal search**: the same search as Ctrl+K over your links and notes, read from your own files, with no server needed. It shows a formatted preview with the matching line marked. Enter opens the note in your editor at that line and Ctrl+C copies the command. [Searching from the Terminal](https://github.com/adegoodyer/binnacle/blob/master/docs/terminal.md) explains how to set it up
+
+### Changed
+- a search with no prefix shows its notes in the same order as one that starts with `#`
+- a heading that has every word you typed now selects the first command under it, ahead of a sentence that has the words too
+
 ### Fixed
 - a double click on Create no longer asks for the new pad twice, which showed that the name was taken
 

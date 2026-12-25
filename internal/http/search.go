@@ -25,10 +25,9 @@ import (
 const (
 	maxSearchBody = 64 << 10 // a query and 200 usage entries with long names fit in about half of it
 	maxUsage      = 200      // usage entries the page sends; more are ignored
-	maxResults    = 50
-	maxNotes      = 6 // notes shown under the links, for a query with no prefix
-	maxPadsShown  = 3 // and pads under the notes
-	maxRecent     = 8 // results for an empty query: the recently used list
+	maxNotes      = 6        // notes shown under the links, for a query with no prefix
+	maxPadsShown  = 3        // and pads under the notes
+	maxRecent     = 8        // results for an empty query: the recently used list
 )
 
 // searchRequest is what the palette sends: the query and this device's usage, as kept in the browser.
@@ -128,19 +127,19 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d := s.opts.Config.Current()
-	q, kind := prefix(req.Q)
+	q, kind := search.Prefix(req.Q)
 	res := searchResponse{Results: []searchResult{}}
 	switch kind {
 	case "pads":
-		s.searchPads(&res, q, usage, maxResults)
+		s.searchPads(&res, q, usage, search.MaxResults)
 		writeJSON(w, res)
 		return
 	case "refs":
-		s.searchRefs(&res, d, q, usage, maxResults)
+		s.searchRefs(&res, d, q, usage, search.MaxResults)
 		writeJSON(w, res)
 		return
 	}
-	limit := maxResults
+	limit := search.MaxResults
 	if strings.TrimSpace(q) == "" {
 		limit = maxRecent
 	}
@@ -178,7 +177,9 @@ func (s *Server) searchRefs(res *searchResponse, d *dashboard.Dashboard, q strin
 		res.Note = "no notes are set up - sources.refs in the config names their folders"
 		return
 	}
-	for _, r := range search.Refs(s.opts.Notes.Current(), q, usage, time.Now(), limit) {
+	// always the first few of the full list, so the same query is in the same order with "#" and in bn
+	found := search.Refs(s.opts.Notes.Current(), q, usage, time.Now(), search.MaxResults)
+	for _, r := range found[:min(limit, len(found))] {
 		label := []string{r.File.Title}
 		if h := r.Section.Heading; h != "" && h != r.File.Title {
 			label = append(label, h)
@@ -247,21 +248,6 @@ func cut(l string) string {
 // refURL is a note's page.
 func refURL(f *refs.File) string {
 	return (&url.URL{Path: "/refs/" + f.Source + "/" + f.Path}).EscapedPath() // a # or ? in a name must not end the path
-}
-
-// prefix takes a leading kind off the query: "@" for links, "#" for refs, a "!" on its own for pads ("!word" is
-// a word to exclude).
-func prefix(q string) (string, string) {
-	t := strings.TrimLeft(q, " ")
-	switch {
-	case strings.HasPrefix(t, "@"):
-		return t[1:], "links"
-	case strings.HasPrefix(t, "#"):
-		return t[1:], "refs"
-	case t == "!" || strings.HasPrefix(t, "! "):
-		return t[1:], "pads"
-	}
-	return q, ""
 }
 
 // findHandoff is the entry whose key is the query's first word, when it has a search: and there is more to the query.

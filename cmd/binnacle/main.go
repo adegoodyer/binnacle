@@ -1,9 +1,10 @@
-// Command binnacle is a self-hosted start page: the server (binnacle serve) and, from a later release, the
-// terminal search (bn). Wiring only - everything else lives under internal/.
+// Command binnacle is a self-hosted start page: the server (binnacle serve) and, when it is called as bn, the
+// terminal search. Wiring only - everything else lives under internal/.
 package main
 
 import (
 	"os"
+	"path/filepath"
 
 	"github.com/adegoodyer/binnacle/internal/cli"
 	"github.com/adegoodyer/binnacle/internal/version"
@@ -16,7 +17,12 @@ var (
 )
 
 func main() {
-	if err := cli.New(version.Info{Release: release, Commit: commit}).Execute(); err != nil {
+	v := version.Info{Release: release, Commit: commit}
+	cmd := cli.New(v)
+	if filepath.Base(os.Args[0]) == "bn" {
+		cmd = cli.NewSearch(v)
+	}
+	if err := cmd.Execute(); err != nil {
 		os.Exit(1)
 	}
 }
