@@ -9,7 +9,7 @@
 - `BINNACLE_DATA_DIR`: the folder the pads are kept in. There are no pads without it
 
 ### Changed
-- on a wide screen the top bar links to the notes and the pads with words. A tablet and a phone keep the icons, and their side menu is closed until you open it. A phone's menu now has the sections and tags too
+- on a wide screen the top bar links to the notes and the pads with words, beside the name. A tablet and a phone keep the icons, and their side menu is closed until you open it. A phone's menu now has the sections and tags too
 - when the config has one folder of notes, binnacle calls them by that folder's `name`. With more than one it says "Notes"
 - on a phone, the code in notes and in a pad's preview wraps, so long commands and comments can be read without scrolling sideways. Drawings made of box characters still scroll, because wrapping would break them. The copy buttons no longer cover the text
 

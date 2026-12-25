@@ -42,11 +42,11 @@ func TestNotesName(t *testing.T) {
 	s, _ := newServerWithNotes(t, "../../examples/refs")
 	d := s.opts.Config.Current()
 	d.Refs[0].Name = "quick-ref"
-	if b := get(t, s, "/refs").Body.String(); !strings.Contains(b, "<span>Quick-ref</span>") || !strings.Contains(b, "<title>Quick-ref - Lab</title>") || !strings.Contains(b, "Search links and quick-ref") {
+	if b := get(t, s, "/refs").Body.String(); !strings.Contains(b, ">Quick-ref</a>") || !strings.Contains(b, "<title>Quick-ref - Lab</title>") || !strings.Contains(b, "Search links and quick-ref") {
 		t.Error("one folder: the page doesn't use its name")
 	}
 	d.Refs = append(d.Refs, d.Refs[0])
-	if b := get(t, s, "/refs").Body.String(); !strings.Contains(b, "<span>Notes</span>") || !strings.Contains(b, "Search links and notes") {
+	if b := get(t, s, "/refs").Body.String(); !strings.Contains(b, ">Notes</a>") || !strings.Contains(b, "Search links and notes") {
 		t.Error("two folders: the page doesn't say Notes")
 	}
 }
