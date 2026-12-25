@@ -25,6 +25,7 @@ refs:
   - name: notes
     path: ~/notes
     pages: "cheatsheet-*.md"
+web: https://binnacle.example.internal
 editor: code {root} --goto {path}:{line}
 ```
 
@@ -33,6 +34,7 @@ editor: code {root} --goto {path}:{line}
 | `config` | the dashboard's config file, for its links. Leave it out to search only notes |
 | `refs` | folders of markdown files, each with a `name` and a `path`. Use the same `name` as in the dashboard's config |
 | `refs[].pages` | which files are listed on the first tab, as a pattern. Every file is still searched on the second. Leave it out to list them all |
+| `web` | the address of your dashboard in a browser, which `bn --web` opens |
 | `editor` | the command that opens a note. `{path}` is the file, `{line}` the line and `{root}` the folder of notes. Leave it out to use VS Code when it's installed, or else `$VISUAL` or `$EDITOR` |
 | `theme` | colours for code, as the name of a [Chroma style](https://xyproto.github.io/splash/docs/). Leave it out to use your terminal's own colours |
 
@@ -47,6 +49,7 @@ Type `bn` to browse, or `bn` and some words to start with a search. The words ma
 | `bn rollout undo` | opens with that search typed |
 | `bn git` | opens that page in your editor straight away, when only one page has the word in its name |
 | `bn -a rollout` | opens on the second tab, which has every section of every note |
+| `bn --web` or `bn -w` | opens your dashboard in the browser |
 
 Some characters change what a word does, as they do in the browser:
 

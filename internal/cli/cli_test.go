@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
+
 	"github.com/adegoodyer/binnacle/internal/version"
 )
 
@@ -158,6 +160,25 @@ func TestServerTimeouts(t *testing.T) {
 	} {
 		if d <= 0 || d > time.Minute {
 			t.Errorf("%s is %s", name, d)
+		}
+	}
+}
+
+func TestBadFlagIsSaid(t *testing.T) {
+	for name, x := range map[string]struct {
+		cmd  *cobra.Command
+		args []string
+		want string
+	}{
+		"bn":       {NewSearch(version.Info{}), []string{"--wbe"}, "bn: unknown flag: --wbe - see bn --help"},
+		"binnacle": {New(version.Info{}), []string{"check", "--wbe"}, "binnacle: unknown flag: --wbe - see binnacle check --help"},
+		"words":    {NewSearch(version.Info{}), []string{"--web", "argo"}, "bn: --web opens the web app and takes no words"},
+	} {
+		var out bytes.Buffer
+		x.cmd.SetErr(&out)
+		x.cmd.SetArgs(x.args)
+		if err := x.cmd.Execute(); err == nil || !strings.Contains(out.String(), x.want) {
+			t.Errorf("%s: %q, %v", name, out.String(), err)
 		}
 	}
 }

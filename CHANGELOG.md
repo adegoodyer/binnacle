@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- `bn --web`, or `bn -w`, opens your dashboard in the browser. Give its address as `web:` in `cli.yaml`
+
+### Fixed
+- a mistyped option is named, where `bn` and `binnacle` stopped without saying anything
+
 ### Changed
 - web addresses with an IP address or a one-word host, such as `http://192.168.1.10`, are links in notes
 - more languages and more parts of a line are coloured in code blocks

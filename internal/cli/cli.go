@@ -40,6 +40,7 @@ func New(v version.Info) *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
+	root.SetFlagErrorFunc(sayFlagError)
 	root.AddCommand(serveCmd(v), versionCmd(v), checkCmd(), iconsCmd(), importCmd(), searchCmd())
 	return root
 }
@@ -53,11 +54,19 @@ func NewSearch(v version.Info) *cobra.Command {
 	cmd.SilenceUsage, cmd.SilenceErrors = true, true
 	cmd.CompletionOptions.DisableDefaultCmd = true
 	cmd.SetHelpCommand(&cobra.Command{Hidden: true})
+	cmd.SetFlagErrorFunc(sayFlagError)
 	return cmd
 }
 
+// sayFlagError prints a mistake in the flags. Cobra is silenced because each command prints its own errors, but a bad flag
+// stops it before the command runs.
+func sayFlagError(cmd *cobra.Command, err error) error {
+	fmt.Fprintf(cmd.ErrOrStderr(), "%s: %v - see %s --help\n", cmd.Root().Name(), err, cmd.CommandPath())
+	return err
+}
+
 func searchCmd() *cobra.Command {
-	var sections bool
+	var sections, web bool
 	cmd := &cobra.Command{
 		Use:   "search [words]",
 		Short: "Search your links and notes in the terminal - the same as bn",
@@ -68,6 +77,7 @@ func searchCmd() *cobra.Command {
   bn <words>       start with a search already typed (bn rollout undo)
   bn <page>        open a page straight away, when only one page's name has that word
   bn -a [words]    start on the tab with every section of every note
+  bn --web         open the web app in your browser, at the address web: in cli.yaml gives
 
 The words match exactly, in any order, and all must appear. Put ' before a word to match it loosely and ! before one to
 leave out what has it. Start with # to search only notes, or @ to search only links.
@@ -81,8 +91,11 @@ leave out what has it. Start with # to search only notes, or @ to search only li
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			home, err := os.UserHomeDir()
+			if web && (len(args) > 0 || sections) {
+				err = errors.New("--web opens the web app and takes no words or other options")
+			}
 			if err == nil {
-				err = bn.Run(bn.Options{Words: args, Sections: sections, Home: home, Machine: bn.ThisMachine(cmd.OutOrStdout()), Err: cmd.ErrOrStderr()})
+				err = bn.Run(bn.Options{Words: args, Sections: sections, Web: web, Home: home, Machine: bn.ThisMachine(cmd.OutOrStdout()), Err: cmd.ErrOrStderr()})
 			}
 			if err != nil {
 				fmt.Fprintln(cmd.ErrOrStderr(), "bn:", err)
@@ -91,6 +104,7 @@ leave out what has it. Start with # to search only notes, or @ to search only li
 		},
 	}
 	cmd.Flags().BoolVarP(&sections, "all", "a", false, "start on the every section tab")
+	cmd.Flags().BoolVarP(&web, "web", "w", false, "open the web app in your browser")
 	return cmd
 }
 

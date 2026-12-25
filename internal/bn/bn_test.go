@@ -498,3 +498,35 @@ func TestPreviewBoxIsStraight(t *testing.T) {
 		}
 	}
 }
+
+func TestWeb(t *testing.T) {
+	home := t.TempDir()
+	file := filepath.Join(home, "cli.yaml")
+	var ran []string
+	run := func(yaml string) error {
+		ran = nil
+		if err := os.WriteFile(file, []byte(yaml), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return Run(Options{Web: true, Home: home, Err: io.Discard, Machine: Machine{
+			Getenv: func(k string) string {
+				return map[string]string{"BINNACLE_CLI_CONFIG": file, "WSL_DISTRO_NAME": "Ubuntu"}[k]
+			},
+			LookPath: func(n string) (string, error) { return n, nil },
+			Run:      func(_ []byte, name string, args ...string) error { ran = append([]string{name}, args...); return nil },
+		}})
+	}
+	// the dashboard's config isn't there, which doesn't matter to --web
+	if err := run("config: gone.yaml\nweb: https://lab.example.internal\n"); err != nil || !slices.Equal(ran, []string{"wslview", "https://lab.example.internal"}) {
+		t.Errorf("ran %q: %v", ran, err)
+	}
+	for yaml, want := range map[string]string{
+		"config: gone.yaml\n":                            "add the web app's address to " + file,
+		"config: gone.yaml\nweb: lab.example.internal\n": "isn't a web address",
+		"config: gone.yaml\nweb: file:///etc/passwd\n":   "isn't a web address",
+	} {
+		if err := run(yaml); err == nil || !strings.Contains(err.Error(), want) || ran != nil {
+			t.Errorf("%q: %v, ran %q", yaml, err, ran)
+		}
+	}
+}

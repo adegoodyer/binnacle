@@ -81,10 +81,14 @@ func utf16LE(s string) []byte {
 	return out
 }
 
+func isWebAddress(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
 // Open opens a link in the default browser.
 func (m Machine) Open(link string) error {
-	u, err := url.Parse(link)
-	if err != nil || u.Scheme != "http" && u.Scheme != "https" {
+	if !isWebAddress(link) {
 		return fmt.Errorf("%q isn't a web address", link)
 	}
 	names := []string{"xdg-open"}

@@ -22,6 +22,7 @@ import (
 type Config struct {
 	Dashboard string      `yaml:"config"` // the dashboard's binnacle.yaml; empty = no links
 	Refs      []RefFolder `yaml:"refs"`
+	Web       string      `yaml:"web"`    // the web app's address, which bn --web opens
 	Editor    string      `yaml:"editor"` // the command that opens a note, with {path}, {line} and {root}; empty = found
 	Theme     string      `yaml:"theme"`  // a chroma style for code; empty = the terminal's own colours
 }
@@ -43,6 +44,7 @@ refs:                             # folders of markdown notes
   - name: notes
     path: ~/notes
     pages: "cheatsheet-*.md"      # the files on the pages tab - leave it out for every file
+web: https://binnacle.example.internal   # the dashboard in a browser, which bn --web opens
 editor: code {root} --goto {path}:{line}
 `
 
@@ -106,6 +108,9 @@ func ReadConfig(path, home string) (Config, error) {
 		}
 		names = append(names, r.Name)
 		c.Refs[i].Path = at(r.Path)
+	}
+	if c.Web != "" && !isWebAddress(c.Web) {
+		return Config{}, fmt.Errorf("%s: web: %q isn't a web address, such as https://binnacle.example.internal", path, c.Web)
 	}
 	if c.Editor != "" && !strings.Contains(c.Editor, "{path}") {
 		return Config{}, fmt.Errorf("%s: editor needs {path}, where the note's file goes", path)

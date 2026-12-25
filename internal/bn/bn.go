@@ -16,6 +16,7 @@ import (
 type Options struct {
 	Words    []string // the search to start with
 	Sections bool     // start on the every section tab
+	Web      bool     // open the web app, and no search
 	Home     string
 	Machine  Machine
 	Err      io.Writer // where a problem that doesn't stop bn is said
@@ -27,6 +28,12 @@ func Run(o Options) error {
 	c, err := ReadConfig(ConfigPath(o.Machine.Getenv, o.Home), o.Home)
 	if err != nil {
 		return err
+	}
+	if o.Web {
+		if c.Web == "" {
+			return fmt.Errorf("add the web app's address to %s, for example:\n\nweb: https://binnacle.example.internal", ConfigPath(o.Machine.Getenv, o.Home))
+		}
+		return o.Machine.Open(c.Web)
 	}
 	theme := c.Theme
 	if t := o.Machine.Getenv("BINNACLE_THEME"); t != "" {
