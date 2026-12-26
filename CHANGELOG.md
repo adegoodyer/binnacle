@@ -1,8 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+
+## [0.8.0] - 2026-12-26
+The dark theme is lighter and softer, and the button for the side menu is on the menu itself. A dashboard config and a `cli.yaml` written for 0.7 work unchanged.
+
 ### Changed
+- the dark theme has a lighter, softer grey background. The light theme and the accent colours are the same
 - the button that hides the side menu is at the top of the menu, where it was in the top bar. With the menu hidden, the button stays at the left edge of the page
+
+### Upgrading
+Change the image tag to `0.8`, or install the new package. There is nothing to change in your config.
 
 ## [0.7.0] - 2026-12-26
 The links to your notes and pads look the same on every screen. A dashboard config and a `cli.yaml` written for 0.6 work unchanged.

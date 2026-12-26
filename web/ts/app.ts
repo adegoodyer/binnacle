@@ -22,7 +22,7 @@ function apply(s: Settings): void {
   // the browser's and phone's own bars take the theme's colour: a chosen theme sets both, the system's its own
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const forDark = s.theme ? s.theme === "dark" : m.media.includes("dark");
-    m.content = forDark ? "#1d262d" : "#cfdadd";
+    m.content = forDark ? "#21252b" : "#cfdadd";
   });
   document.querySelectorAll("[data-action=menu]").forEach((b) => b.setAttribute("aria-expanded", String(menuShown(s))));
   // the controls show what is chosen; "" is the default

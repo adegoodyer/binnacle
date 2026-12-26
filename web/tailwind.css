@@ -38,25 +38,25 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-bar: #1d262d; --c-page: #0a0d10; --c-surface: #161d23; --c-sunken: #202a32; --c-raised: #26313a; --c-btn: #25303a; --c-field: #0c1014; --c-seg: #0c1014; --c-seg-on: #33414c; --c-code: #0c1014; --c-str: #a9cdb8;
-    --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.5);
-    --c-line: #2c3841; --c-line-firm: #465662;
-    --c-hl: #f0f3f5; --c-body: #c5ced5; --c-dim: #a1adb7;
-    --c-acc: #9ab5f5; --c-acc-bg: rgb(154 181 245 / 0.14); --c-on-acc: #0a0d10;
-    --c-ok: #4ade80; --c-bad: #fb8585; --c-bad-bg: rgb(251 133 133 / 0.13); --c-unknown: #74838f;
-    --c-glow: rgb(138 168 240 / 0.10); --shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -10px rgb(0 0 0 / 0.8);
+    --c-bar: #21252b; --c-page: #282c34; --c-surface: #30353f; --c-sunken: #373d48; --c-raised: #3b424e; --c-btn: #3b424e; --c-field: #21252b; --c-seg: #21252b; --c-seg-on: #465061; --c-code: #21252b; --c-str: #a9cdb8;
+    --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3);
+    --c-line: #434a57; --c-line-firm: #647084;
+    --c-hl: #f0f3f5; --c-body: #cdd5de; --c-dim: #b0bac7;
+    --c-acc: #9ab5f5; --c-acc-bg: rgb(154 181 245 / 0.13); --c-on-acc: #0a0d10;
+    --c-ok: #4ade80; --c-bad: #fb8585; --c-bad-bg: rgb(251 133 133 / 0.13); --c-unknown: #8693a3;
+    --c-glow: rgb(138 168 240 / 0.10); --shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 28px -12px rgb(0 0 0 / 0.5);
     color-scheme: dark;
   }
 }
-/* the dark steps: the page is the deepest, then the panel, the bar, a panel's heading and a button, each a clear step lighter */
+/* the dark steps: the bar and the fields are the deepest, then the page, the panel, a panel's heading and a button */
 :root[data-theme="dark"] {
-  --c-bar: #1d262d; --c-page: #0a0d10; --c-surface: #161d23; --c-sunken: #202a32; --c-raised: #26313a; --c-btn: #25303a; --c-field: #0c1014; --c-seg: #0c1014; --c-seg-on: #33414c; --c-code: #0c1014; --c-str: #a9cdb8;
-  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.5);
-  --c-line: #2c3841; --c-line-firm: #465662;
-  --c-hl: #f0f3f5; --c-body: #c5ced5; --c-dim: #a1adb7;
-  --c-acc: #9ab5f5; --c-acc-bg: rgb(154 181 245 / 0.14); --c-on-acc: #0a0d10;
-  --c-ok: #4ade80; --c-bad: #fb8585; --c-bad-bg: rgb(251 133 133 / 0.13); --c-unknown: #74838f;
-  --c-glow: rgb(138 168 240 / 0.10); --shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -10px rgb(0 0 0 / 0.8);
+  --c-bar: #21252b; --c-page: #282c34; --c-surface: #30353f; --c-sunken: #373d48; --c-raised: #3b424e; --c-btn: #3b424e; --c-field: #21252b; --c-seg: #21252b; --c-seg-on: #465061; --c-code: #21252b; --c-str: #a9cdb8;
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3);
+  --c-line: #434a57; --c-line-firm: #647084;
+  --c-hl: #f0f3f5; --c-body: #cdd5de; --c-dim: #b0bac7;
+  --c-acc: #9ab5f5; --c-acc-bg: rgb(154 181 245 / 0.13); --c-on-acc: #0a0d10;
+  --c-ok: #4ade80; --c-bad: #fb8585; --c-bad-bg: rgb(251 133 133 / 0.13); --c-unknown: #8693a3;
+  --c-glow: rgb(138 168 240 / 0.10); --shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 28px -12px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 /* text size scales the whole page (every size is in rem); the font swaps the reading face */
