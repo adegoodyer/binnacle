@@ -190,7 +190,7 @@ func TestTargets(t *testing.T) {
 		t.Fatal(probs)
 	}
 	got := strings.Join(Targets(d), " ")
-	want := "https://deploys.example.internal https://pantry.example.internal http://web.ledger-dev.svc/healthz http://web.ledger-staging.svc/healthz http://web.ledger-prod.svc/healthz"
+	want := "https://deploys.example.internal https://certs.example.internal http://web.ledger-dev.svc/healthz http://web.ledger-staging.svc/healthz http://web.ledger-prod.svc/healthz"
 	if got != want {
 		t.Errorf("Targets:\n got %s\nwant %s", got, want)
 	}

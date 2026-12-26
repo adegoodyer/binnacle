@@ -382,7 +382,7 @@ func TestIcons(t *testing.T) {
 		`<img class="ico ico-l" src="/icons/ledger.svg"`,   // icons_dir, with its dark version
 		`<img class="ico ico-d" src="/icons/ledger-light.svg"`,
 		`src="/static/icons/docker.svg"`, // the group's icon
-		`<span class="glyph"`,            // pantry has none
+		`<span class="glyph"`,            // certs has none
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %s", want)

@@ -32,7 +32,7 @@ func dir(t *testing.T, files map[string]int) string {
 }
 
 func TestFind(t *testing.T) {
-	d := dir(t, map[string]int{"ledger.svg": 10, "ledger-light.svg": 10, "grafana.png": 10, "pantry.webp": 10})
+	d := dir(t, map[string]int{"ledger.svg": 10, "ledger-light.svg": 10, "grafana.png": 10, "certs.webp": 10})
 	s, probs, err := Open(builtin(), d)
 	if err != nil || len(probs) > 0 {
 		t.Fatal(err, probs)
@@ -47,9 +47,9 @@ func TestFind(t *testing.T) {
 		{"ledger", "", "", Icon{Src: "/icons/ledger.svg", Dark: "/icons/ledger-light.svg"}},               // from icons_dir
 		{"Grafana", "", "", Icon{Src: "/icons/grafana.png"}},                                              // icons_dir beats the built-in set
 		{"Deploys", "argo-cd", "", Icon{Src: "/static/icons/argo-cd.svg"}},                                // icon: a built-in name
-		{"Food", "pantry", "", Icon{Src: "/icons/pantry.webp"}},                                           // icon: a file's name
-		{"Food", "pantry.webp", "", Icon{Src: "/icons/pantry.webp"}},                                      // icon: a file
-		{"Food", "argo-cd.svg", "", Icon{Src: "/static/icons/argo-cd.svg"}},                               // icon: a built-in file
+		{"Expiry", "certs", "", Icon{Src: "/icons/certs.webp"}},                                           // icon: a file's name
+		{"Expiry", "certs.webp", "", Icon{Src: "/icons/certs.webp"}},                                      // icon: a file
+		{"Expiry", "argo-cd.svg", "", Icon{Src: "/static/icons/argo-cd.svg"}},                             // icon: a built-in file
 		{"Status", "", "https://status.example.com", Icon{Glyph: GlyphLink}},                              // no match
 		{"Runbook", "", "https://git.example.com/docs/run.md?plain=1#top", Icon{Glyph: GlyphDoc}},         // a document
 		{"Manual", "", "https://example.com/manual.PDF", Icon{Glyph: GlyphDoc}},
@@ -100,13 +100,13 @@ func TestLocalFile(t *testing.T) {
 
 // a file in icons_dir that can't be an icon is a problem, not something left out quietly
 func TestOpenProblems(t *testing.T) {
-	d := dir(t, map[string]int{"notes.txt": 5, "huge.png": MaxLocalSize + 1, "pantry.svg": 5, "pantry.png": 5, "ok.ico": 5})
+	d := dir(t, map[string]int{"notes.txt": 5, "huge.png": MaxLocalSize + 1, "certs.svg": 5, "certs.png": 5, "ok.ico": 5})
 	_, probs, err := Open(builtin(), d)
 	if err != nil {
 		t.Fatal(err)
 	}
 	all := strings.Join(probs, "\n")
-	for _, want := range []string{"notes.txt isn't an icon", "huge.png is 256 KB, over the 256 KB", "are both called pantry"} {
+	for _, want := range []string{"notes.txt isn't an icon", "huge.png is 256 KB, over the 256 KB", "are both called certs"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("want %q in:\n%s", want, all)
 		}

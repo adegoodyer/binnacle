@@ -4,7 +4,7 @@ groups:
   - name: Apps
     entries:
       - name: ledger
-        description: Household accounts
+        description: Cloud costs
         envs: standard
         url: https://ledger.{env}.example.internal
         # answers with JSON such as {"release": "v0.6.0"} - shown on each environment's button
@@ -18,18 +18,18 @@ groups:
         links:
           dashboard: https://graphs.example.internal/d/ledger
           repo: https://git.example.com/lab/ledger
-      - name: pantry
-        description: What's in the cupboards
+      - name: certs
+        description: Certificates and when they expire
         envs: standard
-        url: https://pantry.{env}.example.internal
-        version: https://pantry.{env}.example.internal/version.json
-        keys: [pan]
+        url: https://certs.{env}.example.internal
+        version: https://certs.{env}.example.internal/version.json
+        keys: [cer]
         tags: [apps]
         links:
-          dashboard: https://graphs.example.internal/d/pantry
-      - name: garden
-        description: When to sow and water
+          dashboard: https://graphs.example.internal/d/certs
+      - name: runners
+        description: CI runners and their queue
         envs: [prod]
-        url: https://garden.example.internal
-        version: https://garden.example.internal/version.json
+        url: https://runners.example.internal
+        version: https://runners.example.internal/version.json
         tags: [apps]

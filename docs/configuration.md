@@ -96,7 +96,7 @@ groups:
   - name: Apps
     entries:
       - name: ledger
-        description: Household accounts
+        description: Cloud costs
         envs: standard
         url: https://ledger.{env}.example.internal
         override: { prod: https://ledger.example.com }
@@ -104,12 +104,12 @@ groups:
           admin: https://ledger.{env}.example.internal/admin
         links:
           repo: https://git.example.com/lab/ledger
-      - name: garden
+      - name: runners
         envs: [prod]
-        url: https://garden.example.internal
+        url: https://runners.example.internal
 ```
 
-This makes a table with the columns dev, staging and prod. ledger has a link in each, and garden has a dash under dev and staging because it only runs in prod.
+This makes a table with the columns dev, staging and prod. ledger has a link in each, and runners has a dash under dev and staging because it only runs in prod.
 
 - **`envs`** on an entry is the name of a set, or a list of its own. The columns come in the order the set lists them
 - **`override`** gives the full address for an environment that doesn't follow the pattern
@@ -256,7 +256,7 @@ Ctrl+K, or `/` outside a text field, opens the search on any page. It follows th
 | `page$` | something that ends with "page" |
 | `@argo` | links only |
 | `#git undo` | notes only, by their headings and every line under them |
-| `! shopping` | pads only, by their names and every line in them. The space matters: `!shopping` leaves out anything with that word. `!` on its own lists every pad |
+| `! on-call` | pads only, by their names and every line in them. The space matters: `!on-call` leaves out anything with that word. `!` on its own lists every pad |
 
 It looks at names, descriptions, keys, keywords, tags, environments and host names. What you open often and recently comes first. That history stays in your browser, and Settings can clear it.
 

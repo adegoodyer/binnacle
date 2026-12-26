@@ -37,6 +37,6 @@ groups:
   - name: Apps
     icon: docker
     entries:
-      - name: pantry
-        description: What's in the cupboards
-        url: https://pantry.example.internal
+      - name: certs
+        description: Certificates and when they expire
+        url: https://certs.example.internal

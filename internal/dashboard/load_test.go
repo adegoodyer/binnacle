@@ -24,8 +24,8 @@ func TestLoadGood(t *testing.T) {
 		t.Fatalf("groups: %+v", d.Groups)
 	}
 	apps := d.Groups[1].Entries
-	if len(apps) != 2 || apps[0].Name != "pantry" || apps[1].Name != "ledger" {
-		t.Fatalf("Apps should hold pantry, then ledger from the include: %+v", apps)
+	if len(apps) != 2 || apps[0].Name != "certs" || apps[1].Name != "ledger" {
+		t.Fatalf("Apps should hold certs, then ledger from the include: %+v", apps)
 	}
 
 	ledger := apps[1]
@@ -51,9 +51,9 @@ func TestLoadGood(t *testing.T) {
 		t.Errorf("check url: %q", ledger.CheckURL("staging"))
 	}
 
-	pantry := apps[0]
-	if len(pantry.Envs) != 0 || pantry.Rows[0].URLs[""] != "https://pantry.example.internal" || pantry.CheckURL("") != "" {
-		t.Errorf("a single link: %+v", pantry)
+	certs := apps[0]
+	if len(certs.Envs) != 0 || certs.Rows[0].URLs[""] != "https://certs.example.internal" || certs.CheckURL("") != "" {
+		t.Errorf("a single link: %+v", certs)
 	}
 	// UAT 1.27 (the matching): icon: picks a built-in icon, a group can have one, a file in icons_dir is matched by
 	// the entry's name with its dark version beside it, and an entry with no match gets the link glyph
@@ -66,8 +66,8 @@ func TestLoadGood(t *testing.T) {
 	if ic := ledger.Image; ic.Src != "/icons/ledger.svg" || ic.Dark != "/icons/ledger-light.svg" {
 		t.Errorf("ledger's icon from icons_dir: %+v", ic)
 	}
-	if ic := pantry.Image; ic.Src != "" || ic.Glyph != "link" {
-		t.Errorf("pantry has no icon, so the link glyph: %+v", ic)
+	if ic := certs.Image; ic.Src != "" || ic.Glyph != "link" {
+		t.Errorf("certs has no icon, so the link glyph: %+v", ic)
 	}
 
 	deploys := d.Groups[0].Entries[0]
@@ -219,7 +219,7 @@ func TestCheckTarget(t *testing.T) {
 		{"Status Page", "", ""},                                        // check: false
 		{"ledger", "staging", "http://web.ledger-staging.svc/healthz"}, // an explicit check:
 		{"ledger", "test", ""},                                         // not one of its environments
-		{"pantry", "", "https://pantry.example.internal"},
+		{"certs", "", "https://certs.example.internal"},
 	} {
 		if got := d.CheckTarget(byName[tc.entry], tc.env); got != tc.want {
 			t.Errorf("%s %q: %q, want %q", tc.entry, tc.env, got, tc.want)

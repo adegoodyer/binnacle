@@ -3,7 +3,7 @@ groups:
   - name: Apps
     entries:
       - name: ledger
-        description: Household accounts
+        description: Cloud costs
         envs: standard
         url: https://ledger.{env}.example.internal
         override: { prod: https://ledger.example.com }

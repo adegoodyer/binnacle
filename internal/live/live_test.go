@@ -13,8 +13,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-const good = "title: Example Lab\ngroups:\n  - name: Apps\n    entries:\n      - name: pantry\n        url: https://pantry.example.internal\n"
-const better = "title: Example Lab\ngroups:\n  - name: Apps\n    entries:\n      - name: pantry\n        url: https://pantry.example.internal\n      - name: ledger\n        url: https://ledger.example.internal\n"
+const good = "title: Example Lab\ngroups:\n  - name: Apps\n    entries:\n      - name: certs\n        url: https://certs.example.internal\n"
+const better = "title: Example Lab\ngroups:\n  - name: Apps\n    entries:\n      - name: certs\n        url: https://certs.example.internal\n      - name: ledger\n        url: https://ledger.example.internal\n"
 const bad = "title: Example Lab\ntheme: dark\n"
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

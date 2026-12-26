@@ -12,7 +12,7 @@ Ideas, bug reports and pull requests are welcome. It's early, so comments on wha
 - the dashboard is a file in git. binnacle reads the config and the notes; it never writes to either
 - colour means something: links and focus use the accent, green and red are for status, nothing is decorative
 - every page works with the keyboard alone and on a 360 px phone screen
-- use made-up names (`example.internal`, an app called `ledger`) in examples, tests, screenshots and issues, never your real hostnames or anyone else's
+- use made-up DevOps names (`example.internal`, a cloud cost tracker called `ledger`) in examples, tests, screenshots and issues, never your real hostnames or anyone else's
 
 ## Pull requests
 - one change each, on a branch named `<type>/<description>`, such as `fix/palette-tab-order`

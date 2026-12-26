@@ -6,10 +6,10 @@ import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const releases = { ledger: ["8c1f04de", "v2.4.0", "v2.3.1"], pantry: ["51b7a90c", "v0.9.0", "v0.9.0"], garden: ["", "", "v1.0.2"], graphs: ["", "", "13.4.0"], logs: ["", "", "3.7.11"], secrets: ["", "", "2.2.2"] };
+const releases = { ledger: ["8c1f04de", "v2.4.0", "v2.3.1"], certs: ["51b7a90c", "v0.9.0", "v0.9.0"], runners: ["", "", "v1.0.2"], graphs: ["", "", "13.4.0"], logs: ["", "", "3.7.11"], secrets: ["", "", "2.2.2"] };
 http.createServer((q, r) => {
   const [, app, env] = q.url.match(/^\/version\/([a-z]+)-?([a-z]*)/) ?? [];
-  r.writeHead(q.url.includes("pantry-staging") ? 503 : 200);
+  r.writeHead(q.url.includes("certs-staging") ? 503 : 200);
   r.end(app ? JSON.stringify({ version: releases[app][{ dev: 0, staging: 1 }[env] ?? 2] }) : "");
 }).listen(9000);
 cpSync("/src/examples", "/tmp/lab", { recursive: true });
@@ -32,7 +32,7 @@ const browser = await chromium.launch();
 await new Promise((r) => setTimeout(r, 3000)); // the first round of checks
 
 const pads = {
-  shopping: "oat milk\ncoffee beans\nlightbulbs for the shed\n",
+  "on-call": "certs staging is down: HTTP 503 since the last deploy\nthe restore test runs on Thursday\nsilence the node-2 alerts during the upgrade\n",
   "cluster-upgrade": "# Saturday\n- [x] back up etcd\n- [ ] drain node-2, then node-3\n- [ ] watch the ledger rollout\n\nkubectl drain node-2 --ignore-daemonsets --delete-emptydir-data\nkubectl uncordon node-2\n\nthe old kubelet config is in ~/backup/node-2\n",
 };
 for (const [name, text] of Object.entries(pads)) {

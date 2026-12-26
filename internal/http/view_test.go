@@ -40,7 +40,7 @@ func loadGood(t *testing.T) *dashboard.Dashboard {
 
 var statuses = fakeStatuses{
 	"https://deploys.example.internal":      StateUp,
-	"https://pantry.example.internal":       StateDown,
+	"https://certs.example.internal":        StateDown,
 	"http://web.ledger-dev.svc/healthz":     StateUp,
 	"http://web.ledger-staging.svc/healthz": StateDown,
 }
@@ -57,7 +57,7 @@ func TestDashView(t *testing.T) {
 	}
 	apps := v.Groups[1]
 	if strings.Join(apps.Envs, ",") != "dev,staging,prod" || len(apps.Apps) != 1 || len(apps.Items) != 1 || apps.HasLinks {
-		t.Fatalf("Apps: ledger in the table, pantry in the list: %+v", apps)
+		t.Fatalf("Apps: ledger in the table, certs in the list: %+v", apps)
 	}
 	ledger := apps.Apps[0]
 	if ledger.Key != "led" || len(ledger.Cells) != 3 {
@@ -129,7 +129,7 @@ func TestDashViewFilters(t *testing.T) {
 			names = append(names, it.Name)
 		}
 	}
-	if strings.Join(names, ",") != "ledger,pantry" {
+	if strings.Join(names, ",") != "ledger,certs" {
 		t.Errorf("status down: %v", names)
 	}
 	if v = newDashView(d, statuses, "", "sideways"); v.Status != "" || v.Shown != 4 {
@@ -164,14 +164,14 @@ func TestDashboardPage(t *testing.T) {
 		`href="/?status=down"`, `<span class="l"><span class="dot down" aria-hidden="true"></span>2 down</span>`,
 		`href="#g-apps">Apps<span class="n">2</span>`, `href="/?tag=gitops"`,
 		`<tr data-row tabindex="-1">`, `<th scope="col">staging</th>`,
-		`data-rid="ledger|staging|admin"`, `data-rid="pantry"`,
+		`data-rid="ledger|staging|admin"`, `data-rid="certs"`,
 		`<span id="st-ledger--staging" class="st" hx-swap-oob="true"><span class="dot down" role="img" aria-label="down" title="down - HTTP 503 at 14:02:03"></span></span><span id="st-ledger--staging-dl" class="state" hx-swap-oob="true">Down</span>`,
 		// down: why, not a version that may no longer be what runs; up: the version
 		`<span id="st-ledger--staging-v" class="note" hx-swap-oob="true" title="HTTP 503">HTTP 503</span>`,
 		`<span id="st-ledger--prod-v" class="note" hx-swap-oob="true" title="v0.6.0">v0.6.0</span>`,
 		`<span id="st-deploys-dl" class="down-label" hx-swap-oob="true"></span>`,
 		`hx-get="/status" hx-trigger="poll" hx-include="#status-ids" hx-swap="none" data-every="15"`,
-		`<input type="hidden" id="status-ids" name="ids" value="deploys status-page ledger pantry">`,
+		`<input type="hidden" id="status-ids" name="ids" value="deploys status-page ledger certs">`,
 		`<script src="/static/vendor/htmx-2.0.11.min.js" defer></script>`, `"allowEval":false`,
 		`<div class="li-links"><a href="https://graphs.example.internal/d/deploys" data-rid="deploys||dashboard" data-label="Deploys · dashboard">dashboard</a>`,
 		`id="recent" hidden`, `<h1 class="sr-only">Example Lab</h1>`,
@@ -217,7 +217,7 @@ func TestStatusPart(t *testing.T) {
 			t.Errorf("the update lacks %s", want)
 		}
 	}
-	for _, not := range []string{"st-pantry", "st-deploys", "<html", "<main", "Open"} {
+	for _, not := range []string{"st-certs", "st-deploys", "<html", "<main", "Open"} {
 		if strings.Contains(part, not) {
 			t.Errorf("the update holds %s", not)
 		}
@@ -233,7 +233,7 @@ func TestOverview(t *testing.T) {
 	s.opts.Status = statuses
 	for _, path := range []string{"/", "/status?ids=ledger"} {
 		body := get(t, s, path).Body.String()
-		for _, want := range []string{`id="overview" class="overview is-down" hx-swap-oob="true"`, "2 links are down", "pantry, ledger staging", `<a href="/?status=down">Show them</a>`} {
+		for _, want := range []string{`id="overview" class="overview is-down" hx-swap-oob="true"`, "2 links are down", "certs, ledger staging", `<a href="/?status=down">Show them</a>`} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s lacks %s", path, want)
 			}

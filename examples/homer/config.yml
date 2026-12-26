@@ -51,7 +51,7 @@ services:
     items:
       - name: "ledger"
         logo: "https://ledger.example.internal/icon.png"
-        subtitle: "Household accounts"
+        subtitle: "Cloud costs"
         tag: "app"
         url: "https://ledger.example.internal"
       - name: "Grafana"
