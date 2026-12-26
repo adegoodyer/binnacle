@@ -2,11 +2,17 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+The links to your notes and pads look the same on every screen. A dashboard config and a `cli.yaml` written for 0.6 work unchanged.
+
 ### Added
 - `page_links` in the config: set it to `words` to have the top bar name the notes and the pads on a wide screen, as 0.4 to 0.6 did
 
 ### Changed
 - the top bar links to the notes and the pads with icons on every screen, where a wide one used words
+
+### Upgrading
+Change the image tag to `0.7`, or install the new package. To keep the words on a wide screen, add `page_links: words` to your config once 0.7 is running, because 0.6 refuses a setting it doesn't know. If you go back to 0.6 later, take `page_links` out first. If `bn` reads the same config, update it before you add the setting too.
 
 ## [0.6.0] - 2026-12-25
 Open your dashboard from the terminal with `bn --web`. A dashboard config and a `cli.yaml` written for 0.5 work unchanged.
