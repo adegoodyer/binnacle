@@ -20,7 +20,7 @@ export const ATTRS: Record<keyof Settings, string> = {
   menu: "data-menu",
 };
 
-// the widths the styles change at: the menu is open by default, and the top bar has words, from WIDE; a phone is up to PHONE
+// the widths the styles change at: the menu is open by default, and the top bar can have words (page_links), from WIDE; a phone is up to PHONE
 export const WIDE = window.matchMedia("(min-width: 1200px)");
 export const PHONE = window.matchMedia("(max-width: 700px)");
 

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- `page_links` in the config: set it to `words` to have the top bar name the notes and the pads on a wide screen, as 0.4 to 0.6 did
+
+### Changed
+- the top bar links to the notes and the pads with icons on every screen, where a wide one used words
+
 ## [0.6.0] - 2026-12-25
 Open your dashboard from the terminal with `bn --web`. A dashboard config and a `cli.yaml` written for 0.5 work unchanged.
 

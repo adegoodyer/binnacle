@@ -109,6 +109,7 @@ func TestLoadProblems(t *testing.T) {
 		{"an unknown field", []string{"b.yaml", "title: x\ngroups:\n  - name: A\n    entries:\n      - name: a\n        url: https://a.example.internal\n        colour: red\n"},
 			[]string{"b.yaml:7:", "colour"}},
 		{"an unknown top-level field", []string{"b.yaml", "title: x\ntheme: dark\n"}, []string{"b.yaml:2:", "theme"}},
+		{"a value that isn't a choice", []string{"b.yaml", "title: x\npage_links: text\n"}, []string{"b.yaml:2:", "page_links", "icons", "words"}},
 		{"a wrong type", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        url: https://a.example.internal\n        keys: lk\n"},
 			[]string{"b.yaml:6:", "keys"}},
 		{"an unknown placeholder", []string{"b.yaml", "groups:\n  - name: A\n    entries:\n      - name: a\n        url: https://{foo}.example.internal\n"},

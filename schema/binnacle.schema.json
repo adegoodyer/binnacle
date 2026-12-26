@@ -8,6 +8,11 @@
   "properties": {
     "title": { "type": "string", "description": "The page title.", "minLength": 1 },
     "subtitle": { "type": "string", "description": "A short line under the title at the top of every page, such as what the dashboard is for." },
+    "page_links": {
+      "enum": ["icons", "words"],
+      "default": "icons",
+      "description": "How the top bar links to the notes and the pads: icons at every width (the default), or words on a wide screen and icons on a narrower one."
+    },
     "footer": { "type": "string", "description": "A line in the footer, before the build." },
     "privacy": {
       "type": "string",

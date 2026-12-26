@@ -52,6 +52,7 @@ These fields sit at the top level. All are optional.
 | ----- | ------------ |
 | `title` | the name in the top bar, the browser tab and the installed app. Without it the page is called "binnacle" |
 | `subtitle` | a short line under the title at the top of every page, such as what the dashboard is for |
+| `page_links` | how the top bar links to your notes and pads. `icons`, the default, shows an icon for each on every screen. `words` shows their names on a screen at least 1200 pixels wide, and icons on a narrower one |
 | `footer` | a line at the bottom of every page |
 | `privacy` | text added to the `/privacy` page about your deployment, such as how long logs are kept. A blank line starts a new paragraph |
 | `icons_dir` | a folder of your own icons, relative to this file ([Icons](#icons)) |

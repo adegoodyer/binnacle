@@ -18,6 +18,7 @@ import (
 type Dashboard struct {
 	Title     string
 	Subtitle  string
+	LinkWords bool // page_links: words - the top bar names the notes and the pads where there is room
 	Footer    string
 	Privacy   []string // the deployment's paragraphs for /privacy
 	EnvSets   map[string][]string

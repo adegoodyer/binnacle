@@ -271,6 +271,25 @@ func TestSubtitle(t *testing.T) {
 	}
 }
 
+// the top bar links to the pages with icons, and has words as well only when the config asks for them
+func TestPageLinks(t *testing.T) {
+	const refs = "sources:\n  refs:\n    - name: notes\n      path: /nowhere\n"
+	for config, words := range map[string]bool{"": false, "page_links: icons\n": false, "page_links: words\n": true} {
+		path := filepath.Join(t.TempDir(), "binnacle.yaml")
+		if err := os.WriteFile(path, []byte(config+refs), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s, _ := newServerWith(t, path)
+		b := get(t, s, "/").Body.String()
+		if got := strings.Contains(b, `class="nav-words"`); got != words {
+			t.Errorf("%q: words in the top bar: got %v, want %v", config, got, words)
+		}
+		if !strings.Contains(b, `class="icon-btn nav-icon" href="/refs"`) {
+			t.Errorf("%q: no icon for the notes", config)
+		}
+	}
+}
+
 // A button is narrow on a phone, so a reason is shortened there.
 func TestShortWhy(t *testing.T) {
 	for why, want := range map[string]string{

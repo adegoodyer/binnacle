@@ -28,8 +28,8 @@
     </button>{{end}}
     <span class="flex-1"></span>
     <span id="offline-mark" class="offline-mark" role="status" hidden>Offline</span>
-    {{/* the notes and the pads: words here on a wide screen, icons after the search on a narrower one */}}
-    {{if or .Dash.Refs .HasPads}}<nav class="nav-words" aria-label="Pages">
+    {{/* the notes and the pads are icons after the search; with page_links: words, a wide screen has words here instead */}}
+    {{if and .Dash.LinkWords (or .Dash.Refs .HasPads)}}<nav class="nav-words" aria-label="Pages">
       {{if .Dash.Refs}}<a href="/refs"{{if or .Note .Folders}} aria-current="true"{{end}}>{{.NotesName}}</a>{{end}}
       {{if .HasPads}}<a href="/pads"{{if .Pads}} aria-current="true"{{end}}>Pads</a>{{end}}
     </nav>{{end}}

@@ -113,8 +113,8 @@
   .offline-mark { @apply rounded-md border border-line-firm px-2 py-0.5 font-ui text-[0.75rem] font-medium text-hl; }
   .offline-mark[hidden] { display: none; }
   .icon-btn { @apply inline-flex size-9 items-center justify-center rounded-lg text-dim hover:bg-sunken hover:text-hl; }
-  /* the top bar's links to the notes and the pads: words beside the name where there is room, icons on the right on a
-     tablet or a phone */
+  /* the top bar's links to the notes and the pads are icons. With page_links: words the page has .nav-words too, which
+     take the icons' place where there is room */
   .nav-words { display: none; align-items: center; gap: 0.25rem; }
   .nav-words a { overflow: hidden; max-width: 12rem; padding: 0.45rem 0.7rem; font: 400 0.9rem var(--f-ui); color: var(--c-body); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
   .nav-words a:hover { color: var(--c-hl); }
@@ -122,7 +122,7 @@
   .nav-icon[aria-current] { color: var(--c-hl); }
   @media (min-width: 1200px) {
     .nav-words { display: flex; }
-    .nav-icon { display: none; }
+    .nav-words ~ nav .nav-icon { display: none; }
   }
   /* an entry's icon; .ico-l and .ico-d are an icon's light and dark versions, one shown per theme */
   .ico { @apply size-5 flex-none object-contain; }
