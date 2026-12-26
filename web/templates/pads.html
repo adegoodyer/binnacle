@@ -3,6 +3,7 @@
 <p class="sr-only" role="status" id="copied"></p>
 <div class="layout pads">
 <button class="menu-row" type="button" data-action="menu" aria-controls="side" aria-expanded="false">Pads</button>
+{{template "menu-btn"}}
 <aside id="side" class="side pads-side" aria-label="Pads">
   <h2 class="side-h">Pads</h2>
   {{$open := .Open}}<nav class="pad-list" aria-label="Pads">{{range .List}}<a href="/pads/{{.Name}}"{{if and $open (eq $open.Name .Name)}} class="on" aria-current="page"{{end}}><span>{{.Name}}</span><time class="n" datetime="{{.Modified.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Modified.Format "2 Jan"}}</time></a>{{end}}</nav>

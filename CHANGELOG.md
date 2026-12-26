@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- the button that hides the side menu is at the top of the menu, where it was in the top bar. With the menu hidden, the button stays at the left edge of the page
 
 ## [0.7.0] - 2026-12-26
 The links to your notes and pads look the same on every screen. A dashboard config and a `cli.yaml` written for 0.6 work unchanged.

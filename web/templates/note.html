@@ -2,6 +2,7 @@
 {{template "copy-symbol"}}
 <p class="sr-only" role="status" id="copied"></p>
 <div class="layout">
+{{template "menu-btn"}}
 <aside id="side" class="side toc" aria-label="On this page">
   {{if .TOC}}<h2 class="side-h">On this page</h2>
   <nav class="sections-nav" aria-label="On this page">{{range .TOC}}<a href="#{{.ID}}" class="l{{.Level}}">{{.Text}}</a>{{end}}</nav>{{end}}

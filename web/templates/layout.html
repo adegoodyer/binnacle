@@ -23,9 +23,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/><path d="M14.8 9.2 13 13l-3.8 1.8L11 11z" fill="currentColor" stroke-linejoin="round"/></svg>
       <span class="b-t"><span class="b-name">{{.Site}}</span>{{with .Subtitle}} <span class="b-sub">{{.}}</span>{{end}}</span>
     </a>
-    {{if or .View .Note .Pads}}<button class="icon-btn menu-btn" type="button" data-action="menu" aria-controls="side" aria-expanded="false" aria-label="Side menu" title="Show or hide the side menu">
-      <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>
-    </button>{{end}}
     <span class="flex-1"></span>
     <span id="offline-mark" class="offline-mark" role="status" hidden>Offline</span>
     {{/* the notes and the pads are icons after the search; with page_links: words, a wide screen has words here instead */}}
@@ -84,3 +81,8 @@
 {{/* an entry's icon: its image (and the version for dark backgrounds, when there is one) or a glyph. A hidden lazy
      image isn't fetched, so each theme loads only its own. */}}
 {{define "icon"}}{{if .Src}}<img class="ico{{if .Dark}} ico-l{{end}}" src="{{.Src}}" alt="" width="20" height="20" loading="lazy" decoding="async">{{with .Dark}}<img class="ico ico-d" src="{{.}}" alt="" width="20" height="20" loading="lazy" decoding="async">{{end}}{{else if eq .Glyph "doc"}}<span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span>{{else}}<span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>{{end}}{{end}}
+
+{{/* opens and closes the side menu, at the top of its column; a phone has .menu-row instead */}}
+{{define "menu-btn"}}<button class="icon-btn menu-btn" type="button" data-action="menu" aria-controls="side" aria-expanded="false" aria-label="Side menu" title="Show or hide the side menu">
+  <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>
+</button>{{end}}

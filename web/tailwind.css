@@ -144,18 +144,25 @@
    other entries as lists in columns that flow like a newspaper's */
 @layer components {
   .layout { display: grid; grid-template-columns: 13.75rem minmax(0, 1fr); gap: 2.25rem; transition: grid-template-columns 0.2s, gap 0.2s; }
-  /* the side menu put away: its column closes and nothing in it can be reached. A wide screen shows it unless it was
-     put away, and a narrower one keeps it away unless it was opened (WIDE in web/ts/settings.ts) */
+  /* the side menu put away: its column narrows to the button that opens it, and nothing else in it can be reached. A wide
+     screen shows it unless it was put away, and a narrower one keeps it away unless it was opened (WIDE in
+     web/ts/settings.ts) */
   .side { transition: opacity 0.15s, visibility 0.2s; }
   @media (min-width: 1200px) {
-    :root[data-menu="hidden"] .layout { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+    :root[data-menu="hidden"] .layout { grid-template-columns: 1.125rem minmax(0, 1fr); gap: 1.25rem; }
     :root[data-menu="hidden"] .side { visibility: hidden; opacity: 0; overflow: hidden; }
   }
   @media (min-width: 700.02px) and (max-width: 1199.98px) {
-    :root:not([data-menu="shown"]) .layout { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+    :root:not([data-menu="shown"]) .layout { grid-template-columns: 1.125rem minmax(0, 1fr); gap: 1.25rem; }
     :root:not([data-menu="shown"]) .side { visibility: hidden; opacity: 0; overflow: hidden; }
   }
-  .menu-btn[aria-expanded="true"] { color: var(--c-hl); }
+  /* the button shares the menu's column, level with its first heading. The margins let its icon, not its box, line up
+     with the column's edge */
+  @media (min-width: 700.02px) {
+    .layout > .menu-btn, .layout > .side { grid-area: 1 / 1; }
+    .layout > :last-child { grid-area: 1 / 2; }
+    .menu-btn { position: sticky; top: 4.875rem; z-index: 1; align-self: start; justify-self: end; margin: -0.625rem -0.5625rem 0 0; cursor: pointer; }
+  }
   .menu-row { display: none; }
   .side { position: sticky; top: 5.5rem; align-self: start; font-family: var(--f-ui); font-size: 0.875rem; }
   .side-h { margin: 0 0 0.375rem; font: 500 0.69rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-dim); }
