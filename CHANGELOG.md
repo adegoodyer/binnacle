@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- star an app or a link on the dashboard to keep it in a Starred row under the recently used one. An app with several environments has a link for each. Your list of notes has stars and a Starred row too. Stars are kept in the browser, so each device has its own
+- a new line in a pad starts with a bullet, as does the first line of an empty pad. A checklist or a numbered list carries on as it is. Pasted text goes in as it was copied. Press Enter on an empty bullet or Backspace after one to take it away, or Shift+Enter for a new line without one
+
 ## [0.8.0] - 2026-12-26
 The dark theme is lighter and softer, and the button for the side menu is on the menu itself. A dashboard config and a `cli.yaml` written for 0.7 work unchanged.
 

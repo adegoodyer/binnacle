@@ -1,4 +1,4 @@
-import { clearUsage, markSection, onKey, recordUse, renderRecent, startPolling, syncPulses } from "./dashboard";
+import { clearUsage, markSection, onKey, recordUse, renderRecent, renderStars, startPolling, syncPulses, toggleStar } from "./dashboard";
 import { initOffline } from "./offline";
 import { initNote } from "./note";
 import { askPurge, chooseImport, initPads, initPadData } from "./pads";
@@ -52,6 +52,10 @@ function onClick(e: MouseEvent): void {
       if (done) {
         done.textContent = "Cleared - nothing opened on this device is remembered now.";
       }
+      return;
+    }
+    if (control.dataset.action === "star") {
+      toggleStar(control.dataset.star ?? "");
       return;
     }
     if (control.dataset.action === "pads-import") {
@@ -116,6 +120,7 @@ document.addEventListener("auxclick", (e) => {
 });
 document.addEventListener("keydown", onKey);
 renderRecent();
+renderStars();
 startPolling();
 syncPulses();
 markSection();
@@ -124,9 +129,10 @@ initNote();
 initPads();
 initPadData();
 initOffline();
-// coming back to the tab (links open in a new one) shows what was just opened
+// coming back to the tab (links open in a new one) shows what was just opened, and stars changed in another tab
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     renderRecent();
+    renderStars();
   }
 });

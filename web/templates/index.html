@@ -24,6 +24,7 @@
     <div class="sec-h"><h2 id="recent-h">Recently used</h2></div>
     <div class="recent"></div>
   </section>
+  {{template "starred"}}
   {{range .Blocks}}
     {{with .Wide}}{{template "group" .}}{{end}}
     {{with .Lists}}<div class="groups">{{range .}}{{template "group" .}}{{end}}</div>{{end}}
@@ -72,7 +73,7 @@
       <tbody>
       {{range .Apps}}{{$app := .}}
         <tr data-row tabindex="-1">
-          <th scope="row" class="app-cell"><div class="app-name">{{template "icon" .Image}}<div><b>{{.Name}}{{with .Key}}<span class="key">{{.}}</span>{{end}}</b>{{with .Description}}<small>{{.}}</small>{{end}}<span class="hint">1-{{len .Cells}} opens an environment, Enter the first</span></div></div></th>
+          <th scope="row" class="app-cell"><div class="app-name">{{template "icon" .Image}}<div><b>{{.Name}}{{with .Key}}<span class="key">{{.}}</span>{{end}}</b>{{with .Description}}<small>{{.}}</small>{{end}}<span class="hint">1-{{len .Cells}} opens an environment, Enter the first</span></div>{{template "star" .}}</div></th>
           {{range .Cells}}
           <td class="env{{if not .URL}} empty-env{{end}}" data-env="{{.Env}}">
             {{if .URL}}<a class="main" href="{{.URL}}" data-rid="{{$app.ID}}|{{.Env}}" data-label="{{$app.Name}} · {{.Env}}"><span class="sr-only">{{$app.Name}} {{.Env}}: </span>{{template "st" .Dot}}{{if .Dot}}{{template "sl" .Dot}}{{else}}<span class="state">Open</span>{{end}}<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>{{template "note" .Note}}</a>
@@ -88,7 +89,7 @@
   {{end}}
   {{if .Items}}
   <div class="list{{if .Apps}} after-apps{{end}}">
-    {{range .Items}}{{$it := .}}<div class="li"><a class="row" href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "ver" .Note}}{{template "st" .Dot}}</a>{{if .Links}}
+    {{range .Items}}{{$it := .}}<div class="li"><a class="row" href="{{.URL}}" data-row data-rid="{{.ID}}" data-label="{{.Name}}">{{template "icon" .Image}}<span class="t"><b>{{.Name}}</b>{{with .Description}}<small>{{.}}</small>{{end}}</span>{{template "dl" .Dot}}{{template "ver" .Note}}{{template "st" .Dot}}</a>{{template "star" .}}{{if .Links}}
       <div class="li-links">{{range .Links}}<a href="{{.URL}}" data-rid="{{$it.ID}}||{{.Name}}" data-label="{{$it.Name}} · {{.Name}}">{{.Name}}</a>{{end}}</div>{{end}}</div>
     {{end}}
   </div>

@@ -1,6 +1,7 @@
 // The scratch pads' page. The text saves itself a second after the last key and on leaving the field. Until the server
 // has it, a copy waits in this browser, so a lost connection or a closed tab loses nothing.
 
+import { bullets } from "./bullets";
 import { undo } from "./copy";
 import { onCopy } from "./note";
 
@@ -234,6 +235,7 @@ class Editor {
       this.say("Typing…");
       this.later(WAIT);
     });
+    bullets(this.text);
     this.text.addEventListener("blur", () => void this.save());
     window.addEventListener("online", () => void this.save());
     window.addEventListener("pagehide", () => this.leave());

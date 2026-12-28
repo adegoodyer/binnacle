@@ -40,7 +40,10 @@ type notesFolder struct {
 	Missing          bool // its folder can't be read yet
 }
 
-type noteLink struct{ Title, Path, URL string }
+type noteLink struct{ Name, Path, URL string }
+
+// ID is what a star on the note is kept under. An entry's id is a slug, so the two never clash.
+func (n noteLink) ID() string { return n.URL }
 
 func (s *Server) noteSource(name string) *refs.Source {
 	if s.opts.Notes == nil {
@@ -67,7 +70,7 @@ func (s *Server) noteList(w http.ResponseWriter, _ *http.Request) {
 		if src := s.noteSource(rs.Name); src != nil {
 			f = notesFolder{Name: rs.Name, Commit: shortCommit(src.Commit), At: src.IndexedAt.Format(noteTime), Files: len(src.Files)}
 			for _, n := range src.Pages() {
-				f.Pages = append(f.Pages, noteLink{Title: n.Title, Path: n.Path, URL: refURL(n)})
+				f.Pages = append(f.Pages, noteLink{Name: n.Title, Path: n.Path, URL: refURL(n)})
 			}
 		}
 		p.Folders = append(p.Folders, f)

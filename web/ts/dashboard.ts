@@ -1,11 +1,13 @@
-// The dashboard's behaviour: the recently used row and moving between rows with the keyboard.
+// The dashboard's behaviour: the recently used and starred rows, and moving between rows with the keyboard.
 //
 // Usage lives in this browser only (localStorage, "binnacle.usage"): each link opened, by its id, with how often,
 // when, and a count of opens that halves every week (score) - the search ranks by it, with the same formula as the
 // server's search.Usage.Open. The recently used row is built from the links on the
-// page, so a link that has gone from the config, or has changed, never shows stale.
+// page, so a link that has gone from the config, or has changed, never shows stale. The stars are kept and shown the
+// same way ("binnacle.stars": the ids of entries and the addresses of notes, in the order they were starred).
 
 const USAGE = "binnacle.usage";
+const STARS = "binnacle.stars";
 const RECENT = 8;
 const KEEP = 200; // usage entries kept, the least recent dropped first
 const HALF_LIFE = 7 * 24 * 3600 * 1000; // search.HalfLife
@@ -72,6 +74,12 @@ export function clearUsage(): void {
   renderRecent();
 }
 
+// iconsOf copies an entry's icon, its light and dark versions, from the entry's row on the page.
+function iconsOf(el: Element): Node[] {
+  const icons = el.closest("[data-row], .li")?.querySelectorAll(".ico, .glyph") ?? [];
+  return Array.from(icons).slice(0, 2).map((ic) => ic.cloneNode(true));
+}
+
 // renderRecent fills the recently used row with the last links opened that are still on the page.
 export function renderRecent(): void {
   const sec = document.getElementById("recent");
@@ -92,14 +100,7 @@ export function renderRecent(): void {
     a.dataset.rid = rid;
     const [name, ...rest] = (src.dataset.label ?? rid).split(" · ");
     a.dataset.label = src.dataset.label ?? rid;
-    // the entry's icon, copied from its row on the page
-    const icons = src.closest("[data-row], .li")?.querySelectorAll(":scope .ico, :scope .glyph");
-    icons?.forEach((ic, i) => {
-      if (i < 2 && !ic.closest(".recent")) {
-        a.append(ic.cloneNode(true));
-      }
-    });
-    a.append(name);
+    a.append(...iconsOf(src), name);
     if (rest.length > 0) {
       const k = document.createElement("span");
       k.className = "k";
@@ -109,6 +110,80 @@ export function renderRecent(): void {
     row.append(a);
     if (row.children.length >= RECENT) {
       break;
+    }
+  }
+  sec.hidden = row.children.length === 0;
+}
+
+function loadStars(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(STARS) ?? "[]");
+    return Array.isArray(v) ? v.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+// toggleStar stars the entry with this id, or takes its star away.
+export function toggleStar(id: string): void {
+  const stars = loadStars();
+  const next = stars.includes(id) ? stars.filter((s) => s !== id) : [...stars, id];
+  try {
+    localStorage.setItem(STARS, JSON.stringify(next));
+  } catch {
+    // storage off or full: the star isn't kept, which is all that goes wrong
+  }
+  renderStars();
+}
+
+// renderStars presses the starred buttons on the page, the dashboard or the list of notes, and fills its starred row. An entry with one
+// address is a link; an app with more is its name with a link for each environment.
+export function renderStars(): void {
+  const sec = document.getElementById("starred");
+  const row = sec?.querySelector(".recent");
+  if (!sec || !row) {
+    return;
+  }
+  const stars = loadStars();
+  const buttons = new Map<string, HTMLButtonElement>();
+  document.querySelectorAll<HTMLButtonElement>("button[data-star]").forEach((b) => {
+    const id = b.dataset.star ?? "";
+    buttons.set(id, b);
+    const on = stars.includes(id);
+    b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "Remove star" : "Star";
+  });
+  row.replaceChildren();
+  for (const id of stars) {
+    const b = buttons.get(id);
+    if (!b) {
+      continue; // gone from the config, or not in what the page is filtered to
+    }
+    const links = Array.from(b.closest("tr, .li, .note-row")?.querySelectorAll<HTMLAnchorElement>("a.main, a.row, .note-row > a") ?? []).map((src) => {
+      const a = document.createElement("a");
+      a.href = src.href;
+      if (src.dataset.rid) {
+        a.dataset.rid = src.dataset.rid;
+      }
+      return a;
+    });
+    const name = b.dataset.name ?? id;
+    if (links.length === 1) {
+      links[0].append(...iconsOf(b), name);
+      row.append(links[0]);
+    } else if (links.length > 1) {
+      const app = document.createElement("div");
+      app.className = "star-app";
+      app.setAttribute("role", "group");
+      app.setAttribute("aria-label", name);
+      app.append(...iconsOf(b), name);
+      for (const a of links) {
+        const env = (a.dataset.rid ?? "").split("|")[1] ?? "";
+        a.textContent = env;
+        a.setAttribute("aria-label", `${name} ${env}`);
+        app.append(a);
+      }
+      row.append(app);
     }
   }
   sec.hidden = row.children.length === 0;
