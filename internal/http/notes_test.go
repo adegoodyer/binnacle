@@ -15,8 +15,8 @@ func TestNotePages(t *testing.T) {
 	if strings.Count(body, `href="/refs/notes/cheatsheet-`) != 2 || strings.Contains(body, "README.md") || !strings.Contains(body, "2 pages · 3 notes") {
 		t.Errorf("the list isn't the two pages: %s", body)
 	}
-	if !strings.Contains(body, `id="starred" hidden`) || !strings.Contains(body, `data-star="/refs/notes/cheatsheet-git.md" data-name="Git"`) {
-		t.Error("the list's notes can't be starred")
+	if !strings.Contains(body, `id="pinned" hidden`) || !strings.Contains(body, `data-pin="/refs/notes/cheatsheet-git.md" aria-pressed="false" aria-label="Pin Git"`) {
+		t.Error("the list's notes can't be pinned")
 	}
 	body = get(t, s, "/refs/notes/cheatsheet-git.md").Body.String()
 	for _, want := range []string{"<h1>Git</h1>", `href="#h-undo"`, `data-copy="git reset --soft HEAD~1"`, `id="L16"`} {

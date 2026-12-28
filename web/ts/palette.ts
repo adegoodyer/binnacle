@@ -7,7 +7,7 @@
 // at the one shown and Ctrl+Enter copies that line or its command.
 
 import { copy, say } from "./copy";
-import { recordRid, renderRecent, usageForSearch } from "./dashboard";
+import { recordRid, renderRows, usageForSearch } from "./dashboard";
 import { opensInNewTab } from "./settings";
 
 type Icon = { Src?: string; Dark?: string; Glyph?: string };
@@ -526,7 +526,7 @@ function activate(i: number, how: "open" | "tab" | "copy"): void {
   }
   if (row.rid) {
     recordRid(row.rid);
-    renderRecent();
+    renderRows();
   }
   dialog.close();
   const line = row.note?.lines[row.note.at];

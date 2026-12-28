@@ -1,4 +1,4 @@
-import { clearUsage, markSection, onKey, recordUse, renderRecent, renderStars, startPolling, syncPulses, toggleStar } from "./dashboard";
+import { clearUsage, markSection, onKey, recordUse, renderRows, startPolling, syncPulses, togglePin } from "./dashboard";
 import { initOffline } from "./offline";
 import { initNote } from "./note";
 import { askPurge, chooseImport, initPads, initPadData } from "./pads";
@@ -54,8 +54,8 @@ function onClick(e: MouseEvent): void {
       }
       return;
     }
-    if (control.dataset.action === "star") {
-      toggleStar(control.dataset.star ?? "");
+    if (control.dataset.action === "pin") {
+      togglePin(control.dataset.pin ?? "");
       return;
     }
     if (control.dataset.action === "pads-import") {
@@ -119,8 +119,7 @@ document.addEventListener("auxclick", (e) => {
   }
 });
 document.addEventListener("keydown", onKey);
-renderRecent();
-renderStars();
+renderRows();
 startPolling();
 syncPulses();
 markSection();
@@ -129,10 +128,9 @@ initNote();
 initPads();
 initPadData();
 initOffline();
-// coming back to the tab (links open in a new one) shows what was just opened, and stars changed in another tab
+// coming back to the tab (links open in a new one) shows what was just opened, and pins changed in another tab
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    renderRecent();
-    renderStars();
+    renderRows();
   }
 });

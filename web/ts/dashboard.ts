@@ -1,13 +1,13 @@
-// The dashboard's behaviour: the recently used and starred rows, and moving between rows with the keyboard.
+// The dashboard's behaviour: the recently used and pinned rows, and moving between rows with the keyboard.
 //
 // Usage lives in this browser only (localStorage, "binnacle.usage"): each link opened, by its id, with how often,
 // when, and a count of opens that halves every week (score) - the search ranks by it, with the same formula as the
 // server's search.Usage.Open. The recently used row is built from the links on the
-// page, so a link that has gone from the config, or has changed, never shows stale. The stars are kept and shown the
-// same way ("binnacle.stars": the ids of entries and the addresses of notes, in the order they were starred).
+// page, so a link that has gone from the config, or has changed, never shows stale. The pins are kept and shown the
+// same way ("binnacle.pins": the ids of links and the addresses of notes, in the order they were pinned).
 
 const USAGE = "binnacle.usage";
-const STARS = "binnacle.stars";
+const PINS = "binnacle.pins";
 const RECENT = 8;
 const KEEP = 200; // usage entries kept, the least recent dropped first
 const HALF_LIFE = 7 * 24 * 3600 * 1000; // search.HalfLife
@@ -71,122 +71,107 @@ export function clearUsage(): void {
   } catch {
     // storage off: there was nothing kept
   }
-  renderRecent();
+  renderRows();
 }
 
-// iconsOf copies an entry's icon, its light and dark versions, from the entry's row on the page.
-function iconsOf(el: Element): Node[] {
-  const icons = el.closest("[data-row], .li")?.querySelectorAll(".ico, .glyph") ?? [];
-  return Array.from(icons).slice(0, 2).map((ic) => ic.cloneNode(true));
-}
-
-// renderRecent fills the recently used row with the last links opened that are still on the page.
-export function renderRecent(): void {
-  const sec = document.getElementById("recent");
-  const row = sec?.querySelector(".recent");
-  if (!sec || !row) {
-    return;
-  }
-  const u = loadUsage();
-  const ids = Object.keys(u).sort((x, y) => u[y].last - u[x].last);
-  row.replaceChildren();
-  for (const rid of ids) {
-    const src = document.querySelector<HTMLAnchorElement>(`main a[data-rid="${CSS.escape(rid)}"]:not(.recent a)`);
-    if (!src) {
-      continue;
-    }
-    const a = document.createElement("a");
-    a.href = src.href;
-    a.dataset.rid = rid;
-    const [name, ...rest] = (src.dataset.label ?? rid).split(" · ");
-    a.dataset.label = src.dataset.label ?? rid;
-    a.append(...iconsOf(src), name);
-    if (rest.length > 0) {
-      const k = document.createElement("span");
-      k.className = "k";
-      k.textContent = rest.join(" · ");
-      a.append(k);
-    }
-    row.append(a);
-    if (row.children.length >= RECENT) {
-      break;
-    }
-  }
-  sec.hidden = row.children.length === 0;
-}
-
-function loadStars(): string[] {
+function loadPins(): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(STARS) ?? "[]");
+    const v = JSON.parse(localStorage.getItem(PINS) ?? "[]");
     return Array.isArray(v) ? v.filter((id) => typeof id === "string") : [];
   } catch {
     return [];
   }
 }
 
-// toggleStar stars the entry with this id, or takes its star away.
-export function toggleStar(id: string): void {
-  const stars = loadStars();
-  const next = stars.includes(id) ? stars.filter((s) => s !== id) : [...stars, id];
+// togglePin pins the link with this id, or takes its pin out.
+export function togglePin(id: string): void {
+  const pins = loadPins();
   try {
-    localStorage.setItem(STARS, JSON.stringify(next));
+    localStorage.setItem(PINS, JSON.stringify(pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id]));
   } catch {
-    // storage off or full: the star isn't kept, which is all that goes wrong
+    // storage off or full: the pin isn't kept, which is all that goes wrong
   }
-  renderStars();
+  const focused = document.activeElement;
+  renderRows();
+  if (focused && !focused.isConnected) {
+    // the link moved to the other row: the keyboard goes with it
+    document.querySelector<HTMLElement>(`.recent button[data-pin="${CSS.escape(id)}"]`)?.focus();
+  }
 }
 
-// renderStars presses the starred buttons on the page, the dashboard or the list of notes, and fills its starred row. An entry with one
-// address is a link; an app with more is its name with a link for each environment.
-export function renderStars(): void {
-  const sec = document.getElementById("starred");
+// source is the link on the page that an id belongs to: an entry's, or on the list of notes a page's, whose id is its
+// address. Undefined when it is gone from the config, or not in what the page is filtered to.
+function source(id: string): HTMLAnchorElement | undefined {
+  const at = CSS.escape(id);
+  return document.querySelector<HTMLAnchorElement>(`main a[data-rid="${at}"]:not(.recent a), .note-row > a[href="${at}"]`) ?? undefined;
+}
+
+// chip is a link in one of the rows, with its pin.
+function chip(id: string, src: HTMLAnchorElement, pinned: boolean): HTMLElement {
+  const a = document.createElement("a");
+  a.href = src.href;
+  if (src.dataset.rid) {
+    a.dataset.rid = src.dataset.rid;
+  }
+  const label = src.dataset.label ?? id;
+  const [name, ...rest] = label.split(" · ");
+  // the entry's icon, its light and dark versions, copied from its row on the page
+  const icons = src.closest("[data-row], .li")?.querySelectorAll(".ico, .glyph") ?? [];
+  a.append(...Array.from(icons).slice(0, 2).map((ic) => ic.cloneNode(true)), name);
+  if (rest.length > 0) {
+    const k = document.createElement("span");
+    k.className = "k";
+    k.textContent = rest.join(" · ");
+    a.append(k);
+  }
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "pin";
+  b.dataset.action = "pin";
+  b.dataset.pin = id;
+  b.setAttribute("aria-label", `Pin ${label}`);
+  b.innerHTML = '<svg aria-hidden="true"><use href="#i-pin"/></svg>';
+  press(b, pinned);
+  const c = document.createElement("div");
+  c.className = "chip";
+  c.append(a, b);
+  return c;
+}
+
+function press(b: HTMLButtonElement, pinned: boolean): void {
+  b.setAttribute("aria-pressed", String(pinned));
+  b.title = pinned ? "Unpin" : "Pin";
+}
+
+function fill(section: string, ids: string[], most: number, pinned: boolean): void {
+  const sec = document.getElementById(section);
   const row = sec?.querySelector(".recent");
   if (!sec || !row) {
     return;
   }
-  const stars = loadStars();
-  const buttons = new Map<string, HTMLButtonElement>();
-  document.querySelectorAll<HTMLButtonElement>("button[data-star]").forEach((b) => {
-    const id = b.dataset.star ?? "";
-    buttons.set(id, b);
-    const on = stars.includes(id);
-    b.setAttribute("aria-pressed", String(on));
-    b.title = on ? "Remove star" : "Star";
-  });
-  row.replaceChildren();
-  for (const id of stars) {
-    const b = buttons.get(id);
-    if (!b) {
-      continue; // gone from the config, or not in what the page is filtered to
+  const chips: HTMLElement[] = [];
+  for (const id of ids) {
+    const src = source(id);
+    if (src) {
+      chips.push(chip(id, src, pinned));
     }
-    const links = Array.from(b.closest("tr, .li, .note-row")?.querySelectorAll<HTMLAnchorElement>("a.main, a.row, .note-row > a") ?? []).map((src) => {
-      const a = document.createElement("a");
-      a.href = src.href;
-      if (src.dataset.rid) {
-        a.dataset.rid = src.dataset.rid;
-      }
-      return a;
-    });
-    const name = b.dataset.name ?? id;
-    if (links.length === 1) {
-      links[0].append(...iconsOf(b), name);
-      row.append(links[0]);
-    } else if (links.length > 1) {
-      const app = document.createElement("div");
-      app.className = "star-app";
-      app.setAttribute("role", "group");
-      app.setAttribute("aria-label", name);
-      app.append(...iconsOf(b), name);
-      for (const a of links) {
-        const env = (a.dataset.rid ?? "").split("|")[1] ?? "";
-        a.textContent = env;
-        a.setAttribute("aria-label", `${name} ${env}`);
-        app.append(a);
-      }
-      row.append(app);
+    if (chips.length >= most) {
+      break;
     }
   }
-  sec.hidden = row.children.length === 0;
+  row.replaceChildren(...chips);
+  sec.hidden = chips.length === 0;
+}
+
+// renderRows fills the pinned row, and the recently used one with the last links opened that aren't pinned. Both hold
+// only links that are still on the page.
+export function renderRows(): void {
+  const pins = loadPins();
+  const u = loadUsage();
+  const recent = Object.keys(u).filter((id) => !pins.includes(id)).sort((x, y) => u[y].last - u[x].last);
+  fill("recent", recent, RECENT, false);
+  fill("pinned", pins, Infinity, true);
+  document.querySelectorAll<HTMLButtonElement>(".note-row button[data-pin]").forEach((b) => press(b, pins.includes(b.dataset.pin ?? "")));
 }
 
 // startPolling asks htmx to fetch the statuses again every check.interval while the tab is visible, and straight

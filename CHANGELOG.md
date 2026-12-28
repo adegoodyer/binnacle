@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- star an app or a link on the dashboard to keep it in a Starred row under the recently used one. An app with several environments has a link for each. Your list of notes has stars and a Starred row too. Stars are kept in the browser, so each device has its own
+- pin a link in the recently used row to keep it in a Pinned row below: point at it and its icon turns into a pin to click, and on a touch screen the pin is beside the name. The pin is on that link only, such as the dev copy of an app. Notes can be pinned from their list, which has a Pinned row at the top. Pins are kept in the browser, so each device has its own
 - a new line in a pad starts with a bullet, as does the first line of an empty pad. A checklist or a numbered list carries on as it is. Pasted text goes in as it was copied. Press Enter on an empty bullet or Backspace after one to take it away, or Shift+Enter for a new line without one
 
 ## [0.8.0] - 2026-12-26
