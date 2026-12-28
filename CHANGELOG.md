@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- whether everything is up is a button at the right of the top bar, in place of the line at the top of the dashboard. It says "All up", or how many links are down, and it is on every page. Click it for the links that are down with the reason for each, when the last check was and how often the links are checked. It says "Not updating" while the page can't reach Binnacle, as the last answer may be old
+- on a phone, with notes and pads, the top bar has the logo without the title
+
 ## [0.9.0] - 2026-12-28
 Keep the links and notes you need at the top of the page with pins, and write lists in a pad without typing the bullets. A dashboard config and a `cli.yaml` written for 0.8 work unchanged.
 

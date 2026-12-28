@@ -19,7 +19,6 @@
   </nav>{{end}}
 </aside>
 <div class="content">
-  {{template "overview" .}}
   {{if or .Tag .Status}}<p class="filter-line" role="status">Showing {{.Shown}} {{if eq .Shown 1}}entry{{else}}entries{{end}}{{with .Tag}} tagged <b>{{.}}</b>{{end}}{{with .Status}} with a link that is <b>{{.}}</b>{{end}} · <a href="/">Show everything</a></p>{{end}}
   <section class="sec" id="recent" hidden aria-labelledby="recent-h">
     <div class="sec-h"><h2 id="recent-h">Recently used</h2></div>
@@ -30,24 +29,12 @@
     {{with .Wide}}{{template "group" .}}{{end}}
     {{with .Lists}}<div class="groups">{{range .}}{{template "group" .}}{{end}}</div>{{end}}
   {{end}}
-  {{if or .Down .Checking .Up}}
-  {{/* the statuses are fetched again while the tab is visible (the page script triggers "poll"); the answer replaces
-       each status by its id and the sidebar's counts, and nothing else on the page moves */}}
-  <div id="status-poll" hidden hx-get="{{.PollURL}}" hx-trigger="poll" hx-include="#status-ids" hx-swap="none" data-every="{{.Every}}"></div>
   <input type="hidden" id="status-ids" name="ids" value="{{.IDs}}">
-  {{end}}
 </div>
 </div>
 {{end}}{{end}}
 
 {{/* the sidebar's status counts, each a filter - on the page and in the polled update */}}
-{{define "overview"}}
-  <div id="overview" class="overview{{if .Down}} is-down{{end}}" hx-swap-oob="true">
-    {{if or .Down .Checking .Up}}<p class="o-t"><span class="dot {{if .Down}}down{{else if .Checking}}checking{{else}}up{{end}}" aria-hidden="true"></span>{{if .Down}}{{.Down}} {{if eq .Down 1}}link is{{else}}links are{{end}} down{{else if .Checking}}Checking{{else}}Everything is up{{end}}</p>
-    <p class="o-s">{{if .Down}}{{range $i, $n := .DownNames}}{{if $i}}, {{end}}{{$n}}{{end}}{{if .DownMore}} and {{.DownMore}} more{{end}} · <a href="/?status=down">Show {{if eq .Down 1}}it{{else}}them{{end}}</a>{{else if .Checking}}{{.Up}} up so far, {{.Checking}} still to answer{{else}}All {{.Up}} checked links answered{{end}}</p>
-    {{end}}</div>
-{{end}}
-
 {{define "status-nav"}}
   <nav id="status-nav" class="status-nav" aria-label="Show only links in a state" hx-swap-oob="true">
     <a class="{{if .Down}}bad{{else}}zero{{end}}{{if eq .Status "down"}} on{{end}}" href="{{filter "status" "down" .Status}}"{{if eq .Status "down"}} aria-current="true"{{end}}><span class="l"><span class="dot down" aria-hidden="true"></span>{{.Down}} down</span></a>
@@ -58,7 +45,7 @@
 
 {{/* the polled update: the sidebar's counts and the statuses of the entries the page shows, each swapped in by id */}}
 {{define "status-part"}}{{with .View}}{{$only := .Only}}
-{{template "status-nav" .}}{{template "overview" .}}
+{{template "status-nav" .}}{{template "health-part" $}}
 {{range .Groups}}{{range .Apps}}{{if index $only .ID}}{{range .Cells}}{{template "st" .Dot}}{{template "sl" .Dot}}{{template "note" .Note}}{{end}}{{end}}{{end}}{{range .Items}}{{if index $only .ID}}{{template "st" .Dot}}{{template "dl" .Dot}}{{template "ver" .Note}}{{end}}{{end}}{{end}}
 {{end}}{{end}}
 

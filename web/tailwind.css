@@ -188,10 +188,10 @@
   .dot { position: relative; display: inline-block; width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; }
   .dot.up { background: var(--c-ok); }
   .dot.down { background: var(--c-bad); }
-  /* a ring spreads from each link's dot and the headline's: slowly when up, fast when down (ADR 0037). Only transform and
+  /* a ring spreads from each link's dot and the top bar's: slowly when up, fast when down (ADR 0037). Only transform and
      opacity move, so the page isn't painted again; web/ts/dashboard.ts keeps the rings in step */
-  :is(.st, .o-t) .dot:is(.up, .down)::after { position: absolute; inset: 0; border-radius: 50%; background: inherit; content: ""; opacity: 0; animation: pulse 2.8s ease-out infinite; }
-  :is(.st, .o-t) .dot.down::after { animation-duration: 0.9s; }
+  :is(.st, #health) .dot:is(.up, .down)::after { position: absolute; inset: 0; border-radius: 50%; background: inherit; content: ""; opacity: 0; animation: pulse 2.8s ease-out infinite; }
+  :is(.st, #health) .dot.down::after { animation-duration: 0.9s; }
   .dot.checking { border: 1.5px solid var(--c-unknown); }
   .down-label { font: 500 0.75rem var(--f-ui); color: var(--c-bad); }
   .down-label:empty { display: none; }
@@ -207,14 +207,26 @@
   .li:last-child { border-radius: 0 0 0.7rem 0.7rem; }
   .after-apps { border-top: 1px solid var(--c-line); }
 
-  /* the line at the top of the page: is anything wrong? */
-  .overview { margin-bottom: 1.6rem; }
-  .overview:empty { display: none; }
-  .o-t { display: flex; align-items: center; gap: 0.7rem; font: 600 1.6rem/1.25 var(--f-ui); letter-spacing: -0.025em; color: var(--c-hl); }
-  .o-t .dot { width: 0.75rem; height: 0.75rem; margin-left: 0.28rem; }
-  .o-t .dot.up { box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--c-ok) 18%, transparent); }
-  .o-t .dot.down { box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--c-bad) 18%, transparent); }
-  .o-s { margin-top: 0.25rem; padding-left: 1.73rem; color: var(--c-dim); }
+  /* the status at the end of the top bar: is anything wrong? A click on it says more */
+  .health-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 2.375rem; padding: 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-surface); font: 500 0.82rem var(--f-ui); color: var(--c-hl); white-space: nowrap; cursor: pointer; }
+  .health-btn:hover { border-color: var(--c-line-firm); }
+  .health-btn:has(> #health .down):not([data-stale]) { border-color: color-mix(in srgb, var(--c-bad) 45%, transparent); background: var(--c-bad-bg); color: var(--c-bad); }
+  .health { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .health .dot { width: 0.6rem; height: 0.6rem; }
+  /* the fetches fail: the last answer is no longer the news */
+  .health-btn:not([data-stale]) .h-stale, .health-btn[data-stale] > #health, .health-btn[data-stale] + .health-info .h-fresh, .health-btn:not([data-stale]) + .health-info .h-stale { display: none; }
+  .health-info { position: fixed; inset: 4.4rem max(1rem, calc((100vw - 1440px) / 2 + 1.75rem)) auto auto; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100dvh - 6rem); margin: 0; overflow-y: auto; padding: 1rem; border: 1px solid var(--c-line-firm); border-radius: 0.75rem; background: var(--c-surface); color: var(--c-body); font: 400 0.85rem/1.5 var(--f-ui); box-shadow: var(--shadow); }
+  .health-info h2 { font-size: 0.95rem; font-weight: 600; }
+  .health-info p { margin-top: 0.25rem; }
+  .health-info ul { margin: 0.75rem -0.5rem 0.5rem; }
+  .health-info li a { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem; border-radius: 0.44rem; color: var(--c-hl); text-decoration: none; }
+  .health-info li a:hover { background: var(--c-sunken); }
+  .health-info li b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+  .health-info .k { font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
+  .health-info .why { font-size: 0.78rem; color: var(--c-bad); }
+  .health-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--c-line); }
+  .health-info dt { color: var(--c-dim); }
+  .health-info dd { text-align: right; color: var(--c-hl); }
   .sec-h .n { font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
 
   .recent { display: flex; flex-wrap: wrap; gap: 0.375rem; }
@@ -467,6 +479,13 @@
   .versions { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* a phone's top bar with every button in it has no room for the title beside the logo, or for "down" after the count */
+@media (max-width: 480px) {
+  .page-top > div:has(.has-pads) { gap: 0.25rem; }
+  .page-top .has-pads { gap: 0; }
+  .page-top > div:has(.has-pads) .b-t, .health-btn .h-d { @apply sr-only; }
+}
+
 /* the search palette (round 2 of the mockups): a dialog near the top, the input, results by kind, the keys */
 @layer components {
   .search-field { display: flex; width: 22rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-field); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
@@ -529,7 +548,10 @@
   .side { display: none; position: static; }
   :root[data-menu-open] .side:not(.toc) { display: block; padding: 0 0.25rem; }
   .side nav a, .side nav .none { min-height: 2.75rem; align-items: center; }
-  .o-t { font-size: 1.3rem; }
+  /* only the dot, unless something is down */
+  .health-btn { min-width: 2.75rem; height: 2.75rem; padding: 0 0.5rem; }
+  .h-calm { @apply sr-only; }
+  .health-info li a { min-height: 2.75rem; }
   .side .status-nav { flex-direction: row; flex-wrap: wrap; gap: 0 1rem; }
   .chip a { min-height: 2.75rem; }
   .pin { width: 2.75rem; }

@@ -30,9 +30,10 @@ type Statuses interface {
 
 // dashView is what the dashboard page shows: the sidebar, then each group as an apps table, a list or both.
 type dashView struct {
-	Down, Checking, Up int      // checked links in each state, across the whole dashboard
-	DownNames          []string // the first few that are down, for the line at the top
-	DownMore           int      // how many more are
+	Down, Checking, Up int        // checked links in each state, across the whole dashboard
+	Downs              []downLink // each link that is down, for the top bar's status
+	LastCheck          string     // when the newest answer came, "" before the first
+	CheckedEvery       string     // check.interval as people write it: "30s", "5m"
 	Sections           []section
 	Tags               []tagCount
 	Tag, Status        string // the filter in the URL; empty = none
@@ -44,6 +45,9 @@ type dashView struct {
 	IDs                string          // the entries the page shows, space-separated - the polled update covers only these
 	Only               map[string]bool // in the polled update: the entries to send
 }
+
+// downLink is a link that is down, as the top bar's status lists it.
+type downLink struct{ RID, Name, Env, URL, Why, At string }
 
 // block is a part of the page: a group with apps, full width, or a run of groups that are only lists, in columns.
 type block struct {
@@ -117,6 +121,7 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 	}
 	tags := map[string]int{}
 	ids := map[string]int{}
+	var last time.Time
 	for _, g := range d.Groups {
 		id := anchor(g.Name)
 		if ids[id]++; ids[id] > 1 {
@@ -130,7 +135,7 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			states := map[string]bool{}
 			if len(e.Envs) == 0 {
 				it := itemRow{ID: e.ID, Name: e.Name, Description: e.Description, URL: e.URL(""), Image: e.Image, Links: e.Links}
-				it.Dot = v.dot(d, st, e, "", states)
+				it.Dot = v.dot(d, st, e, "", states, &last)
 				it.Note = versionNote(st, e, it.Dot)
 				if v.keep(e, states) {
 					gv.Items = append(gv.Items, it)
@@ -149,7 +154,7 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			}
 			row.Cells = make([]cell, 0, len(e.Envs))
 			for _, env := range e.Envs {
-				c := cell{Env: env, URL: e.URL(env), Dot: v.dot(d, st, e, env, states)}
+				c := cell{Env: env, URL: e.URL(env), Dot: v.dot(d, st, e, env, states, &last)}
 				c.Note = noteFor(st, e, env, c.Dot)
 				for _, r := range e.Rows[1:] {
 					if u := r.URLs[env]; u != "" {
@@ -195,6 +200,10 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 			shown = append(shown, it.ID)
 		}
 	}
+	if !last.IsZero() {
+		v.LastCheck = last.Format("15:04:05")
+	}
+	v.CheckedEvery = shortDuration(d.Check.Interval)
 	v.IDs = strings.Join(shown, " ")
 	v.PollURL = "/status"
 	if q := filterQuery(tag, v.Status); q != "" {
@@ -212,8 +221,21 @@ func newDashView(d *dashboard.Dashboard, st Statuses, tag, status string) *dashV
 	return v
 }
 
-// dot is the status of e in env, counted in the sidebar, or nil when it isn't checked.
-func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, env string, states map[string]bool) *dot {
+// shortDuration is d without the zero units time.Duration writes: 5m, not 5m0s.
+func shortDuration(d time.Duration) string {
+	s := d.String()
+	if strings.HasSuffix(s, "m0s") {
+		s = strings.TrimSuffix(s, "0s")
+	}
+	if strings.HasSuffix(s, "h0m") {
+		s = strings.TrimSuffix(s, "0m")
+	}
+	return s
+}
+
+// dot is the status of e in env, counted in the sidebar, or nil when it isn't checked. last is moved on to its check's
+// time when that is newer.
+func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, env string, states map[string]bool, last *time.Time) *dot {
 	target := d.CheckTarget(e, env)
 	if target == "" {
 		return nil
@@ -222,16 +244,15 @@ func (v *dashView) dot(d *dashboard.Dashboard, st Statuses, e dashboard.Entry, e
 	if st != nil {
 		state, detail, at = st.Check(target, e.Check != "")
 	}
+	if at.After(*last) {
+		*last = at
+	}
 	switch state {
 	case StateUp:
 		v.Up++
 	case StateDown:
 		v.Down++
-		if len(v.DownNames) < 4 {
-			v.DownNames = append(v.DownNames, strings.TrimSpace(e.Name+" "+env))
-		} else {
-			v.DownMore++
-		}
+		v.Downs = append(v.Downs, downLink{RID: strings.TrimSuffix(e.ID+"|"+env, "|"), Name: e.Name, Env: env, URL: e.URL(env), Why: detail, At: at.Format("15:04:05")})
 	default:
 		state = StateChecking
 		v.Checking++

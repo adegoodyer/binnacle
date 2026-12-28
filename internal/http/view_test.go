@@ -228,26 +228,38 @@ func TestStatusPart(t *testing.T) {
 	}
 }
 
-// the line at the top says what is wrong by name, and the polled update carries it
-func TestOverview(t *testing.T) {
+// the top bar says how many are down on every page, its popover names them, and the polled update carries both
+func TestHealth(t *testing.T) {
 	s, _ := newServer(t)
 	s.opts.Status = statuses
-	for _, path := range []string{"/", "/status?ids=ledger"} {
+	for _, path := range []string{"/", "/settings", "/nope", "/status?ids=ledger", "/status"} {
 		body := get(t, s, path).Body.String()
-		for _, want := range []string{`id="overview" class="overview is-down" hx-swap-oob="true"`, "2 links are down", "certs, ledger staging", `<a href="/?status=down">Show them</a>`} {
+		for _, want := range []string{`id="health" class="health" hx-swap-oob="true"`, `>2<span class="h-d"> down</span>`, "2 links are down", `data-rid="certs"`, `data-rid="ledger|staging"`, `<span class="why">HTTP 503</span>`, `<a href="/?status=down">Show them on the dashboard</a>`, "<dd>14:02:03</dd>", "<dd>every 30s</dd>"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s lacks %s", path, want)
 			}
 		}
 	}
+	// a page with no links on it gets nothing it has no place for, and the page kept for offline claims nothing
+	if body := get(t, s, "/status").Body.String(); strings.Contains(body, "status-nav") || strings.Contains(body, `id="st-`) {
+		t.Error("the update for a page without links holds the dashboard's parts")
+	}
+	if body := get(t, s, "/offline").Body.String(); strings.Contains(body, "health-btn") {
+		t.Error("the offline page shows a status")
+	}
 	// "everything" is only said once every link has answered
 	s.opts.Status = fakeStatuses{"https://deploys.example.internal": StateUp}
-	if body := get(t, s, "/").Body.String(); strings.Contains(body, "Everything is up") || !strings.Contains(body, "1 up so far, 4 still to answer") {
+	if body := get(t, s, "/").Body.String(); strings.Contains(body, "Everything is up") || strings.Contains(body, "All up") || !strings.Contains(body, "1 up so far, 4 still to answer") {
 		t.Error("the line claims more than has been checked")
 	}
 	v := newDashView(loadGood(t), fakeStatuses{}, "", "")
-	if v.DownNames != nil || v.DownMore != 0 {
-		t.Errorf("nothing is down: %+v", v.DownNames)
+	if v.Downs != nil || v.LastCheck != "" {
+		t.Errorf("nothing is down, or checked: %+v %q", v.Downs, v.LastCheck)
+	}
+	for d, want := range map[time.Duration]string{30 * time.Second: "30s", 5 * time.Minute: "5m", time.Hour: "1h", 90 * time.Second: "1m30s"} {
+		if got := shortDuration(d); got != want {
+			t.Errorf("%v: %q, want %q", d, got, want)
+		}
 	}
 }
 

@@ -183,6 +183,7 @@ type page struct {
 	Message   string        // an error page's explanation
 	FileNames []string      // the config's files, by name only - Settings > about
 	View      *dashView     // the dashboard page's groups, sidebar and filter
+	Health    *dashView     // the status in the top bar; nil = the page has none
 	Notes     []noteSource  // Settings > about
 	Note      *noteView     // a note's page
 	Folders   []notesFolder // the list of notes
@@ -264,7 +265,8 @@ func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
 }
 
 // statusPart is the polled update: the sidebar's counts and the statuses of the entries the page names in ids. Rows
-// are picked by the tag filter only, so an entry shown under a status filter keeps being updated after it changes.
+// are picked by the tag filter only, so an entry shown under a status filter keeps being updated after it changes. A
+// page that isn't the dashboard sends no ids and gets the top bar's status alone.
 func (s *Server) statusPart(w http.ResponseWriter, r *http.Request) {
 	p := s.page("Dashboard")
 	q := r.URL.Query()
@@ -276,8 +278,12 @@ func (s *Server) statusPart(w http.ResponseWriter, r *http.Request) {
 	for _, id := range strings.Fields(q.Get("ids")) {
 		p.View.Only[id] = true
 	}
+	part := "status-part"
+	if !q.Has("ids") {
+		part = "health-part"
+	}
 	var b bytes.Buffer
-	if err := s.pages["index"].ExecuteTemplate(&b, "status-part", p); err != nil {
+	if err := s.pages["index"].ExecuteTemplate(&b, part, p); err != nil {
 		s.opts.Log.Error("render", "error", err.Error())
 		http.Error(w, "Something went wrong", http.StatusInternalServerError)
 		return
@@ -359,6 +365,11 @@ func (s *Server) render(w http.ResponseWriter, name string, p page) {
 
 // renderStatus renders a page with a status code; a page that fails to render is the 500 page instead.
 func (s *Server) renderStatus(w http.ResponseWriter, name string, p page, code int) {
+	// the statuses in the top bar, on every page but the offline one, which is kept and shown with no server to ask
+	if p.Health = p.View; p.Health == nil && name != "offline" {
+		p.Health = newDashView(p.Dash, s.opts.Status, "", "")
+		p.Health.PollURL = "/status"
+	}
 	b, err := s.execute(name, p)
 	if err != nil {
 		s.opts.Log.Error("render", "error", err.Error())

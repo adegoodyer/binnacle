@@ -184,6 +184,15 @@ export function startPolling(): void {
   }
   const every = Math.max(5, Number(poll.dataset.every) || 30) * 1000;
   let last = Date.now();
+  // a page that can't fetch says so in the top bar, as its last answer may be old. A sign-in page is no answer either
+  const mark = document.querySelector(".health-btn");
+  const stale = (is: boolean) => mark?.toggleAttribute("data-stale", is);
+  poll.addEventListener("htmx:afterRequest", (e) => {
+    const { successful, xhr } = (e as CustomEvent<{ successful: boolean; xhr: XMLHttpRequest }>).detail;
+    stale(!successful || !xhr.responseText.includes('id="health"'));
+  });
+  window.addEventListener("offline", () => stale(true));
+  stale(!navigator.onLine);
   const fetchNow = () => {
     last = Date.now();
     htmx.trigger(poll, "poll");

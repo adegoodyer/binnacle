@@ -46,6 +46,11 @@
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
       </a>
     </nav>
+    {{with .Health}}{{if or .Down .Checking .Up}}<button class="health-btn" type="button" popovertarget="health-info">{{template "health" .}}<span class="health h-stale"><span class="dot checking" aria-hidden="true"></span><span class="h-word h-calm">Not updating</span></span></button>
+    <div class="health-info" id="health-info" popover role="dialog" aria-labelledby="health-h">{{template "health-detail" .}}</div>
+    {{/* the statuses are fetched again while the tab is visible (the page script triggers "poll"); the answer replaces the
+         status here and, on the dashboard, each link's status and the sidebar's counts by id. Nothing else moves */}}
+    <div id="status-poll" hidden hx-get="{{.PollURL}}" hx-trigger="poll"{{if $.View}} hx-include="#status-ids"{{end}} hx-swap="none" data-every="{{.Every}}"></div>{{end}}{{end}}
   </div>
 </header>
 <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-7 sm:px-7">
@@ -74,6 +79,20 @@
 </body>
 </html>
 {{end}}
+
+{{/* whether anything is down: a word in the top bar, and what a click on it shows. Both are swapped inside their button
+     and popover, so an open one stays open. The page script puts data-stale on the button when the fetches fail */}}
+{{define "health"}}<span id="health" class="health" hx-swap-oob="true"><span class="dot {{if .Down}}down{{else if .Checking}}checking{{else}}up{{end}}" aria-hidden="true"></span><span class="sr-only">Status: </span><span class="h-word{{if not .Down}} h-calm{{end}}">{{if .Down}}{{.Down}}<span class="h-d"> down</span>{{else if .Checking}}Checking{{else}}All up{{end}}</span></span>{{end}}
+{{define "health-detail"}}<div id="health-detail" hx-swap-oob="true">
+  <h2 id="health-h"><span class="h-fresh">{{if .Down}}{{.Down}} {{if eq .Down 1}}link is{{else}}links are{{end}} down{{else if .Checking}}Checking{{else}}Everything is up{{end}}</span><span class="h-stale">Not updating</span></h2>
+  <p class="h-stale">Binnacle can't be reached, so this is from the last answer and may be out of date. It tries again by itself.</p>
+  <p>{{if .Checking}}{{.Up}} up so far, {{.Checking}} still to answer{{else if .Down}}{{.Up}} other checked {{if eq .Up 1}}link{{else}}links{{end}} answered{{else}}All {{.Up}} checked links answered{{end}}</p>
+  {{with .Downs}}<ul>{{range .}}<li><a href="{{.URL}}" data-rid="{{.RID}}"><span class="dot down" aria-hidden="true"></span><b>{{.Name}}{{with .Env}} <span class="k">{{.}}</span>{{end}}</b><span class="why">{{.Why}}</span></a></li>{{end}}</ul>
+  <p><a href="/?status=down">Show {{if eq (len .) 1}}it{{else}}them{{end}} on the dashboard</a></p>{{end}}
+  <dl><dt>Last check</dt><dd>{{or .LastCheck "none yet"}}</dd>
+    <dt>Links are checked</dt><dd>every {{.CheckedEvery}}</dd></dl>
+</div>{{end}}
+{{define "health-part"}}{{with .View}}{{template "health" .}}{{template "health-detail" .}}{{end}}{{end}}
 
 {{/* the copy buttons' icon, once on a page that has them */}}
 {{define "copy-symbol"}}<svg width="0" height="0" class="absolute" aria-hidden="true"><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v8.5A1.5 1.5 0 0 0 5 15h.5"/></symbol></svg>{{end}}
