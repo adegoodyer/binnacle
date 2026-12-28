@@ -61,6 +61,7 @@ Open http://localhost:8080 while the second command runs, and press Ctrl+C to st
 - **Your icons** go in a second ConfigMap mounted beside the first, because a ConfigMap can't hold a folder
 - **Status checks** leave from the pod. If your cluster uses NetworkPolicies, allow the pod out to each address it checks and into each service that is checked
 - **Your scratch pads** are on a 1 GiB PersistentVolumeClaim, from your cluster's default storage class. The Deployment runs one copy and stops it before starting the next, because only one may use the folder, so an update is a gap of a few seconds. If you don't want pads, take out the claim, its volume and `BINNACLE_DATA_DIR`
+- **Your beacons** are on the same claim. When you save one, the pod asks its page for a title, so if your cluster uses NetworkPolicies allow the pod out to the internet on ports 80 and 443, or set `BINNACLE_FETCH_TITLES` to `false`
 - **Your notes** are fetched by a second container, `git-sync`, which checks a git repository every minute. Give it your own repository, or take it out along with `sources` in the config if you have no notes. The example's 128 MB memory limit is enough for about 2,000 notes (they take around 70 MB), so raise it if you have many more
 
 ## A Linux Package or Binary
@@ -79,7 +80,7 @@ The packages also install `bn`, a short name for the same program and its [termi
 BINNACLE_CONFIG=/etc/binnacle/binnacle.yaml binnacle serve
 ```
 
-For scratch pads, also set `BINNACLE_DATA_DIR` to a folder that the user running binnacle can write to.
+For scratch pads and beacons, also set `BINNACLE_DATA_DIR` to a folder that the user running binnacle can write to.
 
 The packages don't include a service, so to keep it running write one for systemd or whatever your system uses.
 
@@ -91,7 +92,8 @@ Settings are environment variables. binnacle won't start with a wrong one, and s
 | `BINNACLE_CONFIG` | none, it is required | the path of the dashboard's config |
 | `BINNACLE_LISTEN` | `:8080` | the address to listen on: `:8080` for every address, `127.0.0.1:8080` for this machine only |
 | `BINNACLE_VERSION_FILE` | none | a JSON file, `{"release": "...", "commit": "..."}`, reported in place of the built-in version. It is for deploy tools that record what they deployed |
-| `BINNACLE_DATA_DIR` | none | a folder binnacle can write to, where it keeps the scratch pads. Without it there are no pads. Only one copy of binnacle may use the folder at a time |
+| `BINNACLE_DATA_DIR` | none | a folder binnacle can write to, where it keeps the scratch pads and the beacons (web addresses saved for later). Without it there are neither. Only one copy of binnacle may use the folder at a time |
+| `BINNACLE_FETCH_TITLES` | `true` | `false` saves a beacon without asking its page for a title and description, so binnacle never connects to the internet for one |
 | `BINNACLE_SW_OFF` | `false` | `true` makes each browser delete its offline copy ([When Something Is Wrong](#when-something-is-wrong)) |
 
 ## Moving or Keeping Your Pads
@@ -101,8 +103,15 @@ The pads are plain markdown files in the `pads` folder of `BINNACLE_DATA_DIR`, s
 
 **Delete all** removes every pad for good, including deleted ones that could still be brought back.
 
+## Moving or Keeping Your Beacons
+The beacons are in one file, `beacons/beacons.json` in `BINNACLE_DATA_DIR`, so a backup of that folder has them too. Don't edit the file while binnacle is running, because it reads it only when it starts and the next save would replace your edit.
+
+**Settings > Data** has **Export**, which saves them in a JSON file, and **Import**, which adds the ones in such a file whose address isn't there yet. It never changes a beacon you have. **Delete all** removes every one for good.
+
 ## Using It as an App
 On a phone, or in Chrome or Edge on a computer, the browser's menu has "Install" or "Add to Home screen". binnacle then opens in a window of its own.
+
+On Android it is also in the Share menu once it is installed. Share a page to it and the beacons page opens with the address filled in, ready to save.
 
 With no connection it opens the dashboard as you last saw it, with an "Offline" mark. The search and the status dots need the server. A page is always asked for from the server first, so the kept copy never hides a newer one, and a login page is never kept.
 

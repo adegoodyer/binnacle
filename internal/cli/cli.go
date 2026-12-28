@@ -16,6 +16,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/adegoodyer/binnacle/internal/beacons"
 	"github.com/adegoodyer/binnacle/internal/bn"
 	"github.com/adegoodyer/binnacle/internal/config"
 	"github.com/adegoodyer/binnacle/internal/dashboard"
@@ -280,28 +281,35 @@ func serveCmd(v version.Info) *cobra.Command {
 			go checks.Run(ctx)
 			notes := refs.New(dash, log)
 			go notes.Run(ctx)
-			var store *pads.Store
+			opts := http.Options{Version: v, Log: log, Config: dash, Status: checks, Notes: notes, ServiceWorkerOff: cfg.ServiceWorkerOff}
 			if cfg.DataDir != "" {
-				if store, err = pads.Open(cfg.DataDir); err != nil {
+				if opts.Pads, err = pads.Open(cfg.DataDir); err == nil {
+					opts.Beacons, err = beacons.Open(cfg.DataDir)
+				}
+				if err != nil {
 					err = fmt.Errorf("BINNACLE_DATA_DIR: %w", err)
 					log.Error("config", "error", err.Error())
 					fmt.Fprintln(cmd.ErrOrStderr(), "binnacle:", err)
 					return err
 				}
-				go emptyTrash(ctx, store, log)
+				if !cfg.TitlesOff {
+					opts.Titles = beacons.NewFetcher(v.Release)
+				}
+				go emptyTrash(ctx, "pads", opts.Pads.Empty, log)
+				go emptyTrash(ctx, "beacons", opts.Beacons.Empty, log)
 			}
-			return serve(ctx, cfg, v, log, dash, checks, notes, store)
+			return serve(ctx, cfg.Listen, opts)
 		},
 	}
 }
 
-// emptyTrash removes the pads deleted more than 30 days ago, now and once a day.
-func emptyTrash(ctx context.Context, store *pads.Store, log *slog.Logger) {
+// emptyTrash removes what was deleted more than 30 days ago, now and once a day.
+func emptyTrash(ctx context.Context, what string, empty func() (int, error), log *slog.Logger) {
 	for {
-		if n, err := store.Empty(); err != nil {
-			log.Error("emptying the pads' trash", "error", err.Error())
+		if n, err := empty(); err != nil {
+			log.Error("emptying the trash", "of", what, "error", err.Error())
 		} else if n > 0 {
-			log.Info("emptied the pads' trash", "pads", n)
+			log.Info("emptied the trash", "of", what, "deleted", n)
 		}
 		select {
 		case <-ctx.Done():
@@ -324,15 +332,16 @@ func newHTTPServer(ctx context.Context, addr string, h nethttp.Handler) *nethttp
 	}
 }
 
-func serve(ctx context.Context, cfg config.Config, v version.Info, log *slog.Logger, dash *live.Config, checks *status.Checker, notes *refs.Notes, store *pads.Store) error {
-	srv, err := http.New(http.Options{Version: v, Log: log, Config: dash, Status: checks, Notes: notes, Pads: store, ServiceWorkerOff: cfg.ServiceWorkerOff})
+func serve(ctx context.Context, listen string, opts http.Options) error {
+	log, v := opts.Log, opts.Version
+	srv, err := http.New(opts)
 	if err != nil {
 		return err
 	}
-	hs := newHTTPServer(ctx, cfg.Listen, srv.Handler())
+	hs := newHTTPServer(ctx, listen, srv.Handler())
 	errs := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", cfg.Listen, "release", v.Release, "commit", v.Commit)
+		log.Info("listening", "addr", listen, "release", v.Release, "commit", v.Commit)
 		errs <- hs.ListenAndServe()
 	}()
 

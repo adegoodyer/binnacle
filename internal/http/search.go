@@ -27,6 +27,7 @@ const (
 	maxUsage      = 200      // usage entries the page sends; more are ignored
 	maxNotes      = 6        // notes shown under the links, for a query with no prefix
 	maxPadsShown  = 3        // and pads under the notes
+	maxBeacons    = 4        // and beacons under the pads
 	maxRecent     = 8        // results for an empty query: the recently used list
 )
 
@@ -139,6 +140,11 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, res)
 		return
 	}
+	if kind == "beacons" {
+		s.searchBeacons(&res, q, usage, search.MaxResults)
+		writeJSON(w, res)
+		return
+	}
 	limit := search.MaxResults
 	if strings.TrimSpace(q) == "" {
 		limit = maxRecent
@@ -161,6 +167,9 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		}
 		if s.opts.Pads != nil && search.Looking(q) {
 			s.searchPads(&res, q, usage, maxPadsShown)
+		}
+		if s.opts.Beacons != nil && search.Looking(q) {
+			s.searchBeacons(&res, q, usage, maxBeacons)
 		}
 	}
 	res.Handoff = findHandoff(d, q)
@@ -224,6 +233,25 @@ func (s *Server) searchPads(res *searchResponse, q string, usage map[string]sear
 			out.Lines = []noteLine{{Text: cut(r.Text), Copy: r.Text}}
 		}
 		res.Results = append(res.Results, out)
+	}
+}
+
+// searchBeacons adds the beacons that match, or the newest when there is nothing to look for.
+func (s *Server) searchBeacons(res *searchResponse, q string, usage map[string]search.Usage, limit int) {
+	if s.opts.Beacons == nil {
+		res.Note = "no beacons can be saved - BINNACLE_DATA_DIR names the folder to keep them in"
+		return
+	}
+	docs := search.Beacons(s.opts.Beacons.List())
+	if search.Looking(q) {
+		found := search.Search(docs, q, usage, time.Now(), limit)
+		docs = docs[:0:0]
+		for _, f := range found {
+			docs = append(docs, f.Doc)
+		}
+	}
+	for _, d := range docs[:min(limit, len(docs))] {
+		res.Results = append(res.Results, searchResult{RID: d.RID, Kind: d.Kind, Label: d.Label, URL: d.URL, Where: d.Where, Icon: d.Icon})
 	}
 }
 

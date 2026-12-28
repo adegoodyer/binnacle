@@ -7,7 +7,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/binnacle.svg)](https://pkg.go.dev/github.com/adegoodyer/binnacle)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads hold the text you need for an hour or a day, on every device. The same search works in a terminal, as `bn`.
+binnacle is a self-hosted start page for a homelab. It shows your apps in one table, with a column for each environment (dev, testing, staging, prod), and the rest of your platform as grouped lists. Each link shows whether it is up, checked from the server, and which version is running if the software says so. **Ctrl+K** searches all of it, along with your own markdown notes, and copies the command you were looking for. Scratch pads hold the text you need for an hour or a day, and beacons the web pages you want to find again, on every device. The same search works in a terminal, as `bn`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -67,7 +67,8 @@ binnacle is young. The dashboard, the notes, the scratch pads and the terminal s
 | **v0.7** | the notes and pads links are icons on every screen, or words on a wide one with `page_links: words` |
 | **v0.8** | a lighter, softer dark theme, and the side menu's button at the top of the menu |
 | **v0.9** | pins for the links and notes you want at the top of the page, and new lines in a pad start with a bullet |
-| v0.10 (next) | `bn pad`: read and add to the pads from the terminal |
+| v0.10 (next) | beacons: web addresses saved for later, with their titles, notes and tags, in the search |
+| v0.11 | `bn pad`: read and add to the pads from the terminal |
 
 Until 1.0 a minor release may change the config's format. The [changelog](CHANGELOG.md) says when one does.
 
@@ -81,6 +82,7 @@ Until 1.0 a minor release may change the config's format. The [changelog](CHANGE
 | Ctrl+K              | one search over every link; words match exactly in any order and a leading `'` makes a word fuzzy. Type a site's key, a space and Tab to search that site instead (`argo myapp`, then Tab) |
 | notes               | a folder of markdown files in the same search, down to the matching line. Enter opens the note there and Ctrl+Enter copies the command; start with `#` to search only notes ([Notes](docs/configuration.md#notes)) |
 | scratch pads       | up to 20 named pads that save as you type. Each new line starts with a bullet, and pasted text stays as it was copied. When two devices change the same pad you see both versions and choose, and a deleted pad can be brought back. They need a folder to be kept in ([Settings](docs/self-hosting.md#settings)) |
+| beacons             | save a web address from the page, the search or a phone's Share menu. binnacle fills in its title and description, and your note can hold `#tags`. Start a search with `*` to look only here |
 | pins                | pin a link you opened recently, or a note, to keep it at the top of the page. Pins are kept in your browser |
 | terminal search     | `bn` finds the same links and notes from the command line, opens them and copies commands ([Searching from the Terminal](docs/terminal.md)) |
 | config in git       | the whole dashboard is one YAML file (plus any files it includes), checked by `binnacle check` and reloaded when it changes, with no restart                                                          |
@@ -106,10 +108,10 @@ Coming from [Homer](https://github.com/bastienwirtz/homer)? `binnacle import hom
 - [examples/](examples/README.md) has the made-up lab to copy from
 
 ## How It Works
-binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. `bn` is the same binary called by a shorter name. It uses the same search code on your own files and never talks to the server. What you've opened recently, your pins and your theme stay in your browser. The only thing kept on the server is your scratch pads, as plain markdown files.
+binnacle is one Go binary. `binnacle serve` reads its settings from environment variables and the dashboard from a YAML file, then serves the pages. Status checks run on the server every 30 seconds, so a browser never needs to reach your services directly. `bn` is the same binary called by a shorter name. It uses the same search code on your own files and never talks to the server. What you've opened recently, your pins and your theme stay in your browser. The only things kept on the server are your scratch pads, as plain markdown files, and your beacons, in one JSON file.
 
 ## Security
-binnacle has no login of its own, because a start page is for one person or one household. Put it behind something that signs you in, such as [Authentik](https://goauthentik.io/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) or a VPN, and don't publish it to the internet without one. Every response carries a strict Content Security Policy (no outside scripts, styles or images) and the usual security headers. The logs record the route and the status, never what you searched for or your address.
+binnacle has no login of its own, because a start page is for one person or one household. Put it behind something that signs you in, such as [Authentik](https://goauthentik.io/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) or a VPN, and don't publish it to the internet without one. Every response carries a strict Content Security Policy (no outside scripts, styles or images) and the usual security headers. When you save a beacon the server asks its page for a title, and it refuses to connect to anything that isn't on the internet. The logs record the route and the status, never what you searched for or your address.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

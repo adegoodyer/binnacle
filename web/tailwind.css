@@ -479,16 +479,48 @@
   .versions { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* the beacons: the box to save one, then a block for each, newest first */
+@layer components {
+  .b-new { margin-bottom: 1.5rem; padding: 0.875rem 1rem; }
+  :is(.b-new, .b-edit) :is(textarea, input) { display: block; width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--c-line-firm); border-radius: 0.5rem; background: var(--c-field); font: 400 0.9rem/1.5 var(--f-read); color: var(--c-hl); resize: vertical; }
+  .b-new textarea { field-sizing: content; min-height: 3.75rem; max-height: 50vh; }
+  .b-foot { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
+  .b-foot p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.82rem; color: var(--c-dim); }
+  .beacon { margin-bottom: 0.875rem; padding: 0.875rem 1rem; }
+  .b-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 1.5rem; font: 400 0.75rem var(--font-mono); color: var(--c-dim); }
+  .b-do { display: flex; gap: 0.25rem; }
+  .b-do button { padding: 0.2rem 0.5rem; border-radius: 0.4rem; font: 500 0.78rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
+  .b-do button:hover { background: var(--c-sunken); color: var(--c-hl); }
+  @media (hover: hover) { .beacon:not(:hover, :focus-within) .b-do { opacity: 0; } }
+  .beacon h2 { margin-top: 0.15rem; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+  .beacon h2 a { color: var(--c-hl); text-decoration: none; }
+  .beacon h2 a:hover { color: var(--c-acc); text-decoration: underline; text-underline-offset: 0.15em; }
+  .b-site { overflow-wrap: anywhere; font-size: 0.8rem; color: var(--c-dim); }
+  .b-desc { max-width: 60rem; margin-top: 0.4rem; }
+  .b-note { max-width: 60rem; margin-top: 0.6rem; padding-left: 0.75rem; border-left: 2px solid var(--c-line-firm); color: var(--c-hl); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .b-note .b-tag { text-decoration: none; }
+  .b-note .b-tag:hover { text-decoration: underline; }
+  .b-edit label { display: block; margin-bottom: 0.6rem; font: 500 0.8rem var(--f-ui); color: var(--c-dim); }
+  .b-edit :is(textarea, input) { margin-top: 0.2rem; }
+  .b-none { color: var(--c-dim); }
+  .b-pages { display: flex; justify-content: center; gap: 0.6rem; }
+}
+@media (max-width: 700px) {
+  .b-do button { min-width: 2.75rem; min-height: 2.75rem; }
+  :is(.b-new, .b-edit) :is(textarea, input) { font-size: 1rem; }
+}
+
 /* a phone's top bar with every button in it has no room for the title beside the logo, or for "down" after the count */
 @media (max-width: 480px) {
-  .page-top > div:has(.has-pads) { gap: 0.25rem; }
+  .page-top > div:has(.has-pads) { gap: 0; padding-inline: 0.5rem; }
+  .page-top > div:has(.has-pads) .brand { min-width: 2rem; padding-left: 0.25rem; }
   .page-top .has-pads { gap: 0; }
   .page-top > div:has(.has-pads) .b-t, .health-btn .h-d { @apply sr-only; }
 }
 
 /* the search palette (round 2 of the mockups): a dialog near the top, the input, results by kind, the keys */
 @layer components {
-  .search-field { display: flex; width: 22rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-field); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
+  .search-field { display: flex; width: 25rem; flex-shrink: 1; min-width: 0; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.5rem 0 0.75rem; border: 1px solid var(--c-line); border-radius: 0.56rem; background: var(--c-field); font: 400 0.875rem var(--f-ui); color: var(--c-dim); cursor: pointer; }
   .search-field:hover { border-color: var(--c-line-firm); }
   .search-field svg { width: 1rem; height: 1rem; flex: none; }
   @media (max-width: 1000px) { .search-field .kbd { display: none; } } /* room for its words on an upright tablet */

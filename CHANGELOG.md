@@ -2,9 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+- **beacons**: a page of web addresses saved for later, at `/beacons` and behind the new button in the top bar. Paste an address, with a note and `#tags` if you like, and binnacle fills in the page's title and description. The newest are first and a tag shows only its own. Each can be edited, and a deleted one can be brought back
+- beacons in the search: after the pads, or alone after `*`. Type or paste a web address there and Enter saves it, on any page
+- with binnacle installed on Android, it is in the Share menu, so a page can be saved from any app
+- **Settings > Data** exports and imports beacons, or deletes them all
+- `BINNACLE_FETCH_TITLES`: `false` saves beacons without asking their pages for a title. The request goes from the server, once, and only to addresses on the internet
+
 ### Changed
 - whether everything is up is a button at the right of the top bar, in place of the line at the top of the dashboard. It says "All up", or how many links are down, and it is on every page. Click it for the links that are down with the reason for each, when the last check was and how often the links are checked. It says "Not updating" while the page can't reach Binnacle, as the last answer may be old
 - on a phone, with notes and pads, the top bar has the logo without the title
+
+### Upgrading
+Beacons are kept in `BINNACLE_DATA_DIR`, beside the pads, so there is nothing to set up if you have pads. If your cluster uses NetworkPolicies, let the pod out to the internet on ports 80 and 443 for the titles, or set `BINNACLE_FETCH_TITLES` to `false`.
 
 ## [0.9.0] - 2026-12-28
 Keep the links and notes you need at the top of the page with pins, and write lists in a pad without typing the bullets. A dashboard config and a `cli.yaml` written for 0.8 work unchanged.

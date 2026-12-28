@@ -12,8 +12,8 @@ import (
 // MaxResults is the most links, and the most notes, that one query finds - in the browser and in bn.
 const MaxResults = 50
 
-// Prefix takes a leading kind off the query: "@" for links, "#" for refs, a "!" on its own for pads ("!word" is
-// a word to exclude).
+// Prefix takes a leading kind off the query: "@" for links, "#" for refs, "*" for beacons, a "!" on its own for pads
+// ("!word" is a word to exclude).
 func Prefix(q string) (rest, kind string) {
 	t := strings.TrimLeft(q, " ")
 	switch {
@@ -21,6 +21,8 @@ func Prefix(q string) (rest, kind string) {
 		return t[1:], "links"
 	case strings.HasPrefix(t, "#"):
 		return t[1:], "refs"
+	case strings.HasPrefix(t, "*"):
+		return t[1:], "beacons"
 	case t == "!" || strings.HasPrefix(t, "! "):
 		return t[1:], "pads"
 	}

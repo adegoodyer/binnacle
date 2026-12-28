@@ -134,6 +134,9 @@ func (s *Sources) find(tab int, query string, usage map[string]search.Usage, now
 	if kind == "pads" {
 		return nil, "bn searches links and notes - the pads are in the browser"
 	}
+	if kind == "beacons" {
+		return nil, "bn searches links and notes - the beacons are in the browser"
+	}
 	if !search.Looking(q) {
 		return s.browse(tab, kind, usage), ""
 	}

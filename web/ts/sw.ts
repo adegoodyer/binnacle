@@ -69,8 +69,9 @@ sw.addEventListener("fetch", (e) => {
     e.respondWith(cacheFirst(req)); // a hashed or versioned name never changes
     return;
   }
-  if (url.pathname === "/pads" || url.pathname.startsWith("/pads/")) {
-    // a pad is never kept: an old copy would look like the pad, and could be edited
+  const shared = url.pathname === "/beacons" && (url.searchParams.has("text") || url.searchParams.has("url"));
+  if (url.pathname === "/pads" || url.pathname.startsWith("/pads/") || url.pathname.startsWith("/beacons/") || shared) {
+    // a pad is never kept: an old copy would look like the pad, and could be edited. Nor is what was shared to the app
     if (req.mode === "navigate") {
       e.respondWith(fetch(req).catch(async () => (await caches.match("/offline")) ?? Response.error()));
     }

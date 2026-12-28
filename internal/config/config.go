@@ -17,8 +17,11 @@ type Config struct {
 	// VersionFile, BINNACLE_VERSION_FILE, is an optional JSON file ({"release": ..., "commit": ...}) whose values
 	// replace the ones built in - for a deploy tool that records what it deployed. Empty means the built-in ones.
 	VersionFile string
-	// DataDir, BINNACLE_DATA_DIR, is the folder the scratch pads are kept in. Empty means no pads.
+	// DataDir, BINNACLE_DATA_DIR, is the folder the scratch pads and the beacons are kept in. Empty means neither.
 	DataDir string
+	// TitlesOff, BINNACLE_FETCH_TITLES=false, saves a beacon without asking its page for a title and description, so
+	// binnacle makes no request to the internet for it.
+	TitlesOff bool
 	// ServiceWorkerOff, BINNACLE_SW_OFF=true, serves a service worker that deletes binnacle's caches and unregisters
 	// itself, in place of the real one - the off switch for a worker that misbehaves (App Factory - Offline).
 	ServiceWorkerOff bool
@@ -45,6 +48,13 @@ func Load(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("BINNACLE_SW_OFF=%q: want true or false", v)
 		}
 		c.ServiceWorkerOff = off
+	}
+	if v := getenv("BINNACLE_FETCH_TITLES"); v != "" {
+		on, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("BINNACLE_FETCH_TITLES=%q: want true or false", v)
+		}
+		c.TitlesOff = !on
 	}
 	return c, nil
 }

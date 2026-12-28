@@ -65,6 +65,28 @@
     <div class="data-do"><button type="button" class="btn btn-bad" data-action="pads-purge" aria-describedby="purge">Delete all…</button></div>
   </div>
 {{- end}}
+{{- if .HasBeacons}}
+  <div class="data-row">
+    <div>
+      <h3 class="text-[0.94rem] font-medium" id="beacons">Beacons</h3>
+      <p class="mt-0.5 text-[0.82rem] text-dim">Export saves every beacon in a JSON file. Import adds the ones in such a file whose address isn't here yet, and changes none that are.</p>
+      <p class="mt-1 text-[0.82rem] text-hl" id="beacons-said" role="status"></p>
+    </div>
+    <div class="data-do">
+      <a class="btn" href="/beacons/export.json" aria-describedby="beacons">Export</a>
+      <button type="button" class="btn" data-action="beacons-import" aria-describedby="beacons">Import…</button>
+      <input type="file" id="beacons-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div class="data-row">
+    <div>
+      <h3 class="text-[0.94rem] font-medium" id="beacons-purge">Delete all beacons</h3>
+      <p class="mt-0.5 text-[0.82rem] text-dim">Every beacon on every device, and the deleted ones that could still be brought back.</p>
+      <p class="mt-1 text-[0.82rem] text-hl" id="beacons-purge-said" role="status"></p>
+    </div>
+    <div class="data-do"><button type="button" class="btn btn-bad" data-action="beacons-purge" aria-describedby="beacons-purge">Delete all…</button></div>
+  </div>
+{{- end}}
   <div class="data-row">
     <div>
       <h3 class="text-[0.94rem] font-medium" id="usage">Usage history</h3>
@@ -93,6 +115,15 @@
   <div class="mt-5 flex flex-wrap justify-end gap-2">
     <button type="button" class="btn" data-ask="cancel" autofocus>Cancel</button>
     <button type="button" class="btn btn-bad" data-ask="purge">Delete all pads</button>
+  </div>
+</dialog>
+{{end}}{{if .HasBeacons}}
+<dialog class="ask" id="beacons-ask" aria-labelledby="beacons-title" aria-describedby="beacons-text">
+  <h2 class="text-[1.05rem] font-semibold" id="beacons-title">Delete all beacons?</h2>
+  <p class="mt-2 text-[0.9rem]" id="beacons-text">Every beacon goes from every device, with the deleted ones that could still be brought back. This can't be undone here, so export them first if you might want them.</p>
+  <div class="mt-5 flex flex-wrap justify-end gap-2">
+    <button type="button" class="btn" data-ask="cancel" autofocus>Cancel</button>
+    <button type="button" class="btn btn-bad" data-ask="purge">Delete all beacons</button>
   </div>
 </dialog>
 {{end}}{{end}}

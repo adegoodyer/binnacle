@@ -1,0 +1,48 @@
+{{define "content"}}{{with .Beacons}}{{$v := .}}
+<div class="layout">
+<button class="menu-row" type="button" data-action="menu" aria-controls="side" aria-expanded="false">Tags</button>
+{{template "menu-btn"}}
+<aside id="side" class="side" aria-label="Tags">
+  <h2 class="side-h">Tags</h2>
+  <nav class="tags-nav" id="beacon-tags" aria-label="Show only beacons with a tag">
+    <a class="{{if not .Tag}}on{{end}}" href="/beacons"{{if not .Tag}} aria-current="true"{{end}}>All<span class="n">{{.All}}</span></a>
+    {{range .Tags}}<a class="{{if .On}}on{{end}}" href="{{if .On}}/beacons{{else}}/beacons?tag={{.Name}}{{end}}"{{if .On}} aria-current="true"{{end}}>#{{.Name}}<span class="n">{{.Count}}</span></a>
+    {{end}}
+  </nav>
+</aside>
+<div class="min-w-0">
+  <h1 class="sr-only">Beacons</h1>
+  <form class="panel b-new" id="beacon-new">
+    <label class="sr-only" for="beacon-text">Web address, with a note and #tags</label>
+    <textarea id="beacon-text" rows="2" required autocapitalize="none" autocomplete="off" placeholder="Paste a web address. A note and #tags can follow it.">
+{{.Text}}</textarea>
+    <div class="b-foot"><p id="beacon-said" role="status">{{if .Titles}}The page's title and description are filled in for you.{{end}}</p><button class="btn btn-main" type="submit">Save</button></div>
+  </form>
+  <noscript><p class="mb-4">Saving needs JavaScript.</p></noscript>
+  <div id="beacon-list">
+  {{if .Tag}}<p class="filter-line">Showing beacons tagged <b>#{{.Tag}}</b> · <a href="/beacons">Show everything</a></p>{{end}}
+  {{range .List}}<article class="panel beacon" id="b-{{.ID}}" data-id="{{.ID}}" data-version="{{.Version}}">
+    <div class="b-show">
+      <div class="b-top"><time datetime="{{.Created.UTC.Format "2006-01-02T15:04:05Z"}}">{{with .Created.Local}}{{if eq .Year $v.Year}}{{.Format "2 Jan, 15:04"}}{{else}}{{.Format "2 Jan 2006"}}{{end}}{{end}}</time>
+        <span class="b-do"><button type="button" data-beacon="edit" aria-label="Edit {{.Name}}">Edit</button><button type="button" data-beacon="delete" aria-label="Delete {{.Name}}">Delete</button></span></div>
+      <h2><a href="{{.URL}}" data-rid="beacon|{{.ID}}">{{.Name}}</a></h2>
+      {{if .Title}}<p class="b-site">{{.Site}}</p>{{end}}
+      {{with .Description}}<p class="b-desc">{{.}}</p>{{end}}
+      {{if .Note}}<p class="b-note">{{range .Parts}}{{if .Tag}}<a class="b-tag" href="/beacons?tag={{.Tag}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}</p>{{end}}
+    </div>
+    <form class="b-edit" hidden>
+      <label>Title<input name="title" maxlength="300" autocomplete="off" value="{{.Title}}"></label>
+      <label>Description<textarea name="description" rows="2" maxlength="600">
+{{.Description}}</textarea></label>
+      <label>Note and #tags<textarea name="note" rows="3" maxlength="4000">
+{{.Note}}</textarea></label>
+      <div class="b-foot"><p role="status"></p><button type="button" class="btn" data-beacon="cancel">Cancel</button><button type="submit" class="btn btn-main">Save</button></div>
+    </form>
+  </article>
+  {{else}}<p class="b-none">{{if .Tag}}No beacon has this tag.{{else}}No beacons yet. Save a page you want to find again by pasting its address above, or into the search (Ctrl K) on any page.{{end}}</p>
+  {{end}}
+  {{if or .Newer .Older}}<nav class="b-pages" aria-label="Pages">{{with .Newer}}<a class="btn" href="{{.}}">Newer</a>{{end}}{{with .Older}}<a class="btn" href="{{.}}">Older</a>{{end}}</nav>{{end}}
+  </div>
+</div>
+</div>
+{{end}}{{end}}

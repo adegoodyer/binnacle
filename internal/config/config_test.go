@@ -68,3 +68,19 @@ func TestServiceWorkerOff(t *testing.T) {
 		t.Error("a typo should stop the start")
 	}
 }
+
+func TestFetchTitles(t *testing.T) {
+	for v, off := range map[string]bool{"": false, "true": false, "false": true} {
+		c, err := Load(func(k string) string {
+			return map[string]string{"BINNACLE_CONFIG": "x.yaml", "BINNACLE_FETCH_TITLES": v}[k]
+		})
+		if err != nil || c.TitlesOff != off {
+			t.Errorf("%q: off is %v, want %v (%v)", v, c.TitlesOff, off, err)
+		}
+	}
+	if _, err := Load(func(k string) string {
+		return map[string]string{"BINNACLE_CONFIG": "x.yaml", "BINNACLE_FETCH_TITLES": "maybe"}[k]
+	}); err == nil {
+		t.Error("a wrong value was taken")
+	}
+}

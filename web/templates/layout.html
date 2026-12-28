@@ -26,9 +26,10 @@
     <span class="flex-1"></span>
     <span id="offline-mark" class="offline-mark" role="status" hidden>Offline</span>
     {{/* the notes and the pads are icons after the search; with page_links: words, a wide screen has words here instead */}}
-    {{if and .Dash.LinkWords (or .Dash.Refs .HasPads)}}<nav class="nav-words" aria-label="Pages">
+    {{if and .Dash.LinkWords (or .Dash.Refs .HasPads .HasBeacons)}}<nav class="nav-words" aria-label="Pages">
       {{if .Dash.Refs}}<a href="/refs"{{if or .Note .Folders}} aria-current="true"{{end}}>{{.NotesName}}</a>{{end}}
       {{if .HasPads}}<a href="/pads"{{if .Pads}} aria-current="true"{{end}}>Pads</a>{{end}}
+      {{if .HasBeacons}}<a href="/beacons"{{if .Beacons}} aria-current="true"{{end}}>Beacons</a>{{end}}
     </nav>{{end}}
     <button class="search-field" type="button" data-action="palette" aria-keyshortcuts="Control+K /"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search {{.Finds}}</span><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></button>
     <nav class="flex items-center gap-1{{if .HasPads}} has-pads{{end}}">
@@ -38,6 +39,9 @@
       </a>{{end}}
       {{if .HasPads}}<a class="icon-btn nav-icon" href="/pads" aria-label="Pads" title="Pads"{{if .Pads}} aria-current="true"{{end}}>
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V11"/><path d="m18.5 3.5 2 2L12 14l-3 1 1-3z"/></svg>
+      </a>{{end}}
+      {{if .HasBeacons}}<a class="icon-btn nav-icon" href="/beacons" aria-label="Beacons" title="Beacons"{{if .Beacons}} aria-current="true"{{end}}>
+        <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.1 15.9a5.5 5.5 0 0 1 0-7.8M15.9 8.1a5.5 5.5 0 0 1 0 7.8M5 19a9.9 9.9 0 0 1 0-14M19 5a9.9 9.9 0 0 1 0 14"/></svg>
       </a>{{end}}
       <button class="icon-btn" type="button" data-action="theme-toggle" aria-label="Switch between light and dark">
         <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
@@ -64,7 +68,7 @@
   </div>
 </footer>
 {{/* the search palette (web/ts/palette.ts): Ctrl+K or / opens it on any page */}}
-<dialog id="palette" class="palette" aria-label="Search" data-notes="{{.NotesName}}">
+<dialog id="palette" class="palette" aria-label="Search" data-notes="{{.NotesName}}"{{if .HasBeacons}} data-beacons{{end}}>
   <div class="p-input">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <span class="token" id="p-token" hidden></span>
@@ -73,7 +77,7 @@
   </div>
   <div class="p-body" id="p-list" role="listbox" aria-label="Results"></div>
   <p class="p-note" id="p-note" role="status"></p>
-  <div class="p-foot"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span class="desk-only"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">↵</kbd> new tab{{if or .Dash.Refs .HasPads}} · copy{{end}}</span><span><kbd class="kbd">Tab</kbd> next · search a site</span><span class="sp"><code>@</code> links{{if .Dash.Refs}} · <code>#</code> <span class="lowercase">{{.NotesName}}</span>{{end}}{{if .HasPads}} · <code>!</code> pads{{end}}{{if eq .Finds "links"}} only{{end}}</span></div>
+  <div class="p-foot"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span class="desk-only"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">↵</kbd> new tab{{if or .Dash.Refs .HasPads}} · copy{{end}}</span><span><kbd class="kbd">Tab</kbd> next · search a site</span><span class="sp"><code>@</code> links{{if .Dash.Refs}} · <code>#</code> <span class="lowercase">{{.NotesName}}</span>{{end}}{{if .HasPads}} · <code>!</code> pads{{end}}{{if .HasBeacons}} · <code>*</code> beacons{{end}}{{if eq .Finds "links"}} only{{end}}</span></div>
 </dialog>
 <p id="toast" class="toast" role="status"></p>
 </body>

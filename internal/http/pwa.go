@@ -87,6 +87,11 @@ func (s *Server) webManifest(w http.ResponseWriter, _ *http.Request) {
 			{Src: "/static/app/icon.svg", Sizes: "any", Type: "image/svg+xml"},
 		},
 	}
+	if s.opts.Beacons != nil {
+		// the installed app is in the phone's Share menu. It opens the beacons page with the address in the box, and saves
+		// nothing by itself, so a link on another site can't save anything either
+		m["share_target"] = map[string]any{"action": "/beacons", "method": "GET", "params": map[string]string{"text": "text", "url": "url"}}
+	}
 	w.Header().Set("Content-Type", "application/manifest+json")
 	w.Header().Set("Cache-Control", "no-cache")
 	_ = json.NewEncoder(w).Encode(m)

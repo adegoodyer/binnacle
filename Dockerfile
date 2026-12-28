@@ -31,7 +31,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       -ldflags "-s -w -X main.release=${RELEASE} -X main.commit=${COMMIT}" -o /out/binnacle ./cmd/binnacle && mkdir -p /out/data
 
 # runtime: distroless static, non-root (65532) - no shell, no package manager. Nothing is written to disk
-# except the scratch pads, when BINNACLE_DATA_DIR names a folder for them
+# except the scratch pads and the beacons, when BINNACLE_DATA_DIR names a folder for them
 FROM gcr.io/distroless/static-debian12:nonroot
 
 COPY --from=build /out/binnacle /binnacle

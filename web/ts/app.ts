@@ -1,4 +1,5 @@
 import { clearUsage, markSection, onKey, recordUse, renderRows, startPolling, syncPulses, togglePin } from "./dashboard";
+import { initBeaconData, initBeacons } from "./beacons";
 import { initOffline } from "./offline";
 import { initNote } from "./note";
 import { askPurge, chooseImport, initPads, initPadData } from "./pads";
@@ -66,6 +67,14 @@ function onClick(e: MouseEvent): void {
       askPurge();
       return;
     }
+    if (control.dataset.action === "beacons-import") {
+      document.getElementById("beacons-file")?.click();
+      return;
+    }
+    if (control.dataset.action === "beacons-purge") {
+      (document.getElementById("beacons-ask") as HTMLDialogElement | null)?.showModal();
+      return;
+    }
     if (control.dataset.action === "menu") {
       const show = !menuShown(s);
       if (PHONE.matches) {
@@ -127,6 +136,8 @@ initPalette();
 initNote();
 initPads();
 initPadData();
+initBeacons();
+initBeaconData();
 initOffline();
 // coming back to the tab (links open in a new one) shows what was just opened, and pins changed in another tab
 document.addEventListener("visibilitychange", () => {

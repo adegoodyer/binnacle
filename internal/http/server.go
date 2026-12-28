@@ -24,6 +24,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/adegoodyer/binnacle/internal/beacons"
 	"github.com/adegoodyer/binnacle/internal/dashboard"
 	"github.com/adegoodyer/binnacle/internal/icons"
 	"github.com/adegoodyer/binnacle/internal/live"
@@ -38,9 +39,11 @@ type Options struct {
 	Version version.Info
 	Log     *slog.Logger
 	Config  Source
-	Status  Statuses    // the status checks' results - every checked link shows as checking when nil
-	Notes   *refs.Notes // the notes sources.refs names; none when nil
-	Pads    *pads.Store // the scratch pads; no pads when nil
+	Status  Statuses       // the status checks' results - every checked link shows as checking when nil
+	Notes   *refs.Notes    // the notes sources.refs names; none when nil
+	Pads    *pads.Store    // the scratch pads; no pads when nil
+	Beacons *beacons.Store // nil = there are none
+	Titles  Describer      // gives a new beacon its title; nil = nothing is fetched
 	// ServiceWorkerOff serves the worker that removes itself, in place of the real one (BINNACLE_SW_OFF)
 	ServiceWorkerOff bool
 	Web              fs.FS // templates and static files - web.FS when nil
@@ -106,6 +109,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /refs/{source}/{path...}", s.notePage)
 	mux.HandleFunc("GET /refs/{source}/raw/{path...}", s.noteImage)
 	s.padRoutes(mux)
+	s.beaconRoutes(mux)
 	mux.HandleFunc("GET /status", s.statusPart)
 	mux.HandleFunc("GET /privacy", s.privacy)
 	mux.HandleFunc("GET /offline", s.offline)
@@ -168,30 +172,33 @@ func (s *Server) metrics() *prometheus.Registry {
 }
 
 type page struct {
-	Title     string // the browser tab's title
-	Site      string // the dashboard's title
-	Subtitle  string
-	Footer    string
-	Version   version.Info
-	LoadedAt  string // when the config being shown was loaded
-	Banner    *banner
-	Groups    int
-	Entries   int
-	Files     int
-	Dash      *dashboard.Dashboard
-	Code      int           // an error page's status
-	Message   string        // an error page's explanation
-	FileNames []string      // the config's files, by name only - Settings > about
-	View      *dashView     // the dashboard page's groups, sidebar and filter
-	Health    *dashView     // the status in the top bar; nil = the page has none
-	Notes     []noteSource  // Settings > about
-	Note      *noteView     // a note's page
-	Folders   []notesFolder // the list of notes
-	HasPads   bool          // whether there are pads, for the button in the top bar
-	Finds     string        // what the search looks in: "links, notes and pads"
-	NotesName string        // what the notes are called: their folder's name when there is one folder
-	Pads      *padsView     // the pads page
-	Icons     int           // how many built-in icons there are, for /licences
+	Title      string // the browser tab's title
+	Site       string // the dashboard's title
+	Subtitle   string
+	Footer     string
+	Version    version.Info
+	LoadedAt   string // when the config being shown was loaded
+	Banner     *banner
+	Groups     int
+	Entries    int
+	Files      int
+	Dash       *dashboard.Dashboard
+	Code       int           // an error page's status
+	Message    string        // an error page's explanation
+	FileNames  []string      // the config's files, by name only - Settings > about
+	View       *dashView     // the dashboard page's groups, sidebar and filter
+	Health     *dashView     // the status in the top bar; nil = the page has none
+	Notes      []noteSource  // Settings > about
+	Note       *noteView     // a note's page
+	Folders    []notesFolder // the list of notes
+	HasPads    bool          // whether there are pads, for the button in the top bar
+	Titles     bool          // whether a new beacon's page is asked for its title
+	HasBeacons bool          // whether there are beacons, for the same
+	Finds      string        // what the search looks in: "links, notes and pads"
+	NotesName  string        // what the notes are called: their folder's name when there is one folder
+	Pads       *padsView     // the pads page
+	Beacons    *beaconsView  // the beacons page
+	Icons      int           // how many built-in icons there are, for /licences
 }
 
 // noteSource is a folder of notes as Settings shows it.
@@ -210,22 +217,30 @@ type banner struct {
 func (s *Server) page(title string) page {
 	d, st := s.opts.Config.Current(), s.opts.Config.Status()
 	p := page{Title: title, Site: d.Title, Subtitle: d.Subtitle, Footer: d.Footer, Version: s.opts.Version, LoadedAt: st.LoadedAt.Format("15:04"),
-		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d, HasPads: s.opts.Pads != nil}
+		Groups: len(d.Groups), Entries: len(d.Entries()), Files: len(d.Files), Dash: d, HasPads: s.opts.Pads != nil, HasBeacons: s.opts.Beacons != nil, Titles: s.opts.Titles != nil}
 	name := "notes"
 	if len(d.Refs) == 1 {
 		name = d.Refs[0].Name
 	}
 	first, size := utf8.DecodeRuneInString(name)
 	p.NotesName = string(unicode.ToUpper(first)) + name[size:]
-	switch notes := len(d.Refs) > 0; {
-	case notes && p.HasPads:
-		p.Finds = "links, " + name + " and pads"
-	case notes:
-		p.Finds = "links and " + name
-	case p.HasPads:
-		p.Finds = "links and pads"
-	default:
-		p.Finds = "links"
+	p.Finds = "links"
+	also := []string{}
+	if len(d.Refs) > 0 {
+		also = append(also, name)
+	}
+	if p.HasPads {
+		also = append(also, "pads")
+	}
+	if p.HasBeacons {
+		also = append(also, "beacons")
+	}
+	for i, what := range also {
+		if i == len(also)-1 {
+			p.Finds += " and " + what
+		} else {
+			p.Finds += ", " + what
+		}
 	}
 	for _, f := range d.Files {
 		p.FileNames = append(p.FileNames, filepath.Base(f)) // the name, not where the server keeps it

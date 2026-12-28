@@ -2,10 +2,11 @@
 // What is typed goes to POST /search at most once per 80 ms pause; the results come back grouped by kind. Enter opens
 // the selected result where Settings says links open, and Ctrl+Enter always in a new tab. Tab hands the query to an
 // entry's own search when its first word is that entry's key ("argo hub" + Tab is "Search Argo CD for hub"), and
-// otherwise moves to the next result. With search.web set, the web search is offered too, and is what Enter opens
+// otherwise moves to the next result. A web address can be saved as a beacon. With search.web set, the web search is offered too, and is what Enter opens
 // when nothing else matched. A note's or a pad's result has the lines that matched: Tab steps through them, Enter opens it
 // at the one shown and Ctrl+Enter copies that line or its command.
 
+import { refreshBeacons, saveBeacon } from "./beacons";
 import { copy, say } from "./copy";
 import { recordRid, renderRows, usageForSearch } from "./dashboard";
 import { opensInNewTab } from "./settings";
@@ -17,7 +18,7 @@ type Handoff = { rid: string; name: string; icon: Icon; template: string; rest: 
 type Response = { results: Result[]; handoff?: Handoff; web?: string; note?: string; error?: string };
 
 // a row of the palette: what it shows and what Enter does with it
-type Row = { id: string; rid?: string; url: string; build: (el: HTMLElement) => void; note?: NoteRow };
+type Row = { id: string; rid?: string; url: string; build: (el: HTMLElement) => void; note?: NoteRow; act?: () => void };
 
 // a note's or a pad's row: its matching lines, the one shown, and how to show another
 type NoteRow = { lines: Line[]; at: number; show: () => void };
@@ -185,7 +186,30 @@ function render(res: Response): void {
   if (pads.length > 0) {
     addGroup("Pads", pads.map((r) => noteRow(r, pencil())));
   }
-  const found = links.length + notes.length + pads.length;
+  const beacons = res.results.filter((r) => r.kind === "beacon");
+  if (beacons.length > 0) {
+    addGroup("Beacons", beacons.map((r) => linkRow(r)));
+  }
+  const found = links.length + notes.length + pads.length + beacons.length;
+  // an address, perhaps with a note after it: Enter saves it, unless it is one that was found
+  const saveAt = rows.length;
+  const save = !token && /^https?:\/\/\S+/i.test(q) && dialog.dataset.beacons !== undefined;
+  if (save) {
+    addGroup("Save", [
+      {
+        id: "save",
+        url: "",
+        build: (el) => el.append(glyph("+"), main("Save as a beacon", q)),
+        act: () => {
+          say("Saving…");
+          void saveBeacon(q).then((done) => {
+            say(typeof done === "string" ? done : done.exists ? `Already saved on ${done.when}: ${done.name}` : `Saved: ${done.name}`);
+            void refreshBeacons();
+          });
+        },
+      },
+    ]);
+  }
   // the hand-off on offer, as a row too, so a phone (with no Tab key) can choose it; Enter only opens it when chosen
   if (candidate) {
     const h = candidate;
@@ -223,13 +247,13 @@ function render(res: Response): void {
     ]);
   }
 
-  let msg = res.error ?? res.note ?? "";
+  let msg = save ? "" : (res.error ?? res.note ?? ""); // a long address is over the most a search can be
   if (!msg && rows.length === 0) {
-    msg = q === "" ? "Links you open show here." : q === "#" ? "Type a few words to search the notes." : q === "!" ? "There are no pads yet." : "No matches.";
+    msg = q === "" ? "Links you open show here." : q === "#" ? "Type a few words to search the notes." : q === "!" ? "There are no pads yet." : q === "*" ? "There are no beacons yet." : "No matches.";
   }
   note.textContent = msg;
   // Enter's default: the first link, note or pad, or with none the web search (UAT 1.21), never the offered hand-off
-  select(found === 0 && !token && res.web ? webAt : 0);
+  select(found > 0 || token ? 0 : save ? saveAt : res.web ? webAt : 0);
 }
 
 function linkRow(r: Result): Row {
@@ -358,7 +382,7 @@ function main(title: string, sub: string, marked = false): HTMLElement {
 // words are the query's words to mark: not the excluded ones, without their ' ^ $
 function words(): string[] {
   return query()
-    .replace(/^[@#]/, "")
+    .replace(/^[@#*]/, "")
     .toLowerCase()
     .split(/\s+/)
     .filter((w) => w && !w.startsWith("!"))
@@ -529,6 +553,10 @@ function activate(i: number, how: "open" | "tab" | "copy"): void {
     renderRows();
   }
   dialog.close();
+  if (row.act) {
+    row.act();
+    return;
+  }
   const line = row.note?.lines[row.note.at];
   if (how === "copy") {
     const text = line?.copy ?? "";

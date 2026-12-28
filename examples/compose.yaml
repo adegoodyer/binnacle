@@ -6,7 +6,7 @@ services:
     image: ghcr.io/adegoodyer/binnacle:0.9
     environment:
       BINNACLE_CONFIG: /etc/binnacle/binnacle.yaml
-      # where the scratch pads are kept - leave this and the volume out if you want no pads
+      # where the scratch pads and beacons are kept - leave this and the volume out if you want neither
       BINNACLE_DATA_DIR: /var/lib/binnacle
     volumes:
       # the config's folder, not the file - binnacle watches the folder and reloads when you save
@@ -15,7 +15,7 @@ services:
       - ./icons:/etc/icons:ro
       # the notes the config's sources.refs names
       - ./refs:/data/refs/notes:ro
-      # the scratch pads. At this path a new volume belongs to binnacle's user
+      # the scratch pads and beacons. At this path a new volume belongs to binnacle's user
       - pads:/var/lib/binnacle
     ports:
       - "127.0.0.1:8080:8080"
