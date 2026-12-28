@@ -63,6 +63,13 @@ process.exit(0);
 
 async function dashboard(scheme) {
   const page = await open(scheme, 1280, 680, 1.5);
+  // links opened before, and two of them pinned
+  await page.evaluate(() => {
+    const used = ["ledger|dev", "graphs", "ledger|prod", "deploys", "certs|staging", "logs"];
+    localStorage.setItem("binnacle.usage", JSON.stringify(Object.fromEntries(used.map((id, i) => [id, { count: 1, last: Date.now() - i * 1000, score: 1 }]))));
+    localStorage.setItem("binnacle.pins", JSON.stringify(["ledger|dev", "graphs"]));
+  });
+  await page.reload({ waitUntil: "networkidle" });
   await page.screenshot({ path: `/src/docs/images/dashboard-${scheme}.png`, fullPage: true });
 }
 

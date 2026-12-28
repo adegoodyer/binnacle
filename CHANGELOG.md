@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-28
+Keep the links and notes you need at the top of the page with pins, and write lists in a pad without typing the bullets. A dashboard config and a `cli.yaml` written for 0.8 work unchanged.
+
 ### Added
 - pin a link in the recently used row to keep it in a Pinned row below: point at it and its icon turns into a pin to click, and on a touch screen the pin is beside the name. The pin is on that link only, such as the dev copy of an app. Notes can be pinned from their list, which has a Pinned row at the top. Pins are kept in the browser, so each device has its own
 - a new line in a pad starts with a bullet, as does the first line of an empty pad. A checklist or a numbered list carries on as it is. Pasted text goes in as it was copied. Press Enter on an empty bullet or Backspace after one to take it away, or Shift+Enter for a new line without one
+
+### Upgrading
+Change the image tag to `0.9`, or install the new package. There is nothing to change in your config, and the pads you have stay as they are.
 
 ## [0.8.0] - 2026-12-26
 The dark theme is lighter and softer, and the button for the side menu is on the menu itself. A dashboard config and a `cli.yaml` written for 0.7 work unchanged.

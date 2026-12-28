@@ -11,7 +11,7 @@ binnacle is a self-hosted start page for a homelab. It shows your apps in one ta
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="The Example Lab dashboard: a line saying that one link is down, lists of links under headings with their versions, and a table of three apps with a button for dev, staging and prod that shows whether each is live or down and its version">
+  <img src="docs/images/dashboard-light.png" alt="The Example Lab dashboard: a line saying that one link is down, a row of recently used links and a row of pinned ones, lists of links under headings with their versions, and a table of three apps with a button for dev, staging and prod that shows whether each is live or down and its version">
 </picture>
 
 - [A Quick Look](#a-quick-look)
@@ -66,7 +66,8 @@ binnacle is young. The dashboard, the notes, the scratch pads and the terminal s
 | **v0.6** | `bn --web`: open the dashboard from the terminal |
 | **v0.7** | the notes and pads links are icons on every screen, or words on a wide one with `page_links: words` |
 | **v0.8** | a lighter, softer dark theme, and the side menu's button at the top of the menu |
-| v0.9 (next) | `bn pad`: read and add to the pads from the terminal |
+| **v0.9** | pins for the links and notes you want at the top of the page, and new lines in a pad start with a bullet |
+| v0.10 (next) | `bn pad`: read and add to the pads from the terminal |
 
 Until 1.0 a minor release may change the config's format. The [changelog](CHANGELOG.md) says when one does.
 
